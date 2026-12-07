@@ -35,7 +35,7 @@ export class LevelEngine {
     this.reset();
   }
   reset() {
-    this.level = 0; this.p = 0; this.why = {};
+    this.level = 0; this.p = 0; this.p2 = 0; this.why = {};
     this.win = -1; this.s1 = 0; this.s2 = 0; this.low = 0;
     this.l1Since = null; this.lastCall = -Infinity;
     this.fallT = null; this.quietMax = 0; this.countdown = null; this.prevLevel = 0;
@@ -56,6 +56,7 @@ export class LevelEngine {
     const out = [];
     const r = this.risk(f);
     this.p = r.p; this.why = r.why;
+    this.p2 = r.p2 ?? r.p;                  // el modelo de ML da una p propia para el nivel 2 (≤60 s); las reglas, la misma
 
     // --- detector de caída ---
     if (m > 1.5) { this.fallT = t; this.quietMax = 0; }
@@ -88,7 +89,7 @@ export class LevelEngine {
     const w = Math.floor(t / WINDOW);
     if (w === this.win) return out;
     this.win = w;
-    const hi1 = this.p >= this.t1, hi2 = this.p >= this.t2;
+    const hi1 = this.p >= this.t1, hi2 = this.p2 >= this.t2;
     this.s1 = hi1 ? this.s1 + 1 : 0;
     this.s2 = hi2 ? this.s2 + 1 : 0;
     this.low = hi1 ? 0 : this.low + 1;

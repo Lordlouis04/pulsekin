@@ -1,9 +1,15 @@
 // Comprueba el simulador + motor de niveles en Node (sin navegador) con escenarios guionizados.
-// Uso: node scripts/sim_check.mjs [escenario] [--trace]
+// Uso: node scripts/sim_check.mjs [escenario] [--trace] [--ml]   (--ml: modelo de web/js/model_v0.json con sus t1/t2)
 // Para cada escenario imprime cuándo se desmaya (verdad) y cuándo salta cada nivel → antelación del aviso.
 import {Subject, LUCIA} from "../web/js/sim/physio.js";
 import {FeatureWindow} from "../web/js/features.js";
+import fs from "node:fs";
 import {LevelEngine} from "../web/js/levels.js";
+import {makeRisk} from "../web/js/model.js";
+
+const ML = process.argv.includes("--ml") ? JSON.parse(fs.readFileSync("web/js/model_v0.json", "utf8")) : null;
+const engineOpts = ML ? {risk: makeRisk(ML), t1: ML.t1, t2: ML.t2} : {};
+if (ML) console.log(`Motor: modelo ${ML.kind} v0 · t1 ${ML.t1} · t2 ${ML.t2}`);
 
 const SCENARIOS = {
   // de pie en el metro con calor, ignora los avisos (la historia de la presentación)
@@ -27,7 +33,7 @@ const SCENARIOS = {
 function run(name, script, {seconds = 600, trace = false, seed = 7} = {}) {
   const s = new Subject(LUCIA, {seed});
   const fw = new FeatureWindow({baseline: LUCIA.hrBase});
-  const eng = new LevelEngine();
+  const eng = new LevelEngine(engineOpts);
   const log = [];
   let fallT = null, l1 = false;
   for (let t = 1; t <= seconds; t++) {

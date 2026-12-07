@@ -7,5 +7,5 @@ __pycache__/
 *.pyc
 .wrangler/
 ml/data/raw/
-ml/data/processed/*.csv
-ml/data/processed/*.parquet
+ml/data/processed/
+ml/reports/*.log

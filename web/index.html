@@ -105,7 +105,9 @@
         <button data-act="drink" data-i18n="b_drink"></button><button id="respond" data-i18n="b_respond"></button>
       </div>
 
-      <h3 data-i18n="why"></h3>
+      <h3 id="why-title"></h3>
+      <div class="row-between"><select id="engine" title="motor de riesgo"><option value="ml" data-i18n="engine_ml"></option><option value="rules" data-i18n="engine_rules"></option></select>
+        <span id="engine-info" class="muted"></span></div>
       <div id="why"></div>
 
       <h3 data-i18n="alerts"></h3>

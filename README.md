@@ -24,6 +24,20 @@ node scripts/sim_check.mjs            # todos los escenarios: cuándo salta cada
 node scripts/sim_check.mjs metro_calor --trace
 ```
 
+## Modelo de ML v0 (umbrales de los niveles sacados con datos)
+Las bases reales se descargan a `ml/data/raw/` (no se suben; ver PLAN §4b). Con la `.venv` (numpy, scipy, pandas,
+scikit-learn, matplotlib):
+```powershell
+.venv\Scripts\python ml\prep_tilt.py; .venv\Scripts\python ml\label_tilt.py   # tilt test → pulso 1 Hz + síncopes
+.venv\Scripts\python ml\prep_dalia.py; .venv\Scripts\python ml\prep_rr.py; .venv\Scripts\python ml\prep_bits2.py
+node scripts\gen_dataset.mjs 3000 2026     # simulador → ml/data/processed/sim_v0.csv
+node scriptseal_features.mjs             # bases reales → real_v0.csv (mismo features.js que la web)
+.venv\Scripts\python ml\train_v0.py # compara modelos, elige t1/t2, exporta web/js/model_v0.json
+node scripts\sim_check.mjs --ml            # escenarios con el modelo en lugar de las reglas
+```
+Resultados: `ml/reports/informe_v0.md` (+ figuras `roc_pr_v0.png`, `umbrales_v0.png`, `tilt_ejemplos.png`). En la web,
+el selector "Por qué" cambia entre el modelo de ML (por defecto) y las reglas v0 (línea base).
+
 ## Avisos reales (Twilio)
 Por defecto todas las llamadas y SMS son **simulados** en el navegador (quedan pocos minutos de Twilio). Para llamar de
 verdad: en el panel, casilla "Llamadas y SMS reales" + el `CALL_PIN`. Solo funciona en Cloudflare

@@ -32,11 +32,13 @@ export class FeatureWindow {
     const w10 = last(10), w30 = last(30), w60 = last(60);
     const hr10 = mean(w10.map(x => x.hr)), hr30 = mean(w30.map(x => x.hr));
     // máximo (suavizado 10 s) desde que lleva quieta más de STILL_GATE s, para medir la caída
+    // (ventana deslizante O(n): mismo resultado que recorrer cada punto y promediar sus 10 s previos)
     const calm = this.buf.filter(x => x.t >= this.lastMove + STILL_GATE);
-    let maxCalm = -Infinity;
+    let maxCalm = -Infinity, lo = 0, sum = 0;
     for (let i = 0; i < calm.length; i++) {
-      const seg = calm.filter(x => x.t > calm[i].t - 10 && x.t <= calm[i].t);
-      maxCalm = Math.max(maxCalm, mean(seg.map(x => x.hr)));
+      sum += calm[i].hr;
+      while (calm[lo].t <= calm[i].t - 10) sum -= calm[lo++].hr;
+      maxCalm = Math.max(maxCalm, sum / (i - lo + 1));
     }
     return {
       hr10,                                                  // ★ pulso medio 10 s

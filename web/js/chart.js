@@ -1,5 +1,5 @@
 // PulseKin · gráfica en vivo (canvas, sin librerías): pulso de Andrea y Lucía, fondo con el nivel de Lucía y,
-// abajo, la probabilidad de riesgo p con los umbrales t1/t2.
+// abajo, la probabilidad de riesgo p (frente a t1) y, con el modelo de ML, p2 (frente a t2).
 const LEVEL_RGBA = ["rgba(61,220,132,0)", "rgba(255,193,69,.16)", "rgba(255,122,47,.22)", "rgba(255,45,74,.28)"];
 
 export class LiveChart {
@@ -15,7 +15,7 @@ export class LiveChart {
     this.g.setTransform(r, 0, 0, r, 0, 0);
     this.w = w; this.h = h;
   }
-  // rows: [{t, a, l, p, lvl}] ordenadas por t
+  // rows: [{t, a, l, p, p2, lvl}] ordenadas por t
   draw(rows, labels = {a: "Andrea", l: "Lucía", p: "riesgo p"}) {
     const {g, w, h, span} = this;
     g.clearRect(0, 0, w, h);
@@ -43,7 +43,7 @@ export class LiveChart {
     const line = (key, color, ymap, width = 2) => {
       g.strokeStyle = color; g.lineWidth = width; g.beginPath();
       let on = false;
-      for (const r of vis) { const v = r[key]; if (!(v > 0) && key !== "p") { on = false; continue; } on ? g.lineTo(X(r.t), ymap(v)) : g.moveTo(X(r.t), ymap(v)); on = true; }
+      for (const r of vis) { const v = r[key]; if (!(v > 0) && key !== "p" && key !== "p2") { on = false; continue; } on ? g.lineTo(X(r.t), ymap(v)) : g.moveTo(X(r.t), ymap(v)); on = true; }
       g.stroke();
     };
     line("a", "#6f9bff", Y);
@@ -56,6 +56,7 @@ export class LiveChart {
       g.strokeStyle = c; g.beginPath(); g.moveTo(padL, P(th)); g.lineTo(w - padR, P(th)); g.stroke();
     }
     g.setLineDash([]);
+    if (vis.some(r => r.p2 !== undefined && r.p2 !== r.p)) line("p2", "rgba(255,91,110,.85)", P, 1);   // p2 (≤60 s) del modelo de ML
     line("p", "#e8eaf6", P, 1.5);
     g.fillStyle = "#8a92bd";
     g.fillText("t2", 10, P(this.t2) + 3); g.fillText("t1", 10, P(this.t1) + 3);
