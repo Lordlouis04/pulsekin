@@ -40,8 +40,7 @@
         <div class="card andrea">
           <div class="name" data-i18n="andrea_card"></div>
           <div class="hr"><span id="hr-andrea">--</span> <small data-i18n="bpm"></small></div>
-          <div class="src"><span data-i18n="src_demo"></span>
-            <button class="mini" disabled data-i18n="connect_band" title="Pendiente: auth key (paso 0.4)"></button></div>
+          <div class="src"><span id="andrea-src"></span></div>
         </div>
         <div class="card lucia">
           <div class="name" data-i18n="lucia_card"></div>
@@ -50,6 +49,24 @@
           <div class="p-row"><span data-i18n="risk"></span> p <div class="p-track"><i id="p-bar"></i></div><b id="p-val">0.00</b></div>
         </div>
       </div>
+
+      <details id="band-box" class="band-box">
+        <summary><span data-i18n="band_title"></span> <span id="band-state" class="muted"></span></summary>
+        <div class="row-between"><label class="pin"><span data-i18n="auth_key"></span>
+          <input id="band-key" type="password" autocomplete="off" placeholder="0x…" size="22"></label>
+          <button id="band-connect" class="mini" data-i18n="connect_band"></button></div>
+        <div class="row-between">
+          <label class="pin"><span data-i18n="mark"></span>
+            <select id="band-mark">
+              <option value="sentada">sentada</option><option value="tumbada">tumbada</option>
+              <option value="levantarse">levantarse</option><option value="de_pie" selected>de pie</option>
+              <option value="caminando">caminando</option><option value="escaleras">escaleras</option>
+              <option value="recuperando">recuperando</option></select></label>
+          <button id="band-rec" class="mini" data-i18n="rec_start"></button></div>
+        <div class="row-between"><label class="mini file"><span data-i18n="load_rec"></span><input id="band-file" type="file" accept=".csv" hidden></label>
+          <button id="band-demo" class="mini" data-i18n="use_demo"></button></div>
+        <p class="muted" data-i18n="band_help"></p>
+      </details>
 
       <h3 data-i18n="chart"></h3>
       <canvas id="chart"></canvas>

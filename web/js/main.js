@@ -1,7 +1,8 @@
 // PulseKin · demo principal: une simulador, características, motor de niveles, escena 3D, panel y avisos.
 // Bucle: cada segundo SIMULADO se da un paso al simulador de Lucía (y a la fuente de Andrea), se calculan las
 // características, el motor decide el nivel y los avisos reaccionan. La velocidad acelera el tiempo simulado.
-import {Subject, LUCIA, ANDREA} from "./sim/physio.js";
+import {Subject, LUCIA} from "./sim/physio.js";
+import {AndreaSource} from "./band/andrea.js";
 import {FeatureWindow} from "./features.js";
 import {LevelEngine, T1, T2} from "./levels.js";
 import * as audio from "./audio.js";
@@ -24,7 +25,6 @@ const app = {
 
 function newSubjects() {
   app.lucia = new Subject(LUCIA, {seed: (Math.random() * 1e9) | 0});
-  app.andrea = new Subject(ANDREA, {seed: (Math.random() * 1e9) | 0});   // provisional: demo hasta conectar la Mi Band 4
   app.fw = new FeatureWindow({baseline: LUCIA.hrBase});
   app.engine.reset();
   app.fallen = false;
@@ -56,6 +56,7 @@ app.onPresentation = on => {
   document.body.classList.toggle("presenting", on);
 };
 
+app.andrea = new AndreaSource({onChange: () => updateBand()});   // se crea una vez: reiniciar no corta la pulsera
 app.alerts = new Alerts(app);
 app.pres = new Presentation(app);
 newSubjects();
@@ -86,7 +87,7 @@ function simStep() {
 function updatePanel() {
   const o = app.lucia.out, a = app.andrea.out, lvl = app.engine.level;
   $("#hr-lucia").textContent = o.hr;
-  $("#hr-andrea").textContent = a.hr;
+  $("#hr-andrea").textContent = a.hr ?? "--";
   $("#sbp-lucia").textContent = `${o.sbp} mmHg*`;
   const badge = $("#lvl-badge");
   badge.className = `lvl-badge lvl${lvl}`;
@@ -103,6 +104,46 @@ function updatePanel() {
   app.stage.labels.lucia.el.innerHTML = `<b>Lucía</b> ${o.hr} ${t("bpm")}<span class="dot lvl${lvl}"></span>`;
   app.stage.labels.andrea.el.innerHTML = `<b>Andrea</b> ${a.hr} ${t("bpm")}`;
 }
+
+// ---------------- Mi Band 4 de Andrea ----------------
+function updateBand() {
+  const A = app.andrea;
+  const src = A.mode === "band" ? `${t("src_band")}${A.extra?.battery ? ` · 🔋${A.extra.battery}%` : ""}`
+    : A.mode === "replay" ? `${t("src_replay")}: ${A.replay.name}` : t("src_demo");
+  $("#andrea-src").textContent = src;
+  $("#band-state").textContent = A.state ? `· ${A.state}` : "";
+  $("#band-connect").textContent = t(A.connected ? "disconnect_band" : "connect_band");
+  $("#band-rec").textContent = t(A.rec ? "rec_stop" : "rec_start");
+  $("#band-rec").classList.toggle("on", !!A.rec);
+  $("#band-rec").disabled = !A.connected && !A.rec;
+}
+$("#band-key").value = localStorage.getItem("pk_band_key") || "";
+$("#band-key").addEventListener("change", e => localStorage.setItem("pk_band_key", e.target.value.trim()));
+$("#band-connect").addEventListener("click", async () => {
+  const A = app.andrea;
+  if (A.connected) { await A.disconnect(); app.alerts.log("Mi Band 4 desconectada"); return; }
+  try {
+    await A.connect($("#band-key").value);
+    app.alerts.log(`Mi Band 4 conectada (${A.extra?.name || "?"})`, "ok");
+  } catch (e) {
+    A.state = e.message; updateBand();
+    app.alerts.log(`Mi Band 4 ✗ ${e.message}`, "l3");
+  }
+});
+$("#band-mark").addEventListener("change", e => { app.andrea.mark = e.target.value; });
+$("#band-rec").addEventListener("click", () => {
+  const A = app.andrea;
+  if (A.rec) { const r = A.stopRecording(); if (r) app.alerts.log(`CSV guardado: ${r.name} (${r.rows} muestras)`, "ok"); }
+  else { A.startRecording(); app.alerts.log("Grabando sesión de Andrea…"); }
+});
+$("#band-file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const n = app.andrea.loadRecording(await f.text(), f.name); app.alerts.log(`Grabación cargada: ${f.name} (${n} muestras)`, "ok"); }
+  catch (err) { app.alerts.log(`✗ ${err.message}`, "l3"); }
+  e.target.value = "";
+});
+$("#band-demo").addEventListener("click", () => { app.andrea.replay = null; if (app.andrea.mode !== "band") app.andrea.mode = "demo"; updateBand(); });
+if (!navigator.bluetooth) $("#band-connect").disabled = true;
 
 // ---------------- bucle de render ----------------
 let last = performance.now(), lastCd = null;
@@ -160,7 +201,7 @@ for (const b of $$("[data-lang]")) b.addEventListener("click", () => {
   for (const x of $$("[data-lang]")) x.classList.toggle("on", x.dataset.lang === getLang());
   $("#sound").textContent = t(audio.state.enabled ? "sound_on" : "sound_off");
   app.onPresentation(!!app.pres.run);
-  updatePanel();
+  updatePanel(); updateBand();
 });
 
 // PIN y modo real se recuerdan solo en este navegador
@@ -177,5 +218,5 @@ applyI18n();
 $("#sound").textContent = t("sound_off");
 app.setPlace(app.place);
 audio.loadManifest().then(m => { app.manifest = m; });
-updatePanel();
+updatePanel(); updateBand();
 window.pulsekin = app;   // para depurar desde la consola
