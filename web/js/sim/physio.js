@@ -196,7 +196,10 @@ export class Subject {
   // ---------- verdad del simulador ----------
   // Segundos hasta el desmayo si nadie hace nada (simulación sin ruido); Infinity si no ocurre en el horizonte.
   predictFaint(horizon = 200) {
-    if (this.s.phase === "fainted") return 0;
+    const s = this.s;
+    if (s.phase === "fainted") return 0;
+    // atajos: sin estar de pie (o en actividad que no acumula carga) no puede empezar un desmayo
+    if (s.phase !== "crash" && (s.posture !== "stand" || s.activity === "stairs" || s.activity === "exercise")) return Infinity;
     const twin = new Subject(this.p, {state: this.s, deterministic: true});
     for (let i = 1; i <= horizon; i++) if (twin.step(1).phase === "fainted") return i;
     return Infinity;
