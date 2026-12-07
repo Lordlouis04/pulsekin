@@ -11,20 +11,95 @@
 </head>
 <body>
   <header>
-    <h1>PulseKin</h1>
-    <span class="tag">Prototipo · Samsung Innovation Campus 2026B</span>
+    <h1>Pulse<span>Kin</span></h1>
+    <span class="tag" data-i18n="tagline"></span>
+    <div class="spacer"></div>
+    <div class="seg"><button data-lang="es">ES</button><button data-lang="en">EN</button></div>
+    <button id="sound" class="pill"></button>
   </header>
   <main>
-    <section id="scene"></section>
-    <aside id="panel">
-      <h2>Panel</h2>
-      <p class="muted">Esqueleto (fase 0). Aquí irán el pulso en vivo de Andrea y Lucía, el nivel de riesgo 0–3, los
-        controles del experimento y el registro de avisos.</p>
-      <div class="cards">
-        <div class="card"><div class="name">Andrea · referencia</div><div class="hr"><span id="hr-andrea">--</span> lpm</div></div>
-        <div class="card"><div class="name">Lucía · cobaya</div><div class="hr"><span id="hr-lucia">--</span> lpm</div></div>
+    <section id="scene">
+      <div id="banner" class="banner"><div class="b-title"></div><div class="b-text"></div></div>
+      <div id="caption"></div>
+      <div id="phone" class="phone">
+        <div class="ph-top"><span class="ph-icon">📞</span><div><div class="ph-caller"></div><div class="ph-status"></div></div></div>
+        <div class="ph-text"></div>
       </div>
-      <p><a href="audio/escuchar.html">Biblioteca de audios →</a></p>
+      <div id="sms" class="sms"></div>
+      <div id="countdown">
+        <div class="cd-box">
+          <div class="cd-title" data-i18n="cd_title"></div>
+          <div id="cd-num"></div>
+          <div class="cd-sub" data-i18n="cd_sub"></div>
+          <button id="cd-cancel" data-i18n="cd_cancel"></button>
+        </div>
+      </div>
+    </section>
+    <aside id="panel">
+      <div class="cards">
+        <div class="card andrea">
+          <div class="name" data-i18n="andrea_card"></div>
+          <div class="hr"><span id="hr-andrea">--</span> <small data-i18n="bpm"></small></div>
+          <div class="src"><span data-i18n="src_demo"></span>
+            <button class="mini" disabled data-i18n="connect_band" title="Pendiente: auth key (paso 0.4)"></button></div>
+        </div>
+        <div class="card lucia">
+          <div class="name" data-i18n="lucia_card"></div>
+          <div class="hr"><span id="hr-lucia">--</span> <small data-i18n="bpm"></small> <span id="sbp-lucia" class="sbp" title="tensión simulada"></span></div>
+          <div id="lvl-badge" class="lvl-badge lvl0"></div>
+          <div class="p-row"><span data-i18n="risk"></span> p <div class="p-track"><i id="p-bar"></i></div><b id="p-val">0.00</b></div>
+        </div>
+      </div>
+
+      <h3 data-i18n="chart"></h3>
+      <canvas id="chart"></canvas>
+      <div id="truth-txt" class="truth"></div>
+
+      <div class="row-between">
+        <label class="chk"><input type="checkbox" id="truth"> <span data-i18n="truth"></span></label>
+        <label class="speed"><span data-i18n="speed"></span>
+          <select id="speed"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
+      </div>
+
+      <div class="present-row">
+        <button id="present" class="primary" data-i18n="present"></button>
+        <button id="reset" data-i18n="reset"></button>
+      </div>
+
+      <h3 data-i18n="place"></h3>
+      <div class="grid4">
+        <button data-place="casa" data-i18n="casa"></button><button data-place="upv" data-i18n="upv"></button>
+        <button data-place="metro" data-i18n="metro"></button><button data-place="calle" data-i18n="calle"></button>
+      </div>
+
+      <h3 data-i18n="triggers"></h3>
+      <div class="grid2">
+        <button data-act="stand" data-i18n="b_stand"></button><button data-act="blood" data-i18n="b_blood"></button>
+        <button data-toggle="heat" data-i18n="b_heat"></button><button data-toggle="fasting" data-i18n="b_fasting"></button>
+      </div>
+      <h3 data-i18n="activity"></h3>
+      <div class="grid2">
+        <button data-activity="rest" data-i18n="b_rest"></button><button data-activity="walk" data-i18n="b_walk"></button>
+        <button data-activity="stairs" data-i18n="b_stairs"></button><button data-activity="exercise" data-i18n="b_exercise"></button>
+      </div>
+      <h3 data-i18n="counter"></h3>
+      <div class="grid2">
+        <button data-act="sit" data-i18n="b_sit"></button><button data-act="lie" data-i18n="b_lie"></button>
+        <button data-act="drink" data-i18n="b_drink"></button><button id="respond" data-i18n="b_respond"></button>
+      </div>
+
+      <h3 data-i18n="why"></h3>
+      <div id="why"></div>
+
+      <h3 data-i18n="alerts"></h3>
+      <label class="chk"><input type="checkbox" id="real-calls"> <span data-i18n="real_calls"></span></label>
+      <div class="row-between"><label class="pin"><span data-i18n="pin"></span> <input id="pin" type="password" autocomplete="off" size="8"></label>
+        <span id="api-status" class="muted"></span></div>
+
+      <h3 data-i18n="log"></h3>
+      <ol id="log"></ol>
+
+      <p class="foot"><a href="audio/escuchar.html" data-i18n="audio_lib"></a> · <span class="muted">* tensión solo simulada</span></p>
     </aside>
   </main>
   <script type="module" src="js/main.js"></script>

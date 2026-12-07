@@ -1,0 +1,63 @@
+// PulseKin · textos de la interfaz en español e inglés. Los elementos con data-i18n="clave" se traducen solos.
+const T = {
+  es: {
+    tagline: "Prototipo · Samsung Innovation Campus 2026B",
+    sound_on: "🔊 Sonido", sound_off: "🔇 Activar sonido",
+    andrea_card: "Andrea · gemelo digital (real)", lucia_card: "Lucía · cobaya virtual",
+    src_demo: "datos de demo · Mi Band sin conectar", src_band: "Mi Band 4 en vivo", src_sim: "simulador fisiológico",
+    bpm: "lpm", level: "Nivel", risk: "riesgo",
+    lvl0: "Normal", lvl1: "Aviso al usuario", lvl2: "Llamada a la familia", lvl3: "Emergencia",
+    chart: "Pulso en vivo (últimos 3 min)", place: "Lugar de Lucía",
+    casa: "Casa", upv: "UPV", metro: "Metro", calle: "Calle",
+    triggers: "Desencadenantes", activity: "Actividad", counter: "Contramedidas",
+    b_stand: "Levantarse rápido", b_heat: "Calor", b_fasting: "Ayunas", b_blood: "Ver sangre",
+    b_walk: "Caminar", b_stairs: "Escaleras", b_exercise: "Ejercicio", b_rest: "Quieta de pie",
+    b_sit: "Sentarse", b_lie: "Tumbarse + piernas", b_drink: "Beber agua", b_respond: "Lucía responde",
+    speed: "Velocidad", present: "▶ Modo presentación", stop: "■ Parar", reset: "↺ Reiniciar",
+    truth: "Ver la verdad del simulador", why: "Por qué (reglas v0)",
+    why_taquicardia_quieta: "pulso alto sin moverse", why_caida_pulso: "caída del pulso", why_bajada_rapida: "bajada rápida",
+    alerts: "Avisos reales", real_calls: "Llamadas y SMS reales (Twilio)", pin: "PIN",
+    log: "Registro de avisos", connect_band: "Conectar Mi Band 4", band_pending: "Pendiente: auth key (paso 0.4)",
+    audio_lib: "Biblioteca de audios →",
+    truth_txt: (tf, lbl) => `Desmayo ${tf === Infinity ? "no previsto en 200 s" : tf === 0 ? "ocurrido" : `en ${tf} s si nadie hace nada`} · etiqueta real ${lbl}`,
+    l1_title: "Nivel 1 · Aviso a Lucía", l2_title: "Nivel 2 · Llamando a la familia", l3_title: "Nivel 3 · Emergencia",
+    cd_title: "¿Te has caído?", cd_sub: "Toca para cancelar si estás bien", cd_cancel: "Estoy bien",
+    improving: "Mejorando", recovered: "Lucía responde",
+    phone_caller: "Mamá de Lucía", phone_in: "Llamada de PulseKin", phone_sim: "simulada en el navegador",
+    phone_real: "llamada real enviada por Twilio", sms_sim: "SMS al cuidador (simulado)", sms_real: "SMS real enviado",
+    ended: "Llamada finalizada",
+  },
+  en: {
+    tagline: "Prototype · Samsung Innovation Campus 2026B",
+    sound_on: "🔊 Sound", sound_off: "🔇 Enable sound",
+    andrea_card: "Andrea · digital twin (real)", lucia_card: "Lucía · virtual test subject",
+    src_demo: "demo data · Mi Band not connected", src_band: "Mi Band 4 live", src_sim: "physiological simulator",
+    bpm: "bpm", level: "Level", risk: "risk",
+    lvl0: "Normal", lvl1: "User warning", lvl2: "Calling family", lvl3: "Emergency",
+    chart: "Live heart rate (last 3 min)", place: "Lucía's location",
+    casa: "Home", upv: "UPV", metro: "Metro", calle: "Street",
+    triggers: "Triggers", activity: "Activity", counter: "Countermeasures",
+    b_stand: "Stand up fast", b_heat: "Heat", b_fasting: "Fasting", b_blood: "Sees blood",
+    b_walk: "Walk", b_stairs: "Stairs", b_exercise: "Exercise", b_rest: "Stand still",
+    b_sit: "Sit down", b_lie: "Lie + legs up", b_drink: "Drink water", b_respond: "Lucía responds",
+    speed: "Speed", present: "▶ Presentation mode", stop: "■ Stop", reset: "↺ Reset",
+    truth: "Show simulator ground truth", why: "Why (v0 rules)",
+    why_taquicardia_quieta: "high HR while still", why_caida_pulso: "HR drop", why_bajada_rapida: "fast fall",
+    alerts: "Real alerts", real_calls: "Real calls and SMS (Twilio)", pin: "PIN",
+    log: "Alert log", connect_band: "Connect Mi Band 4", band_pending: "Pending: auth key (step 0.4)",
+    audio_lib: "Audio library →",
+    truth_txt: (tf, lbl) => `Faint ${tf === Infinity ? "not expected within 200 s" : tf === 0 ? "happened" : `in ${tf} s if nobody acts`} · true label ${lbl}`,
+    l1_title: "Level 1 · Warning Lucía", l2_title: "Level 2 · Calling family", l3_title: "Level 3 · Emergency",
+    cd_title: "Have you fallen?", cd_sub: "Tap to cancel if you're okay", cd_cancel: "I'm okay",
+    improving: "Improving", recovered: "Lucía responds",
+    phone_caller: "Lucía's mum", phone_in: "PulseKin call", phone_sim: "simulated in the browser",
+    phone_real: "real call sent via Twilio", sms_sim: "SMS to caregiver (simulated)", sms_real: "real SMS sent",
+    ended: "Call ended",
+  },
+};
+
+let lang = localStorage.getItem("pk_lang") || "es";
+export const getLang = () => lang;
+export function setLang(l) { lang = l; localStorage.setItem("pk_lang", l); document.documentElement.lang = l; apply(); }
+export function t(key, ...args) { const v = T[lang][key] ?? T.es[key] ?? key; return typeof v === "function" ? v(...args) : v; }
+export function apply(root = document) { for (const el of root.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n); }

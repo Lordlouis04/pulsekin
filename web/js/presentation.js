@@ -1,0 +1,94 @@
+// PulseKin · modo presentación: la historia completa en ~2,5 min, guiada por los eventos reales del motor de niveles
+// (no por tiempos fijos), con subtítulos. Historia: metro con calor → nivel 1 ignorado → nivel 2 (llamada) →
+// desmayo → cuenta atrás → nivel 3 (voz a testigos) → la tumban con las piernas en alto → se recupera.
+import * as audio from "./audio.js";
+import {getLang} from "./i18n.js";
+
+const CAP = {
+  intro: {es: "Andrea (izquierda) es el gemelo digital: muestra su pulso real. Lucía (derecha) es nuestra cobaya virtual.",
+          en: "Andrea (left) is the digital twin: she shows her real heart rate. Lucía (right) is our virtual test subject."},
+  standing: {es: "Lucía lleva un rato de pie en el andén del metro. Hace calor…",
+             en: "Lucía has been standing on the metro platform for a while. It's hot…"},
+  l1: {es: "Nivel 1 · el reloj nota el cambio de pulso y avisa a Lucía en voz baja.",
+       en: "Level 1 · the watch notices the change in heart rate and quietly warns Lucía."},
+  ignore: {es: "…pero Lucía no hace caso: el tren está a punto de llegar.",
+           en: "…but Lucía ignores it: the train is about to arrive."},
+  l2: {es: "Nivel 2 · PulseKin llama a su familia: riesgo alto y está sola en el metro.",
+       en: "Level 2 · PulseKin calls her family: high risk and she is alone in the metro."},
+  fall: {es: "Lucía se desmaya. El reloj detecta la caída y que no se mueve.",
+         en: "Lucía faints. The watch detects the fall and that she isn't moving."},
+  cd: {es: "Cuenta atrás de 10 s: si estuviera bien, podría cancelar el aviso.",
+       en: "10-second countdown: if she were okay, she could cancel the alert."},
+  l3: {es: "Nivel 3 · el reloj pide ayuda en voz alta y explica que no está borracha. La familia recibe un SMS.",
+       en: "Level 3 · the watch asks for help out loud and explains she is not drunk. The family gets a text."},
+  help: {es: "Dos personas la tumban boca arriba y le levantan las piernas, como dice el reloj.",
+         en: "Two people lay her on her back and raise her legs, as the watch says."},
+  rec: {es: "Lucía responde. El reloj da las gracias y tranquiliza a la familia.",
+        en: "Lucía responds. The watch thanks the helpers and reassures the family."},
+  end: {es: "PulseKin: avisa antes, explica durante y tranquiliza después.",
+        en: "PulseKin: warns before, explains during, reassures after."},
+};
+
+export class Presentation {
+  constructor(app) { this.app = app; this.run = 0; this.el = document.querySelector("#caption"); }
+  get active() { return this.run > 0 && this.token === this.run; }
+
+  caption(key) {
+    this.el.textContent = CAP[key][getLang()];
+    this.el.classList.add("show");
+  }
+  stop() {
+    this.token = -1; this.run = 0;
+    this.el.classList.remove("show");
+    audio.stopMusic();
+    this.app.onPresentation(false);
+  }
+
+  async start() {
+    const app = this.app, token = this.token = ++this.run;
+    const alive = () => this.token === token;
+    const wait = s => new Promise(r => setTimeout(r, s * 1000));
+    const until = async cond => { while (alive() && !cond()) await wait(0.2); };
+    const step = async fn => { if (!alive()) throw "stop"; await fn(); };
+
+    app.onPresentation(true);
+    try {
+      await step(async () => {
+        app.reset();
+        app.setPlace("metro");
+        app.lucia.setHeat(true);
+        app.lucia.s.L = 0.42;              // "lleva un rato de pie": parte con algo de carga acumulada
+        app.setSpeed(1);
+        audio.playMusic("musica_tension", 0.5);
+        this.caption("intro");
+        await audio.voice("intro_demo");
+        await wait(1);
+      });
+      await step(async () => { this.caption("standing"); app.setSpeed(6); await until(() => app.engine.level >= 1); });
+      await step(async () => { app.setSpeed(1); this.caption("l1"); await wait(1); await until(() => !audio.speaking()); });
+      await step(async () => { this.caption("ignore"); app.setSpeed(4); await until(() => app.engine.level >= 2); });
+      await step(async () => { app.setSpeed(1); this.caption("l2"); await until(() => app.fallen); });
+      await step(async () => { this.caption("fall"); app.setSpeed(2); await until(() => app.engine.countdown); });
+      await step(async () => { app.setSpeed(1); this.caption("cd"); await until(() => app.engine.level === 3); });
+      await step(async () => {
+        this.caption("l3");
+        await new Promise(r => { app.onTestigosSpoken = r; });   // espera a que termine la primera locución
+        app.onTestigosSpoken = null;
+      });
+      await step(async () => {
+        this.caption("help");
+        app.act(s => s.lie(true));
+        app.setSpeed(2);
+        await until(() => app.engine.level < 3);
+      });
+      await step(async () => {
+        app.setSpeed(1);
+        audio.playMusic("musica_resolucion", 0.6, false);
+        this.caption("rec");
+        await wait(2); await until(() => !audio.speaking() && !document.querySelector("#phone.show")); await wait(1);
+      });
+      await step(async () => { this.caption("end"); await wait(7); });
+    } catch (e) { if (e !== "stop") console.error(e); }
+    if (alive()) this.stop();
+  }
+}

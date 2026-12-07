@@ -1,0 +1,121 @@
+// PulseKin · motor de niveles 0-3 (FUENTE ÚNICA). Sin DOM.
+// v0: riesgo p calculado con reglas a mano (es la LÍNEA BASE contra la que compararemos el modelo de ML de la fase 2,
+// que sustituirá a riskV0 manteniendo la misma máquina de estados y los umbrales t1/t2 elegidos con ROC/PR).
+//
+// Máquina de estados (PLAN §3):
+//   0 → 1  p ≥ t1 durante 2 ventanas de 5 s                       → aviso al usuario
+//   → 2    p ≥ t2 durante 3 ventanas, o 60 s en nivel 1 sin mejorar (aviso ignorado) → llamada al cuidador
+//          (como mucho una llamada cada 5 min)
+//   → 3    caída (pico de movimiento) + inmovilidad ≥ 10 s → cuenta atrás cancelable de 10 s → alarma
+//   baja   p < t1 durante 30 s seguidos → baja un nivel. Del 3 se sale cuando la persona responde (se mueve o botón).
+import {STILL_GATE} from "./features.js";
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+export const T1 = 0.35, T2 = 0.7;
+export const WINDOW = 5;
+
+// Riesgo v0 por reglas. Devuelve p (0-1) y el peso de cada motivo para enseñar "por qué" en el panel.
+export function riskV0(f) {
+  if (!Number.isFinite(f.hr30)) return {p: 0, why: {}};
+  const expected = 12 * f.upright + 110 * f.mot30;            // pulso esperable por postura y movimiento
+  const excess = f.dBase - expected;
+  const still = clamp((f.stillFor - STILL_GATE) / 30);
+  const a = clamp((excess - 10) / 18) * still;                 // pulso alto sin moverse (compensación)
+  const b = clamp((f.dropMax - 8) / 16) * still;               // caída desde el máximo en reposo
+  const c = clamp((-f.slope30 - 15) / 30) * still;             // bajada rápida
+  let p = 1 - (1 - 0.55 * a) * (1 - 0.8 * b) * (1 - 0.6 * c);
+  if (!f.upright) p *= 0.35;                                   // sentada o tumbada el riesgo de caída es mucho menor
+  return {p, why: {taquicardia_quieta: a, caida_pulso: b, bajada_rapida: c}};
+}
+
+export class LevelEngine {
+  constructor({t1 = T1, t2 = T2, risk = riskV0, callCooldown = 300} = {}) {
+    Object.assign(this, {t1, t2, risk, callCooldown});
+    this.reset();
+  }
+  reset() {
+    this.level = 0; this.p = 0; this.why = {};
+    this.win = -1; this.s1 = 0; this.s2 = 0; this.low = 0;
+    this.l1Since = null; this.lastCall = -Infinity;
+    this.fallT = null; this.quietMax = 0; this.countdown = null; this.prevLevel = 0;
+    this.moving = 0; this.alarmT = null;
+  }
+  _set(level, t, reason, out) {
+    const prev = this.level;
+    if (level === prev) return;
+    this.level = level;
+    if (level === 1 && prev === 0) this.l1Since = t;
+    if (level === 2) this.lastCall = t;
+    this.low = 0;
+    out.push({type: "level", level, prev, reason, t});
+  }
+
+  // Una llamada por muestra (1 Hz). f = FeatureWindow.compute(), m = movimiento de la muestra.
+  update(t, f, m) {
+    const out = [];
+    const r = this.risk(f);
+    this.p = r.p; this.why = r.why;
+
+    // --- detector de caída ---
+    if (m > 1.5) { this.fallT = t; this.quietMax = 0; }
+    else if (this.fallT !== null && t - this.fallT > 1.5) this.quietMax = Math.max(this.quietMax, m);
+    if (this.fallT !== null && this.level < 3 && !this.countdown) {
+      if (this.quietMax > 0.1) this.fallT = null;                 // se ha movido: no era un desmayo
+      else if (t - this.fallT >= 10) {
+        this.countdown = {start: t}; this.prevLevel = this.level;
+        out.push({type: "countdown", t, seconds: 10});
+      }
+    }
+    if (this.countdown) {
+      if (m > 0.1 && t - this.countdown.start > 1) { this.cancel(t, out, "movimiento"); }
+      else if (t - this.countdown.start >= 10) {
+        this.countdown = null; this.fallT = null; this.alarmT = t; this.moving = 0;
+        this._set(3, t, "caída + inmovilidad, cuenta atrás sin cancelar", out);
+        out.push({type: "alarm", t});
+      }
+      return out;
+    }
+
+    // --- nivel 3: esperar a que responda ---
+    if (this.level === 3) {
+      this.moving = m > 0.03 ? this.moving + 1 : 0;
+      if (this.moving >= 4 && t - this.alarmT > 3) this.respond(t, out, "se mueve");
+      return out;
+    }
+
+    // --- niveles 0-2, por ventanas de 5 s ---
+    const w = Math.floor(t / WINDOW);
+    if (w === this.win) return out;
+    this.win = w;
+    const hi1 = this.p >= this.t1, hi2 = this.p >= this.t2;
+    this.s1 = hi1 ? this.s1 + 1 : 0;
+    this.s2 = hi2 ? this.s2 + 1 : 0;
+    this.low = hi1 ? 0 : this.low + 1;
+    const canCall = t - this.lastCall >= this.callCooldown;
+
+    if (this.level < 2 && this.s2 >= 3 && canCall) this._set(2, t, "p ≥ t2 durante 15 s", out);
+    else if (this.level === 0 && this.s1 >= 2) this._set(1, t, "p ≥ t1 durante 10 s", out);
+    else if (this.level === 1 && hi1 && t - this.l1Since >= 60 && canCall) this._set(2, t, "aviso ignorado 60 s", out);
+    else if (this.level > 0 && this.low >= 30 / WINDOW) {
+      const to = this.level - 1;
+      this._set(to, t, "p < t1 durante 30 s", out);
+      if (to === 0) out.push({type: "improving", t});
+    }
+    return out;
+  }
+
+  cancel(t, out = [], why = "usuario") {
+    if (!this.countdown) return out;
+    this.countdown = null; this.fallT = null;
+    out.push({type: "cancel", t, why});
+    return out;
+  }
+  respond(t, out = [], why = "botón") {
+    if (this.level !== 3) return out;
+    this._set(1, t, `responde (${why})`, out);
+    this.l1Since = t; this.lastCall = t;     // no volver a llamar justo después
+    out.push({type: "recovered", t});
+    return out;
+  }
+}

@@ -1,0 +1,173 @@
+// PulseKin · qué pasa en cada nivel: banner, voz, teléfono (simulado o Twilio real), cuenta atrás y alarma.
+// Recibe los eventos del LevelEngine. Por defecto las llamadas son SIMULADAS en el navegador (quedan ~15 min de Twilio):
+// solo con "Llamadas y SMS reales" + PIN se llama de verdad al móvil verificado (DEMO_TO).
+import * as audio from "./audio.js";
+import {t, getLang} from "./i18n.js";
+
+const $ = s => document.querySelector(s);
+
+export class Alerts {
+  constructor(app) {
+    this.app = app;
+    this.banner = $("#banner"); this.cd = $("#countdown"); this.phone = $("#phone"); this.logEl = $("#log");
+    this.alarmLoop = false;
+    $("#cd-cancel").addEventListener("click", () => app.cancelCountdown());
+  }
+  get real() { return $("#real-calls").checked && $("#pin").value.trim().length > 0; }
+
+  log(text, cls = "") {
+    const li = document.createElement("li");
+    const ts = new Date().toLocaleTimeString(getLang(), {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+    li.innerHTML = `<time>${ts}</time> <span class="${cls}"></span>`;
+    li.querySelector("span").textContent = text;
+    this.logEl.prepend(li);
+  }
+  showBanner(level, title, text) {
+    this.banner.className = `banner show lvl${level}`;
+    this.banner.querySelector(".b-title").textContent = title;
+    this.banner.querySelector(".b-text").textContent = text || "";
+  }
+  hideBanner() { this.banner.className = "banner"; }
+
+  handle(events) { for (const e of events) this.on(e); }
+
+  on(e) {
+    const app = this.app, place = app.place;
+    switch (e.type) {
+      case "level":
+        app.onLevel(e);
+        if (e.level === 1 && e.prev === 0) {
+          this.log(`${t("level")} 1 · ${e.reason}`, "l1");
+          audio.sfx("alerta_n1");
+          app.stage.lucia.lookAtWatch();
+          this.showBanner(1, t("l1_title"), audio.voiceText("n1_aviso"));
+          audio.voice("n1_aviso");
+        } else if (e.level === 2) {
+          this.log(`${t("level")} 2 · ${e.reason}`, "l2");
+          audio.sfx("alerta_n2");
+          this.showBanner(2, t("l2_title"), "");
+          this.call(2, place);
+        } else if (e.level === 3) {
+          this.log(`${t("level")} 3 · ${e.reason}`, "l3");
+        } else if (e.level < e.prev && e.prev < 3) {
+          this.log(`${t("level")} ${e.level} · ${e.reason}`);
+          if (e.level === 0) this.hideBanner(); else this.showBanner(e.level, t(`l${e.level}_title`), "");
+        }
+        break;
+      case "improving":
+        this.showBanner(0, t("improving"), audio.voiceText("n1_mejora"));
+        audio.voice("n1_mejora").then(() => { if (app.engine.level === 0) this.hideBanner(); });
+        break;
+      case "countdown":
+        this.log(t("cd_title"), "l3");
+        this.hideBanner();
+        this.cd.classList.add("show");
+        app.urgent();
+        audio.voice("n3_cuenta_atras");
+        break;
+      case "cancel":
+        this.cd.classList.remove("show");
+        this.log(`${t("cd_cancel")} (${e.why})`);
+        audio.stopVoices();
+        audio.voice("n3_cancelado");
+        break;
+      case "alarm":
+        this.cd.classList.remove("show");
+        this.showBanner(3, t("l3_title"), audio.voiceText("n3_testigos"));
+        app.urgent();
+        this.startAlarm();
+        this.notifyCaregiverFaint(place);
+        break;
+      case "recovered":
+        this.alarmLoop = false;
+        audio.stopVoices();
+        this.log(t("recovered"), "ok");
+        this.showBanner(1, t("recovered"), audio.voiceText("cierre_testigos"));
+        audio.voice("cierre_testigos", {loud: true}).then(() => this.simPhone("cierre_cuidador", null, "ok"));
+        break;
+    }
+  }
+
+  // nivel 3: alarma + mensaje en alto en bucle hasta que responda
+  async startAlarm() {
+    this.alarmLoop = true;
+    await audio.sfx("alarma_n3");
+    await new Promise(r => setTimeout(r, 1500));
+    while (this.alarmLoop) {
+      await audio.voice("n3_testigos", {loud: true});
+      this.app.onTestigosSpoken?.();
+      if (!this.alarmLoop) break;
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+
+  // cuidador en nivel 3: SMS real (gasta menos que una llamada) o aviso simulado
+  async notifyCaregiverFaint(place) {
+    if (this.real) {
+      const r = await this.api({kind: "sms", level: 3, place});
+      if (r.ok) this.log(`${t("sms_real")} → ${r.to}`, "ok");
+      else { this.log(`SMS ✗ ${r.error}. → ${t("phone_real")}`, "l3"); this.call(3, place); }
+    } else {
+      this.log(t("sms_sim"));
+      this.smsBubble(place);
+    }
+  }
+
+  async call(level, place) {
+    const id = level === 2 ? "n2_llamada" : "n3_llamada_cuidador";
+    if (this.real) {
+      const r = await this.api({kind: "call", level, place});
+      if (r.ok) {
+        this.log(`📞 ${t("phone_real")} → ${r.to}`, "ok");
+        this.phoneCard(t("phone_real"), audio.voiceText(id, place));
+        setTimeout(() => this.phone.classList.remove("show"), 15000);
+        return;
+      }
+      this.log(`📞 ✗ ${r.error} → ${t("phone_sim")}`, "l3");
+    }
+    this.log(`📞 ${t("phone_sim")}`);
+    await this.simPhone(id, place, level === 2 ? "l2" : "l3");
+  }
+
+  phoneCard(status, text, cls = "") {
+    this.phone.className = `phone show ${cls}`;
+    this.phone.querySelector(".ph-caller").textContent = t("phone_caller");
+    this.phone.querySelector(".ph-status").textContent = status;
+    this.phone.querySelector(".ph-text").textContent = text || "";
+  }
+  async simPhone(id, place, cls) {
+    this.phoneCard(`${t("phone_in")} · ${t("phone_sim")}`, "", `ringing ${cls}`);
+    await audio.sfx("telefono_suena");
+    await new Promise(r => setTimeout(r, audio.state.enabled ? 2600 : 800));
+    this.phone.classList.remove("ringing");
+    await audio.voice(id, {place, phone: true, onStart: txt => { this.phone.querySelector(".ph-text").textContent = txt; }});
+    this.phone.querySelector(".ph-status").textContent = t("ended");
+    setTimeout(() => this.phone.classList.remove("show"), 2500);
+  }
+  smsBubble(place) {
+    const txt = getLang() === "es"
+      ? `PulseKin: Lucía se ha desmayado ${this.app.placeText(place)}. Su reloj está pidiendo ayuda a quien está cerca.`
+      : `PulseKin: Lucía has fainted ${this.app.placeText(place)}. Her watch is asking people nearby for help.`;
+    const el = $("#sms");
+    el.textContent = "💬 " + txt;
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 9000);
+  }
+
+  async api(body) {
+    try {
+      const r = await fetch("api/alert", {method: "POST", headers: {"content-type": "application/json"},
+        body: JSON.stringify({...body, lang: getLang(), pin: $("#pin").value.trim()})});
+      return await r.json().catch(() => ({ok: false, error: `HTTP ${r.status}`}));
+    } catch (e) { return {ok: false, error: "sin conexión"}; }
+  }
+
+  reset() {
+    this.alarmLoop = false;
+    audio.stopVoices();
+    this.hideBanner();
+    this.cd.classList.remove("show");
+    this.phone.classList.remove("show");
+    $("#sms").classList.remove("show");
+  }
+}

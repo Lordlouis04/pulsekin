@@ -1,70 +1,181 @@
-// PulseKin · esqueleto de la escena 3D (fase 0).
-// Dos figuras provisionales (Andrea = referencia, Lucía = cobaya) con un corazón que late al ritmo del pulso.
-// En la fase 1 se sustituyen por avatares animados y el pulso vendrá del simulador / la Mi Band 4.
-import * as THREE from "three";
-import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+// PulseKin · demo principal: une simulador, características, motor de niveles, escena 3D, panel y avisos.
+// Bucle: cada segundo SIMULADO se da un paso al simulador de Lucía (y a la fuente de Andrea), se calculan las
+// características, el motor decide el nivel y los avisos reaccionan. La velocidad acelera el tiempo simulado.
+import {Subject, LUCIA, ANDREA} from "./sim/physio.js";
+import {FeatureWindow} from "./features.js";
+import {LevelEngine, T1, T2} from "./levels.js";
+import * as audio from "./audio.js";
+import {createStage} from "./scene/stage.js";
+import {LiveChart} from "./chart.js";
+import {t, setLang, getLang, apply as applyI18n} from "./i18n.js";
+import {Alerts} from "./alerts.js";
+import {Presentation} from "./presentation.js";
 
-const host = document.getElementById("scene");
-const renderer = new THREE.WebGLRenderer({antialias: true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-host.appendChild(renderer.domElement);
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0d1020);
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-camera.position.set(0, 1.6, 6);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1, 0);
+const app = {
+  place: localStorage.getItem("pk_place") || "metro",
+  speed: 1, fallen: false, history: [], truthOn: false, manifest: null,
+  stage: createStage($("#scene")),
+  chart: new LiveChart($("#chart"), {t1: T1, t2: T2}),
+  engine: new LevelEngine(),
+};
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x223355, 1.2));
-const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-sun.position.set(3, 5, 4);
-scene.add(sun);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({color: 0x1b2142}));
-floor.rotation.x = -Math.PI / 2;
-scene.add(floor);
-
-function figure(color, x) {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({color});
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.9, 8, 16), mat);
-  body.position.y = 0.95;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 16), mat);
-  head.position.y = 1.75;
-  const heart = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshStandardMaterial({color: 0xff3355, emissive: 0xff1133, emissiveIntensity: 0.6}));
-  heart.position.set(0.1, 1.25, 0.3);
-  g.add(body, head, heart);
-  g.position.x = x;
-  scene.add(g);
-  return {g, heart};
-}
-const andrea = figure(0x5b8def, -1.2);
-const lucia = figure(0xf2b84b, 1.2);
-
-const bpm = {andrea: 72, lucia: 68};   // provisional: valores fijos hasta tener simulador y pulsera
-document.getElementById("hr-andrea").textContent = bpm.andrea;
-document.getElementById("hr-lucia").textContent = bpm.lucia;
-
-function beat(heart, rate, t) {
-  const phase = (t * rate / 60) % 1;                 // 0..1 dentro de cada latido
-  const s = 1 + 0.35 * Math.exp(-phase * 14);        // pico rápido y caída
-  heart.scale.setScalar(s);
+function newSubjects() {
+  app.lucia = new Subject(LUCIA, {seed: (Math.random() * 1e9) | 0});
+  app.andrea = new Subject(ANDREA, {seed: (Math.random() * 1e9) | 0});   // provisional: demo hasta conectar la Mi Band 4
+  app.fw = new FeatureWindow({baseline: LUCIA.hrBase});
+  app.engine.reset();
+  app.fallen = false;
+  app.history = [];
+  app.simAcc = 0;
 }
 
-function resize() {
-  const {clientWidth: w, clientHeight: h} = host;
-  renderer.setSize(w, h);
-  camera.aspect = w / h;
-  camera.position.z = Math.max(6, 6 / Math.min(1, camera.aspect * 1.2));  // alejar si la ventana es estrecha
-  camera.updateProjectionMatrix();
-}
-addEventListener("resize", resize);
-resize();
+app.reset = () => { app.alerts?.reset(); newSubjects(); updatePanel(); };
+app.setSpeed = x => { app.speed = x; $("#speed").value = String(x); };
+app.act = fn => { fn(app.lucia); handleSimEvents(); updatePanel(); };
+app.urgent = () => { if (!app.pres.active && app.speed > 1) app.setSpeed(1); };
+app.cancelCountdown = () => app.alerts.handle(app.engine.cancel(app.lucia.s.t, [], "usuario"));
+app.respond = () => {
+  if (app.engine.level !== 3) return;
+  if (!app.lucia.s.conscious) { app.lucia.s.unc = LUCIA.uncTime; }   // el botón fuerza que despierte
+  app.alerts.handle(app.engine.respond(app.lucia.s.t, [], "botón"));
+};
+app.placeText = p => ({casa: {es: "en casa", en: "at home"}, upv: {es: "en la UPV", en: "at the UPV"},
+  metro: {es: "en el andén del metro", en: "on the metro platform"}, calle: {es: "en la calle", en: "in the street"}})[p][getLang()];
+app.setPlace = p => {
+  app.place = p; localStorage.setItem("pk_place", p);
+  app.stage.setPlace(p);
+  audio.setAmbient(p);
+  for (const b of $$("[data-place]")) b.classList.toggle("on", b.dataset.place === p);
+};
+app.onLevel = e => updatePanel();
+app.onPresentation = on => {
+  $("#present").textContent = t(on ? "stop" : "present");
+  document.body.classList.toggle("presenting", on);
+};
 
-renderer.setAnimationLoop(ms => {
-  const t = ms / 1000;
-  beat(andrea.heart, bpm.andrea, t);
-  beat(lucia.heart, bpm.lucia, t);
-  controls.update();
-  renderer.render(scene, camera);
+app.alerts = new Alerts(app);
+app.pres = new Presentation(app);
+newSubjects();
+
+// ---------------- eventos del simulador ----------------
+function handleSimEvents() {
+  for (const e of app.lucia.drain()) {
+    if (e.type === "fall") { app.fallen = true; audio.sfx("caida"); app.alerts.log(getLang() === "es" ? "Caída detectada por el simulador" : "Simulator: fall"); }
+    if (["stand", "sit", "lie", "lie_legs"].includes(e.type)) app.fallen = false;
+  }
+}
+
+// ---------------- un segundo simulado ----------------
+function simStep() {
+  const o = app.lucia.step(1);
+  handleSimEvents();
+  app.fw.push(o.t, o.hr, o.motion, o.upright);
+  const f = app.fw.compute(o.t);
+  app.features = f;
+  app.alerts.handle(app.engine.update(o.t, f, o.motion));
+  const a = app.andrea.step(1);
+  app.history.push({t: o.t, a: a.hr, l: o.hr, p: app.engine.p, lvl: app.engine.level});
+  if (app.history.length > 400) app.history.shift();
+  if (app.truthOn && Math.round(o.t) % 2 === 0) app.truth = app.lucia.truth();
+}
+
+// ---------------- panel ----------------
+function updatePanel() {
+  const o = app.lucia.out, a = app.andrea.out, lvl = app.engine.level;
+  $("#hr-lucia").textContent = o.hr;
+  $("#hr-andrea").textContent = a.hr;
+  $("#sbp-lucia").textContent = `${o.sbp} mmHg*`;
+  const badge = $("#lvl-badge");
+  badge.className = `lvl-badge lvl${lvl}`;
+  badge.textContent = `${t("level")} ${lvl} · ${t("lvl" + lvl)}`;
+  $("#p-bar").style.width = `${Math.round(app.engine.p * 100)}%`;
+  $("#p-val").textContent = app.engine.p.toFixed(2);
+  const why = app.engine.why || {};
+  $("#why").innerHTML = Object.entries(why).map(([k, v]) =>
+    `<div class="why-row"><span>${t("why_" + k)}</span><i style="width:${Math.round(v * 100)}%"></i></div>`).join("");
+  $("#truth-txt").textContent = app.truthOn && app.truth ? t("truth_txt", app.truth.tf, app.truth.label) : "";
+  for (const b of $$("[data-toggle]")) b.classList.toggle("on", !!app.lucia.s[b.dataset.toggle]);
+  for (const b of $$("[data-activity]")) b.classList.toggle("on", app.lucia.s.activity === b.dataset.activity && o.upright);
+  $("#cd-num").textContent = app.engine.countdown ? Math.max(0, 10 - Math.floor(app.lucia.s.t - app.engine.countdown.start)) : "";
+  app.stage.labels.lucia.el.innerHTML = `<b>Lucía</b> ${o.hr} ${t("bpm")}<span class="dot lvl${lvl}"></span>`;
+  app.stage.labels.andrea.el.innerHTML = `<b>Andrea</b> ${a.hr} ${t("bpm")}`;
+}
+
+// ---------------- bucle de render ----------------
+let last = performance.now(), lastCd = null;
+app.stage.renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  app.simAcc += dt * app.speed;
+  let steps = 0;
+  while (app.simAcc >= 1 && steps < 12) { app.simAcc -= 1; simStep(); steps++; }
+  if (steps) {
+    updatePanel();
+    app.chart.draw(app.history, {a: "Andrea", l: "Lucía", p: `${t("risk")} p`});
+    const cd = $("#cd-num").textContent;
+    if (cd && cd !== lastCd) audio.sfx("beep_cuenta");
+    lastCd = cd;
+  }
+  const t0 = now / 1000, o = app.lucia.out, a = app.andrea.out;
+  const lb = app.stage.lucia.update(dt, {...o, hr: o.hrTrue, fallen: app.fallen, level: app.engine.level}, t0);
+  app.stage.andrea.update(dt, {...a, hr: a.hrTrue, level: 0}, t0);
+  if (lb && app.speed <= 2) audio.heartbeat(o.hr < 55);
+  app.stage.render();
 });
+
+// ---------------- controles ----------------
+for (const b of $$("[data-place]")) b.addEventListener("click", () => app.setPlace(b.dataset.place));
+for (const b of $$("[data-act]")) b.addEventListener("click", () => {
+  const k = b.dataset.act;
+  app.act(s => ({stand: () => s.stand(), sit: () => s.sit(), lie: () => s.lie(true), drink: () => s.drink(), blood: () => s.blood()})[k]());
+});
+for (const b of $$("[data-activity]")) b.addEventListener("click", () => app.act(s => s.setActivity(b.dataset.activity)));
+for (const b of $$("[data-toggle]")) b.addEventListener("click", () => {
+  const k = b.dataset.toggle;
+  app.act(s => k === "heat" ? s.setHeat(!s.s.heat) : s.setFasting(!s.s.fasting));
+});
+$("#respond").addEventListener("click", () => app.respond());
+$("#speed").addEventListener("change", e => app.setSpeed(+e.target.value));
+$("#reset").addEventListener("click", () => { app.pres.stop(); app.reset(); });
+$("#present").addEventListener("click", () => {
+  if (app.pres.run) { app.pres.stop(); return; }
+  if (!audio.state.enabled) toggleSound();
+  app.pres.start();
+});
+$("#truth").addEventListener("change", e => { app.truthOn = e.target.checked; app.truth = e.target.checked ? app.lucia.truth() : null; updatePanel(); });
+$("#countdown").addEventListener("click", e => { if (e.target.id !== "cd-cancel") app.cancelCountdown(); });
+
+function toggleSound() {
+  if (audio.state.enabled) audio.disable();
+  else { audio.enable(); audio.preloadAll(getLang()); audio.setAmbient(app.place); }
+  $("#sound").textContent = t(audio.state.enabled ? "sound_on" : "sound_off");
+  $("#sound").classList.toggle("on", audio.state.enabled);
+}
+$("#sound").addEventListener("click", toggleSound);
+
+for (const b of $$("[data-lang]")) b.addEventListener("click", () => {
+  setLang(b.dataset.lang); audio.state.lang = b.dataset.lang; audio.preloadAll(b.dataset.lang);
+  for (const x of $$("[data-lang]")) x.classList.toggle("on", x.dataset.lang === getLang());
+  $("#sound").textContent = t(audio.state.enabled ? "sound_on" : "sound_off");
+  app.onPresentation(!!app.pres.run);
+  updatePanel();
+});
+
+// PIN y modo real se recuerdan solo en este navegador
+$("#pin").value = localStorage.getItem("pk_pin") || "";
+$("#pin").addEventListener("change", e => localStorage.setItem("pk_pin", e.target.value.trim()));
+fetch("api/alert").then(r => r.json()).then(j => {
+  $("#api-status").textContent = j.ready ? "Twilio ✓" : `Twilio ✗ (${(j.missing || []).join(", ")})`;
+}).catch(() => { $("#api-status").textContent = "Twilio: API no disponible aquí (solo en Cloudflare)"; });
+
+// ---------------- arranque ----------------
+setLang(getLang()); audio.state.lang = getLang();
+for (const x of $$("[data-lang]")) x.classList.toggle("on", x.dataset.lang === getLang());
+applyI18n();
+$("#sound").textContent = t("sound_off");
+app.setPlace(app.place);
+audio.loadManifest().then(m => { app.manifest = m; });
+updatePanel();
+window.pulsekin = app;   // para depurar desde la consola
