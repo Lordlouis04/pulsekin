@@ -1,0 +1,1 @@
+three.js 0.187.0 (MIT) copiado de npm el 7 dic 2026

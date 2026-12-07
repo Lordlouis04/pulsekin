@@ -1,0 +1,455 @@
+{
+  "tts": {
+    "n1_aviso:es": {
+      "file": "tts/es/n1_aviso.mp3",
+      "id": "n1_aviso",
+      "place": null,
+      "lang": "es",
+      "level": 1,
+      "to": "usuario",
+      "text": "Lucía, tu pulso está cambiando como antes de un mareo. Siéntate o túmbate ahora y, si puedes, levanta las piernas.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n1_mejora:es": {
+      "file": "tts/es/n1_mejora.mp3",
+      "id": "n1_mejora",
+      "place": null,
+      "lang": "es",
+      "level": 1,
+      "to": "usuario",
+      "text": "Muy bien. Tu pulso se está estabilizando. Quédate así un par de minutos y bebe un poco de agua.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n2_llamada_casa:es": {
+      "file": "tts/es/n2_llamada_casa.mp3",
+      "id": "n2_llamada",
+      "place": "casa",
+      "lang": "es",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Hola. Le llamo de parte de Pulse Kin, el sistema de alerta de Lucía. Lucía tiene ahora mismo un riesgo alto de desmayo y está sola en casa. Su pulso está bajando de forma anormal. Por favor, llámela o acuda cuanto antes. Si no responde, llame al uno, uno, dos. Repito: Lucía tiene riesgo alto de desmayo y está sola en casa.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n2_llamada_upv:es": {
+      "file": "tts/es/n2_llamada_upv.mp3",
+      "id": "n2_llamada",
+      "place": "upv",
+      "lang": "es",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Hola. Le llamo de parte de Pulse Kin, el sistema de alerta de Lucía. Lucía tiene ahora mismo un riesgo alto de desmayo y está sola en la Universitat Politècnica de València. Su pulso está bajando de forma anormal. Por favor, llámela o acuda cuanto antes. Si no responde, llame al uno, uno, dos. Repito: Lucía tiene riesgo alto de desmayo y está sola en la Universitat Politècnica de València.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n2_llamada_metro:es": {
+      "file": "tts/es/n2_llamada_metro.mp3",
+      "id": "n2_llamada",
+      "place": "metro",
+      "lang": "es",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Hola. Le llamo de parte de Pulse Kin, el sistema de alerta de Lucía. Lucía tiene ahora mismo un riesgo alto de desmayo y está sola en el andén del metro. Su pulso está bajando de forma anormal. Por favor, llámela o acuda cuanto antes. Si no responde, llame al uno, uno, dos. Repito: Lucía tiene riesgo alto de desmayo y está sola en el andén del metro.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n2_llamada_calle:es": {
+      "file": "tts/es/n2_llamada_calle.mp3",
+      "id": "n2_llamada",
+      "place": "calle",
+      "lang": "es",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Hola. Le llamo de parte de Pulse Kin, el sistema de alerta de Lucía. Lucía tiene ahora mismo un riesgo alto de desmayo y está sola en la calle. Su pulso está bajando de forma anormal. Por favor, llámela o acuda cuanto antes. Si no responde, llame al uno, uno, dos. Repito: Lucía tiene riesgo alto de desmayo y está sola en la calle.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n2_pulse1:es": {
+      "file": "tts/es/n2_pulse1.mp3",
+      "id": "n2_pulse1",
+      "place": null,
+      "lang": "es",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Si va de camino, pulse uno.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n2_confirmado:es": {
+      "file": "tts/es/n2_confirmado.mp3",
+      "id": "n2_confirmado",
+      "place": null,
+      "lang": "es",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Gracias. Avisaremos a Lucía de que va de camino. Hasta luego.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_cuenta_atras:es": {
+      "file": "tts/es/n3_cuenta_atras.mp3",
+      "id": "n3_cuenta_atras",
+      "place": null,
+      "lang": "es",
+      "level": 3,
+      "to": "usuario",
+      "text": "Parece que te has caído. Si estás bien, toca la pantalla para cancelar el aviso.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_cancelado:es": {
+      "file": "tts/es/n3_cancelado.mp3",
+      "id": "n3_cancelado",
+      "place": null,
+      "lang": "es",
+      "level": 3,
+      "to": "usuario",
+      "text": "Aviso cancelado. Me alegro de que estés bien.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_testigos:es": {
+      "file": "tts/es/n3_testigos.mp3",
+      "id": "n3_testigos",
+      "place": null,
+      "lang": "es",
+      "level": 3,
+      "to": "testigos",
+      "text": "¡Atención, por favor! Soy el reloj de esta persona. Se llama Lucía y acaba de desmayarse por una bajada de tensión. No está borracha: necesita ayuda. Túmbela boca arriba y levántele las piernas. Aflójele la ropa ajustada y compruebe que respira. Si no despierta en un minuto, o no respira, llamen al uno, uno, dos. Ya he avisado a su familia.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_llamada_cuidador_casa:es": {
+      "file": "tts/es/n3_llamada_cuidador_casa.mp3",
+      "id": "n3_llamada_cuidador",
+      "place": "casa",
+      "lang": "es",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Hola. Le llamo de parte de Pulse Kin. Lucía se ha desmayado hace unos instantes en casa. Su reloj está pidiendo ayuda a las personas que tiene cerca. Por favor, acuda o llame al uno, uno, dos.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_llamada_cuidador_upv:es": {
+      "file": "tts/es/n3_llamada_cuidador_upv.mp3",
+      "id": "n3_llamada_cuidador",
+      "place": "upv",
+      "lang": "es",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Hola. Le llamo de parte de Pulse Kin. Lucía se ha desmayado hace unos instantes en la Universitat Politècnica de València. Su reloj está pidiendo ayuda a las personas que tiene cerca. Por favor, acuda o llame al uno, uno, dos.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_llamada_cuidador_metro:es": {
+      "file": "tts/es/n3_llamada_cuidador_metro.mp3",
+      "id": "n3_llamada_cuidador",
+      "place": "metro",
+      "lang": "es",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Hola. Le llamo de parte de Pulse Kin. Lucía se ha desmayado hace unos instantes en el andén del metro. Su reloj está pidiendo ayuda a las personas que tiene cerca. Por favor, acuda o llame al uno, uno, dos.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_llamada_cuidador_calle:es": {
+      "file": "tts/es/n3_llamada_cuidador_calle.mp3",
+      "id": "n3_llamada_cuidador",
+      "place": "calle",
+      "lang": "es",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Hola. Le llamo de parte de Pulse Kin. Lucía se ha desmayado hace unos instantes en la calle. Su reloj está pidiendo ayuda a las personas que tiene cerca. Por favor, acuda o llame al uno, uno, dos.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "cierre_testigos:es": {
+      "file": "tts/es/cierre_testigos.mp3",
+      "id": "cierre_testigos",
+      "place": null,
+      "lang": "es",
+      "level": 3,
+      "to": "testigos",
+      "text": "Lucía ya responde. Muchas gracias por ayudarla.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "cierre_cuidador:es": {
+      "file": "tts/es/cierre_cuidador.mp3",
+      "id": "cierre_cuidador",
+      "place": null,
+      "lang": "es",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Buenas noticias de Pulse Kin: Lucía ya responde y su pulso se está recuperando. Le enviaremos un informe de lo ocurrido.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "intro_demo:es": {
+      "file": "tts/es/intro_demo.mp3",
+      "id": "intro_demo",
+      "place": null,
+      "lang": "es",
+      "level": 0,
+      "to": "publico",
+      "text": "Hola, soy el reloj de Pulse Kin. Vigilo el pulso de Lucía para avisar antes de que se desmaye, y para explicar a quien esté cerca qué hacer si ocurre.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n1_aviso:en": {
+      "file": "tts/en/n1_aviso.mp3",
+      "id": "n1_aviso",
+      "place": null,
+      "lang": "en",
+      "level": 1,
+      "to": "usuario",
+      "text": "Lucía, your heart rate is changing the way it does before a dizzy spell. Sit or lie down now and, if you can, raise your legs.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n1_mejora:en": {
+      "file": "tts/en/n1_mejora.mp3",
+      "id": "n1_mejora",
+      "place": null,
+      "lang": "en",
+      "level": 1,
+      "to": "usuario",
+      "text": "Well done. Your heart rate is settling. Stay like this for a couple of minutes and drink some water.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n2_llamada_casa:en": {
+      "file": "tts/en/n2_llamada_casa.mp3",
+      "id": "n2_llamada",
+      "place": "casa",
+      "lang": "en",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Hello. I'm calling on behalf of Pulse Kin, Lucía's alert system. Lucía is at high risk of fainting right now and she is alone at home. Her heart rate is dropping abnormally. Please call her or go to her as soon as you can. If she doesn't answer, call emergency services. Again: Lucía is at high risk of fainting and she is alone at home.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n2_llamada_upv:en": {
+      "file": "tts/en/n2_llamada_upv.mp3",
+      "id": "n2_llamada",
+      "place": "upv",
+      "lang": "en",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Hello. I'm calling on behalf of Pulse Kin, Lucía's alert system. Lucía is at high risk of fainting right now and she is alone at the Polytechnic University of Valencia. Her heart rate is dropping abnormally. Please call her or go to her as soon as you can. If she doesn't answer, call emergency services. Again: Lucía is at high risk of fainting and she is alone at the Polytechnic University of Valencia.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n2_llamada_metro:en": {
+      "file": "tts/en/n2_llamada_metro.mp3",
+      "id": "n2_llamada",
+      "place": "metro",
+      "lang": "en",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Hello. I'm calling on behalf of Pulse Kin, Lucía's alert system. Lucía is at high risk of fainting right now and she is alone on the metro platform. Her heart rate is dropping abnormally. Please call her or go to her as soon as you can. If she doesn't answer, call emergency services. Again: Lucía is at high risk of fainting and she is alone on the metro platform.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n2_llamada_calle:en": {
+      "file": "tts/en/n2_llamada_calle.mp3",
+      "id": "n2_llamada",
+      "place": "calle",
+      "lang": "en",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Hello. I'm calling on behalf of Pulse Kin, Lucía's alert system. Lucía is at high risk of fainting right now and she is alone in the street. Her heart rate is dropping abnormally. Please call her or go to her as soon as you can. If she doesn't answer, call emergency services. Again: Lucía is at high risk of fainting and she is alone in the street.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n2_pulse1:en": {
+      "file": "tts/en/n2_pulse1.mp3",
+      "id": "n2_pulse1",
+      "place": null,
+      "lang": "en",
+      "level": 2,
+      "to": "cuidador",
+      "text": "If you are on your way, press one.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n2_confirmado:en": {
+      "file": "tts/en/n2_confirmado.mp3",
+      "id": "n2_confirmado",
+      "place": null,
+      "lang": "en",
+      "level": 2,
+      "to": "cuidador",
+      "text": "Thank you. We'll let Lucía know you're on your way. Goodbye.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_cuenta_atras:en": {
+      "file": "tts/en/n3_cuenta_atras.mp3",
+      "id": "n3_cuenta_atras",
+      "place": null,
+      "lang": "en",
+      "level": 3,
+      "to": "usuario",
+      "text": "It looks like you've fallen. If you're okay, tap the screen to cancel the alert.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_cancelado:en": {
+      "file": "tts/en/n3_cancelado.mp3",
+      "id": "n3_cancelado",
+      "place": null,
+      "lang": "en",
+      "level": 3,
+      "to": "usuario",
+      "text": "Alert cancelled. I'm glad you're okay.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_testigos:en": {
+      "file": "tts/en/n3_testigos.mp3",
+      "id": "n3_testigos",
+      "place": null,
+      "lang": "en",
+      "level": 3,
+      "to": "testigos",
+      "text": "Attention, please! I am this person's watch. Her name is Lucía and she has just fainted because of a drop in blood pressure. She is not drunk: she needs help. Lay her on her back and raise her legs. Loosen any tight clothing and check that she is breathing. If she doesn't wake up within a minute, or isn't breathing, call emergency services. I have already alerted her family.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_llamada_cuidador_casa:en": {
+      "file": "tts/en/n3_llamada_cuidador_casa.mp3",
+      "id": "n3_llamada_cuidador",
+      "place": "casa",
+      "lang": "en",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Hello. I'm calling on behalf of Pulse Kin. Lucía fainted a moment ago at home. Her watch is asking the people nearby for help. Please go to her or call emergency services.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_llamada_cuidador_upv:en": {
+      "file": "tts/en/n3_llamada_cuidador_upv.mp3",
+      "id": "n3_llamada_cuidador",
+      "place": "upv",
+      "lang": "en",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Hello. I'm calling on behalf of Pulse Kin. Lucía fainted a moment ago at the Polytechnic University of Valencia. Her watch is asking the people nearby for help. Please go to her or call emergency services.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_llamada_cuidador_metro:en": {
+      "file": "tts/en/n3_llamada_cuidador_metro.mp3",
+      "id": "n3_llamada_cuidador",
+      "place": "metro",
+      "lang": "en",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Hello. I'm calling on behalf of Pulse Kin. Lucía fainted a moment ago on the metro platform. Her watch is asking the people nearby for help. Please go to her or call emergency services.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_llamada_cuidador_calle:en": {
+      "file": "tts/en/n3_llamada_cuidador_calle.mp3",
+      "id": "n3_llamada_cuidador",
+      "place": "calle",
+      "lang": "en",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Hello. I'm calling on behalf of Pulse Kin. Lucía fainted a moment ago in the street. Her watch is asking the people nearby for help. Please go to her or call emergency services.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "cierre_testigos:en": {
+      "file": "tts/en/cierre_testigos.mp3",
+      "id": "cierre_testigos",
+      "place": null,
+      "lang": "en",
+      "level": 3,
+      "to": "testigos",
+      "text": "Lucía is responding now. Thank you so much for helping her.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "cierre_cuidador:en": {
+      "file": "tts/en/cierre_cuidador.mp3",
+      "id": "cierre_cuidador",
+      "place": null,
+      "lang": "en",
+      "level": 3,
+      "to": "cuidador",
+      "text": "Good news from Pulse Kin: Lucía is responding and her heart rate is recovering. We'll send you a report of what happened.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "intro_demo:en": {
+      "file": "tts/en/intro_demo.mp3",
+      "id": "intro_demo",
+      "place": null,
+      "lang": "en",
+      "level": 0,
+      "to": "publico",
+      "text": "Hi, I'm the Pulse Kin watch. I watch Lucía's heart rate to warn her before she faints, and to tell the people nearby what to do if it happens.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    }
+  },
+  "sfx": {
+    "latido_normal": {
+      "file": "sfx/latido_normal.mp3",
+      "text": "single human heartbeat, clear lub-dub, medical stethoscope sound, dry, no reverb",
+      "loop": false
+    },
+    "beep_cuenta": {
+      "file": "sfx/beep_cuenta.mp3",
+      "text": "short clean digital countdown beep from a smartwatch, single beep",
+      "loop": false
+    },
+    "latido_debil": {
+      "file": "sfx/latido_debil.mp3",
+      "text": "single faint weak human heartbeat, soft muffled lub-dub, stethoscope, dry",
+      "loop": false
+    },
+    "amb_casa": {
+      "file": "sfx/amb_casa.mp3",
+      "text": "quiet apartment room tone, clock ticking softly, distant city traffic through window",
+      "loop": true
+    },
+    "amb_upv": {
+      "file": "sfx/amb_upv.mp3",
+      "text": "university corridor ambience, students chatting in Spanish in the distance, footsteps, doors",
+      "loop": true
+    },
+    "amb_metro": {
+      "file": "sfx/amb_metro.mp3",
+      "text": "underground metro platform ambience, crowd murmur, distant train rumble, ventilation hum",
+      "loop": true
+    },
+    "amb_calle": {
+      "file": "sfx/amb_calle.mp3",
+      "text": "city street ambience in Spain, light traffic, pedestrians walking, distant scooter",
+      "loop": true
+    },
+    "tren_llega": {
+      "file": "sfx/tren_llega.mp3",
+      "text": "metro train arriving at underground station, brakes squealing, doors opening chime",
+      "loop": false
+    },
+    "alerta_n1": {
+      "file": "sfx/alerta_n1.mp3",
+      "text": "gentle soft notification chime from a smartwatch, calm, two notes",
+      "loop": false
+    },
+    "alerta_n2": {
+      "file": "sfx/alerta_n2.mp3",
+      "text": "urgent smartphone alert notification, three rising tones, attention grabbing but not harsh",
+      "loop": false
+    },
+    "alarma_n3": {
+      "file": "sfx/alarma_n3.mp3",
+      "text": "loud emergency alarm tone from a wearable device, pulsing high pitched beeps, very attention grabbing",
+      "loop": false
+    },
+    "pitido_generico": {
+      "file": "sfx/pitido_generico.mp3",
+      "text": "generic smartwatch alarm beeping repeatedly, plain electronic beeps",
+      "loop": false
+    },
+    "caida": {
+      "file": "sfx/caida.mp3",
+      "text": "person collapsing and falling onto a hard floor, body thud, realistic foley",
+      "loop": false
+    },
+    "telefono_suena": {
+      "file": "sfx/telefono_suena.mp3",
+      "text": "modern smartphone ringtone ringing, marimba style, two rings",
+      "loop": false
+    },
+    "respiracion": {
+      "file": "sfx/respiracion.mp3",
+      "text": "woman breathing heavily and shakily, feeling dizzy, close microphone",
+      "loop": false
+    }
+  },
+  "music": {
+    "musica_intro": {
+      "file": "music/musica_intro.mp3",
+      "prompt": "Hopeful, emotional cinematic underscore with soft piano and warm strings, slowly building, for a health technology presentation. Instrumental, no vocals."
+    },
+    "musica_tension": {
+      "file": "music/musica_tension.mp3",
+      "prompt": "Subtle suspenseful ambient underscore, low pulsing synth like a slowing heartbeat, minimal, for a medical emergency simulation. Instrumental, loopable."
+    },
+    "musica_resolucion": {
+      "file": "music/musica_resolucion.mp3",
+      "prompt": "Calm relieved resolution, gentle piano and soft pads, warm and reassuring. Instrumental."
+    }
+  }
+}

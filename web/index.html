@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulseKin · Demo</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+    {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/"}}
+  </script>
+</head>
+<body>
+  <header>
+    <h1>PulseKin</h1>
+    <span class="tag">Prototipo · Samsung Innovation Campus 2026B</span>
+  </header>
+  <main>
+    <section id="scene"></section>
+    <aside id="panel">
+      <h2>Panel</h2>
+      <p class="muted">Esqueleto (fase 0). Aquí irán el pulso en vivo de Andrea y Lucía, el nivel de riesgo 0–3, los
+        controles del experimento y el registro de avisos.</p>
+      <div class="cards">
+        <div class="card"><div class="name">Andrea · referencia</div><div class="hr"><span id="hr-andrea">--</span> lpm</div></div>
+        <div class="card"><div class="name">Lucía · cobaya</div><div class="hr"><span id="hr-lucia">--</span> lpm</div></div>
+      </div>
+      <p><a href="audio/escuchar.html">Biblioteca de audios →</a></p>
+    </aside>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

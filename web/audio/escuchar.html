@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>PulseKin · Audios</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1a1a2e}
+h1{color:#1428A0}h2{color:#1428A0;border-bottom:1px solid #ccd;margin-top:28px}
+.row{display:grid;grid-template-columns:230px 300px 1fr;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #eef}
+.id{font-family:Consolas,monospace;font-size:13px}.txt{font-size:13px;color:#445}audio{width:300px;height:32px}
+</style></head><body>
+<h1>PulseKin · Biblioteca de audios (ElevenLabs)</h1>
+<p>Generados con <code>scripts/build_audio.mjs</code> a partir de <code>scripts/audio_manifest.json</code>. Para rehacer uno: <code>node scripts/build_audio.mjs --force &lt;id&gt;</code>.</p>
+<div id="out"></div>
+<script>
+fetch("manifest.json").then(r=>r.json()).then(m=>{
+  const out=document.getElementById("out");
+  const sec=(title,entries)=>{
+    out.insertAdjacentHTML("beforeend",`<h2>${title} (${entries.length})</h2>`);
+    for(const [k,v] of entries) out.insertAdjacentHTML("beforeend",
+      `<div class="row"><div class="id">${k}${v.level!==undefined?` · nivel ${v.level} · ${v.to}`:""}</div><audio controls preload="none" src="${v.file}"></audio><div class="txt">${v.text||v.prompt||""}</div></div>`);
+  };
+  sec("Voz · español",Object.entries(m.tts).filter(([k])=>k.endsWith(":es")));
+  sec("Voz · inglés",Object.entries(m.tts).filter(([k])=>k.endsWith(":en")));
+  sec("Efectos de sonido",Object.entries(m.sfx));
+  sec("Música",Object.entries(m.music));
+});
+</script></body></html>
