@@ -30,6 +30,28 @@ verdad: en el panel, casilla "Llamadas y SMS reales" + el `CALL_PIN`. Solo funci
 (`/api/alert` no existe en el servidor local). Secretos en Cloudflare: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
 `TWILIO_FROM`, `DEMO_TO`, `CALL_PIN`.
 
+## Mi Band 4 de Andrea (pasos 0.4 y 1.7)
+
+**1. Sacar la auth key** (una sola vez; con la cuenta de Zepp Life de Andrea y su permiso). En PowerShell, dentro de
+`CapstoneProject/`:
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install git+https://github.com/argrento/huami-token
+.venv\Scripts\huami-token -m amazfit -e CORREO_DE_LA_CUENTA -b
+```
+La contraseña se pide oculta (no la pongas con `-p`, quedaría en el historial). Sale `MAC: …` y `Key: 0x…`.
+- Si la cuenta de Zepp Life se creó entrando con **cuenta Xiaomi** (no con correo), prueba `-m xiaomi`; si falla, las
+  alternativas son la app Android *huafetcher* o leer la base de datos de Zepp Life en un móvil con root.
+- **No desvincules la pulsera en Zepp Life ni la resetees**: la clave cambia y habría que repetirlo.
+- La clave no va al repo ni al chat: se pega en el panel de la web y se queda guardada en ese navegador.
+
+**2. Conectar:** Chrome o Edge con Bluetooth → https://pulsekin-35w.pages.dev → panel "Mi Band 4 de Andrea" → pega
+la clave → **cierra Zepp Life en el móvil de Andrea (forzar detención) o apaga su Bluetooth** → "Conectar Mi Band 4".
+
+**3. Grabar el respaldo** (protocolo PLAN §7): con la pulsera conectada, "● Grabar", cambia la *marca* en cada fase
+(sentada, tumbada, levantarse, de pie, caminando, escaleras, recuperando) y "■ Parar" descarga un CSV. Guárdalo en
+`ml/data/raw/` (no se sube). Si el Bluetooth falla en clase, "Cargar grabación…" reproduce ese CSV.
+
 ## Audios
 ```bash
 cp .env.example .env                   # y pon ELEVENLABS_API_KEY
