@@ -242,7 +242,8 @@ app.stage.renderer.setAnimationLoop(now => {
   }
   const t0 = now / 1000, o = app.lucia.out, a = app.andrea.out;
   const lb = app.stage.lucia.update(paused ? 0 : dt, {...o, hr: o.hrTrue, fallen: app.fallen, level: app.engine.level}, t0);
-  app.stage.andrea.update(dt, {...a, hr: a.hrTrue, level: 0}, t0);
+  app.stage.andrea.update(paused ? 0 : dt, {...a, hr: a.hrTrue, level: 0,
+    watching: {level: app.engine.level, fallen: app.fallen}}, t0);           // Andrea reacciona a lo que le pasa a Lucía
   if (lb && !paused && app.speed <= 2) audio.heartbeat(o.hr < 55);
   app.stage.render();
 });

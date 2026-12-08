@@ -58,6 +58,10 @@ Avaturn (hub.avaturn.me) → avatar tipo **V1**, cuerpo femenino → *Download �
 `avatar.js` sigue calculando las posturas (invisible) y `retarget()` copia sus giros a los huesos del modelo (esqueleto
 tipo Mixamo: Hips, Spine, LeftArm…), así que posturas, caída, mirar el reloj, latido y palidez funcionan igual. Si un
 archivo falta o no tiene ese esqueleto, se queda el muñeco. `?avatares=genericos` en la URL fuerza los muñecos.
+**Expresiones faciales** (`web/js/scene/face.js`, blendshapes ARKit que traen los modelos): Lucía parpadea, se incomoda
+cuando se acerca al límite, se marea durante la caída de pulso, cierra los ojos inconsciente, despierta aturdida, hace
+esfuerzo con ejercicio/escaleras y mira el reloj con el aviso; Andrea se preocupa en el nivel 2, se alarma y gira la
+cabeza hacia Lucía cuando cae, y sonríe aliviada ~10 s cuando Lucía sale del nivel 3.
 La cara de Andrea en el modelo está generada con IA (no es una foto real), así que `andrea.glb` también se publica.
 `andres.glb` sigue fuera del repo (`.gitignore`).
 

@@ -83,5 +83,5 @@ export function createStage(host) {
     }
   }
 
-  return {renderer, scene, camera, andrea, lucia, labels, setPlace, render, loadModels};
+  return {renderer, scene, camera, controls, andrea, lucia, labels, setPlace, render, loadModels};
 }

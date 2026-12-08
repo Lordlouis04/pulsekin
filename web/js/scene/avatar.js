@@ -4,11 +4,12 @@
 // useModel(gltf): cambia el muñeco por un modelo realista (Avaturn, esqueleto tipo Mixamo). El muñeco sigue
 // calculando las posturas, ahora invisible, y cada fotograma sus giros se copian a los huesos del modelo.
 import * as THREE from "three";
+import {createFace} from "./face.js";
 
 const LEVEL_COLORS = [0x3ddc84, 0xffc145, 0xff7a2f, 0xff2d4a];
 
 // Ángulos en radianes. p = pelvis (y, z, rotX, rotZ), hdg = orientación del cuerpo, s = hombro, e = codo, h = cadera, k = rodilla.
-const BASE = {py: 0.95, pz: 0, prx: 0, prz: 0, hdg: 0, spx: 0, nkx: 0, nkz: 0,
+const BASE = {py: 0.95, pz: 0, prx: 0, prz: 0, hdg: 0, spx: 0, nkx: 0, nky: 0, nkz: 0,
   lsx: 0, lsz: 0.12, rsx: 0, rsz: -0.12, lex: -0.15, rex: -0.15, lhx: 0, rhx: 0, lhz: 0, rhz: 0, lkx: 0, rkx: 0};
 const POSES = {
   stand: {},
@@ -93,14 +94,14 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
     pelvis.position.set(0, o.py, o.pz);
     pelvis.rotation.set(o.prx, 0, o.prz);
     spine.rotation.x = o.spx;
-    neck.rotation.set(o.nkx, 0, o.nkz);
+    neck.rotation.set(o.nkx, o.nky, o.nkz);
     L.sh.rotation.set(o.lsx, 0, o.lsz); R.sh.rotation.set(o.rsx, 0, o.rsz);
     L.el.rotation.x = o.lex; R.el.rotation.x = o.rex;
     LL.h.rotation.set(o.lhx, 0, o.lhz); RL.h.rotation.set(o.rhx, 0, o.rhz);
     LL.k.rotation.x = o.lkx; RL.k.rotation.x = o.rkx;
   }
 
-  // st: {hr, activity, posture, legs, conscious, pallor, sway, level, fallen}
+  // st: {hr, activity, posture, legs, conscious, pallor, sway, level, fallen, phase, v, watching?}
   function update(dt, st, t) {
     // postura objetivo según el estado del simulador
     let want = st.posture === "sit" ? "sit" : st.posture === "lie" ? (st.fallen ? "fallen" : st.legs ? "lie_legs" : "lie") : "stand";
@@ -129,11 +130,14 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
       }
       if (st.sway) { o.prz += 0.06 * Math.sin(t * 1.7); o.nkx += 0.25; o.nkz += 0.08 * Math.sin(t * 1.1); }
     }
+    let g = 0;
     if (gesture > 0) {                                         // mirar el reloj
       gesture -= dt;
-      const g = Math.min(1, gesture * 2, (2.6 - gesture) * 3);
-      for (const [key, v] of Object.entries(POSES.watch)) o[key] += (v - BASE[key]) * Math.max(0, g);
+      g = Math.max(0, Math.min(1, gesture * 2, (2.6 - gesture) * 3));
+      for (const [key, v] of Object.entries(POSES.watch)) o[key] += (v - BASE[key]) * g;
     }
+    // expresión facial (solo modelos con blendshapes) y, para Andrea, girar la cabeza hacia Lucía
+    if (face) o.nky += face.update(dt, st, {gesture: g, watching: st.watching});
     apply(o);
     if (model) model.sync();
 
@@ -160,12 +164,13 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
   }
 
   // ---------- modelo realista ----------
-  let model = null;
+  let model = null, face = null;
   const rig = {pelvis, spine, neck, lsh: L.sh, lel: L.el, rsh: R.sh, rel: R.el, lh: LL.h, lk: LL.k, rh: RL.h, rk: RL.k};
   function useModel(gltf) {
     if (model) { root.remove(model.scene); model = null; }
     model = retarget(gltf.scene, rig, root, () => apply(BASE));
     if (!model) return false;
+    face = createFace(model.scene);
     for (const o of bodyMeshes) o.visible = false;
     // el reloj pasa a la muñeca izquierda del modelo (a ~10 % del antebrazo antes de la mano)
     model.sync();
@@ -180,6 +185,7 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
   return {
     root, name, setPose, update, useModel,
     get realistic() { return !!model; },
+    get expressive() { return !!face; },
     lookAtWatch() { gesture = 2.6; },
     headPosition() { (model ? model.head : head).getWorldPosition(headWorld); return headWorld; },
   };
