@@ -1,0 +1,184 @@
+{
+ "ventanas": 25308,
+ "pacientes": 111,
+ "con_sincope": 34,
+ "horizonte_s": 120,
+ "resultados": [
+  {
+   "senales": "A · pulso (Mi Band)",
+   "modelo": "logística",
+   "n_variables": 9,
+   "auroc": 0.593,
+   "auroc_ic95": [
+    0.496,
+    0.699
+   ],
+   "sens90": {
+    "thr": 0.41625282768841587,
+    "sens": 0.08823529411764706,
+    "spec": 0.038961038961038974,
+    "lead_med": 78.0
+   },
+   "equilibrado": {
+    "thr": 0.9776868218840223,
+    "sens": 0.0,
+    "spec": 0.974025974025974,
+    "lead_med": null
+   }
+  },
+  {
+   "senales": "A · pulso (Mi Band)",
+   "modelo": "gradient boosting",
+   "n_variables": 9,
+   "auroc": 0.584,
+   "auroc_ic95": [
+    0.514,
+    0.653
+   ],
+   "sens90": {
+    "thr": 0.1465871559437953,
+    "sens": 0.058823529411764705,
+    "spec": 0.0,
+    "lead_med": 178.0
+   },
+   "equilibrado": {
+    "thr": 0.9150213213084772,
+    "sens": 0.0,
+    "spec": 0.974025974025974,
+    "lead_med": null
+   }
+  },
+  {
+   "senales": "B · + HRV (Galaxy Watch, IBI)",
+   "modelo": "logística",
+   "n_variables": 19,
+   "auroc": 0.533,
+   "auroc_ic95": [
+    0.435,
+    0.633
+   ],
+   "sens90": {
+    "thr": 0.407464071793774,
+    "sens": 0.08823529411764706,
+    "spec": 0.012987012987012991,
+    "lead_med": 158.0
+   },
+   "equilibrado": {
+    "thr": 0.9733687201652674,
+    "sens": 0.0,
+    "spec": 0.987012987012987,
+    "lead_med": null
+   }
+  },
+  {
+   "senales": "B · + HRV (Galaxy Watch, IBI)",
+   "modelo": "gradient boosting",
+   "n_variables": 19,
+   "auroc": 0.568,
+   "auroc_ic95": [
+    0.493,
+    0.644
+   ],
+   "sens90": {
+    "thr": 0.04873934335493881,
+    "sens": 0.029411764705882353,
+    "spec": 0.0,
+    "lead_med": 78.0
+   },
+   "equilibrado": {
+    "thr": 0.823196774280595,
+    "sens": 0.0,
+    "spec": 0.987012987012987,
+    "lead_med": null
+   }
+  },
+  {
+   "senales": "C · + amplitud del pulso (PPG)",
+   "modelo": "logística",
+   "n_variables": 22,
+   "auroc": 0.607,
+   "auroc_ic95": [
+    0.505,
+    0.704
+   ],
+   "sens90": {
+    "thr": 0.3485057868352671,
+    "sens": 0.08823529411764706,
+    "spec": 0.012987012987012991,
+    "lead_med": 48.0
+   },
+   "equilibrado": {
+    "thr": 0.9738809943759786,
+    "sens": 0.0,
+    "spec": 0.961038961038961,
+    "lead_med": null
+   }
+  },
+  {
+   "senales": "C · + amplitud del pulso (PPG)",
+   "modelo": "gradient boosting",
+   "n_variables": 22,
+   "auroc": 0.635,
+   "auroc_ic95": [
+    0.561,
+    0.708
+   ],
+   "sens90": {
+    "thr": 0.022439152805057865,
+    "sens": 0.029411764705882353,
+    "spec": 0.0,
+    "lead_med": 78.0
+   },
+   "equilibrado": {
+    "thr": 0.8298364772799591,
+    "sens": 0.0,
+    "spec": 0.987012987012987,
+    "lead_med": null
+   }
+  },
+  {
+   "senales": "D · + sistólica (referencia)",
+   "modelo": "logística",
+   "n_variables": 23,
+   "auroc": 0.611,
+   "auroc_ic95": [
+    0.503,
+    0.709
+   ],
+   "sens90": {
+    "thr": 0.3413722401553633,
+    "sens": 0.058823529411764705,
+    "spec": 0.0,
+    "lead_med": 62.5
+   },
+   "equilibrado": {
+    "thr": 0.9589055079900742,
+    "sens": 0.058823529411764705,
+    "spec": 0.948051948051948,
+    "lead_med": 56.0
+   }
+  },
+  {
+   "senales": "D · + sistólica (referencia)",
+   "modelo": "gradient boosting",
+   "n_variables": 23,
+   "auroc": 0.663,
+   "auroc_ic95": [
+    0.584,
+    0.735
+   ],
+   "sens90": {
+    "thr": 0.020946029741134575,
+    "sens": 0.029411764705882353,
+    "spec": 0.0,
+    "lead_med": 78.0
+   },
+   "equilibrado": {
+    "thr": 0.8531593832250389,
+    "sens": 0.0,
+    "spec": 0.987012987012987,
+    "lead_med": null
+   }
+  }
+ ]
+}
