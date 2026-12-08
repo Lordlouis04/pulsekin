@@ -7,7 +7,6 @@ import {buildPlace} from "./places.js";
 
 export const AX = {andrea: -1.4, lucia: 1.1};
 // Avatares realistas (Avaturn, .glb en T-pose). Si un archivo falta o falla, se queda el muñeco genérico.
-// andrea.glb NO se sube al repo (es su cara: .gitignore); en la web pública Andrea sale con el muñeco.
 export const MODELS = {andrea: "models3d/andrea.glb", lucia: "models3d/lucia.glb"};
 
 export function createStage(host) {

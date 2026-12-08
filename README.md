@@ -58,8 +58,8 @@ Avaturn (hub.avaturn.me) → avatar tipo **V1**, cuerpo femenino → *Download �
 `avatar.js` sigue calculando las posturas (invisible) y `retarget()` copia sus giros a los huesos del modelo (esqueleto
 tipo Mixamo: Hips, Spine, LeftArm…), así que posturas, caída, mirar el reloj, latido y palidez funcionan igual. Si un
 archivo falta o no tiene ese esqueleto, se queda el muñeco. `?avatares=genericos` en la URL fuerza los muñecos.
-**`andrea.glb` está en `.gitignore`** (es su cara): en la web pública Andrea sale con el muñeco; para verla, la demo en
-local.
+La cara de Andrea en el modelo está generada con IA (no es una foto real), así que `andrea.glb` también se publica.
+`andres.glb` sigue fuera del repo (`.gitignore`).
 
 ## Mi Band 4 de Andrea (pasos 0.4 y 1.7)
 
