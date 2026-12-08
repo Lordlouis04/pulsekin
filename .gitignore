@@ -9,3 +9,7 @@ __pycache__/
 ml/data/raw/
 ml/data/processed/
 ml/reports/*.log
+
+# Avatares con caras de personas reales: no se publican (solo para la demo en local)
+web/models3d/andrea.glb
+web/models3d/andres.glb

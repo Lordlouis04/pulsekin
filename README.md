@@ -52,6 +52,15 @@ verdad: en el panel, casilla "Llamadas y SMS reales" + el `CALL_PIN`. Solo funci
 (`/api/alert` no existe en el servidor local). Secretos en Cloudflare: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
 `TWILIO_FROM`, `DEMO_TO`, `CALL_PIN`.
 
+## Avatares realistas (Avaturn)
+Avaturn (hub.avaturn.me) → avatar tipo **V1**, cuerpo femenino → *Download → Avatar (T-Pose)* (`.glb`). Se guardan en
+`web/models3d/lucia.glb` y `web/models3d/andrea.glb`; `web/js/scene/stage.js` los carga al arrancar. El muñeco de
+`avatar.js` sigue calculando las posturas (invisible) y `retarget()` copia sus giros a los huesos del modelo (esqueleto
+tipo Mixamo: Hips, Spine, LeftArm…), así que posturas, caída, mirar el reloj, latido y palidez funcionan igual. Si un
+archivo falta o no tiene ese esqueleto, se queda el muñeco. `?avatares=genericos` en la URL fuerza los muñecos.
+**`andrea.glb` está en `.gitignore`** (es su cara): en la web pública Andrea sale con el muñeco; para verla, la demo en
+local.
+
 ## Mi Band 4 de Andrea (pasos 0.4 y 1.7)
 
 **1. Sacar la auth key** (una sola vez; con la cuenta de Zepp Life de Andrea y su permiso). En PowerShell, dentro de

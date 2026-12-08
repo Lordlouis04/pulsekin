@@ -307,6 +307,10 @@ applyI18n();
 $("#sound").textContent = t("sound_off");
 app.setPlace(app.place);
 app.setPaused(false);
+// Avatares realistas: ?avatares=genericos en la URL fuerza los muñecos (plan B si el PC de clase va lento)
+if (new URLSearchParams(location.search).get("avatares") !== "genericos") app.stage.loadModels((who, ok, err) => {
+  if (!ok) console.info(`Avatar ${who}: muñeco genérico (${err?.message || "modelo no válido"})`);
+});
 audio.loadManifest().then(m => { app.manifest = m; });
 app.setEngine("rules");
 loadModel().then(m => { app.ml = m; app.setEngine(localStorage.getItem("pk_engine") || "ml"); })

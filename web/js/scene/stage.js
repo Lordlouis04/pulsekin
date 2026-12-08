@@ -1,10 +1,14 @@
 // PulseKin · escenario 3D: renderer, cámara, luces, lugar y los dos avatares (Andrea a la izquierda, Lucía a la derecha).
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {createAvatar} from "./avatar.js";
 import {buildPlace} from "./places.js";
 
 export const AX = {andrea: -1.4, lucia: 1.1};
+// Avatares realistas (Avaturn, .glb en T-pose). Si un archivo falta o falla, se queda el muñeco genérico.
+// andrea.glb NO se sube al repo (es su cara: .gitignore); en la web pública Andrea sale con el muñeco.
+export const MODELS = {andrea: "models3d/andrea.glb", lucia: "models3d/lucia.glb"};
 
 export function createStage(host) {
   const renderer = new THREE.WebGLRenderer({antialias: true});
@@ -70,5 +74,15 @@ export function createStage(host) {
     }
   }
 
-  return {renderer, scene, camera, andrea, lucia, labels, setPlace, render};
+  // Carga en segundo plano; onDone(nombre, ok, error) para avisar en el panel.
+  function loadModels(onDone = () => {}) {
+    const loader = new GLTFLoader();
+    for (const [k, url] of Object.entries(MODELS)) {
+      loader.loadAsync(url)
+        .then(gltf => onDone(k, ({andrea, lucia})[k].useModel(gltf)))
+        .catch(e => onDone(k, false, e));
+    }
+  }
+
+  return {renderer, scene, camera, andrea, lucia, labels, setPlace, render, loadModels};
 }

@@ -1,6 +1,8 @@
 // PulseKin · avatar genérico articulado (provisional hasta los avatares personalizados de la fase 3).
 // Esqueleto de grupos con articulaciones; las posturas son ángulos que se mezclan suavemente.
 // Expone: setPose(nombre), update(dt, estado), beat → true cuando late (para el sonido), y efectos de palidez/nivel.
+// useModel(gltf): cambia el muñeco por un modelo realista (Avaturn, esqueleto tipo Mixamo). El muñeco sigue
+// calculando las posturas, ahora invisible, y cada fotograma sus giros se copian a los huesos del modelo.
 import * as THREE from "three";
 
 const LEVEL_COLORS = [0x3ddc84, 0xffc145, 0xff7a2f, 0xff2d4a];
@@ -24,7 +26,8 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
   const mat = c => new THREE.MeshStandardMaterial({color: c, roughness: 0.75});
   const skinMat = mat(skin), topMat = mat(top), botMat = mat(bottom), hairMat = mat(hair), shoeMat = mat(0xf4f4f4);
   const skinBase = new THREE.Color(skin), pale = new THREE.Color(0xcfd3c4);
-  const mesh = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; return o; };
+  const bodyMeshes = [];                 // lo que se oculta al usar un modelo realista
+  const mesh = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; bodyMeshes.push(o); return o; };
   const cap = (r, len, m) => mesh(new THREE.CapsuleGeometry(r, len, 6, 14), m);
   const limb = (r, len, m) => { const j = new THREE.Group(); const c = cap(r, len, m); c.position.y = -len / 2; j.add(c); return j; };
 
@@ -40,7 +43,7 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
   hairM.position.set(0, 0.175, -0.012); hairM.rotation.x = -0.25; neck.add(hairM);
   const hairBack = cap(0.1, 0.12, hairMat); hairBack.position.set(0, 0.1, -0.07); hairBack.scale.set(1.15, 1, 0.6); neck.add(hairBack);
   for (const sx of [-0.04, 0.04]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), mat(0x222222)); eye.position.set(sx, 0.17, 0.1); neck.add(eye);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), mat(0x222222)); eye.position.set(sx, 0.17, 0.1); neck.add(eye); bodyMeshes.push(eye);
   }
 
   const arm = side => {
@@ -132,9 +135,11 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
       for (const [key, v] of Object.entries(POSES.watch)) o[key] += (v - BASE[key]) * Math.max(0, g);
     }
     apply(o);
+    if (model) model.sync();
 
     // palidez, reloj y anillo de nivel
     skinMat.color.lerpColors(skinBase, pale, st.pallor || 0);
+    if (model) for (const m of model.skin) m.color.lerpColors(WHITE, PALE_TINT, st.pallor || 0);
     const lc = LEVEL_COLORS[st.level || 0];
     flash += dt;
     const blink = st.level >= 2 ? 0.5 + 0.5 * Math.sin(flash * (st.level === 3 ? 14 : 6)) : 1;
@@ -154,11 +159,109 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
     return beat;
   }
 
+  // ---------- modelo realista ----------
+  let model = null;
+  const rig = {pelvis, spine, neck, lsh: L.sh, lel: L.el, rsh: R.sh, rel: R.el, lh: LL.h, lk: LL.k, rh: RL.h, rk: RL.k};
+  function useModel(gltf) {
+    if (model) { root.remove(model.scene); model = null; }
+    model = retarget(gltf.scene, rig, root, () => apply(BASE));
+    if (!model) return false;
+    for (const o of bodyMeshes) o.visible = false;
+    // el reloj pasa a la muñeca izquierda del modelo (a ~10 % del antebrazo antes de la mano)
+    model.sync();
+    const a = model.forearm.getWorldPosition(new THREE.Vector3()), h = model.hand.getWorldPosition(new THREE.Vector3());
+    watch.scale.setScalar(1.05);           // algo más grande que la muñeca: que asome bajo las mangas
+    model.forearm.attach(watch);
+    watch.position.copy(model.forearm.worldToLocal(a.lerp(h, 0.9)));
+    return true;
+  }
+
   const headWorld = new THREE.Vector3();
   return {
-    root, name, setPose, update,
+    root, name, setPose, update, useModel,
+    get realistic() { return !!model; },
     lookAtWatch() { gesture = 2.6; },
-    headPosition() { head.getWorldPosition(headWorld); return headWorld; },
+    headPosition() { (model ? model.head : head).getWorldPosition(headWorld); return headWorld; },
+  };
+}
+
+const WHITE = new THREE.Color(1, 1, 1), PALE_TINT = new THREE.Color(0.86, 0.9, 0.84);
+
+// Huesos del muñeco → huesos del modelo (nombres de Mixamo, los que trae Avaturn). Orden: padres antes que hijos.
+const MAP = [["pelvis", "Hips"], ["spine", "Spine"], ["neck", "Neck"],
+  ["lsh", "LeftArm"], ["lel", "LeftForeArm"], ["rsh", "RightArm"], ["rel", "RightForeArm"],
+  ["lh", "LeftUpLeg"], ["lk", "LeftLeg"], ["rh", "RightUpLeg"], ["rk", "RightLeg"]];
+// Para alinear la postura de reposo (el modelo viene en T, el muñeco con los brazos abajo): hueso → su hijo.
+const AIM = {LeftArm: "LeftForeArm", LeftForeArm: "LeftHand", RightArm: "RightForeArm", RightForeArm: "RightHand",
+  LeftUpLeg: "LeftLeg", LeftLeg: "LeftFoot", RightUpLeg: "RightLeg", RightLeg: "RightFoot"};
+const PROC_HIP_Y = 0.95;
+
+function retarget(scene, rig, root, applyBase) {
+  const bone = n => { let b = null; scene.traverse(o => { if (!b && o.isBone && o.name.replace(/^mixamorig:?/, "") === n) b = o; }); return b; };
+  const pairs = MAP.map(([p, g]) => ({p: rig[p], g: bone(g), name: g}));
+  if (pairs.some(x => !x.g)) { console.warn("Modelo sin esqueleto tipo Mixamo:", pairs.filter(x => !x.g).map(x => x.name)); return null; }
+
+  const skin = new Set();
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.frustumCulled = false;      // tumbado, la caja de reposo engaña al recorte
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) if (/^(Body|Head)$/i.test(m.name)) { m.color = m.color.clone(); skin.add(m); }
+  });
+  for (const m of skin) m.color.set(1, 1, 1);
+
+  // tamaño y orientación: caderas a la altura de las del muñeco, mirando a +Z (hacia la cámara)
+  root.add(scene);
+  scene.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), w = new THREE.Vector3();
+  const hips = pairs[0].g;
+  const hipY = hips.getWorldPosition(v).y - root.getWorldPosition(w).y;
+  scene.scale.multiplyScalar(PROC_HIP_Y / hipY);
+  scene.updateMatrixWorld(true);
+  const lx = bone("LeftArm").getWorldPosition(v).x - bone("RightArm").getWorldPosition(w).x;
+  if (lx < 0) scene.rotation.y += Math.PI;               // su izquierda tiene que quedar en +X, como en el muñeco
+
+  // reposo común: muñeco en BASE y extremidades del modelo apuntando igual que las del muñeco
+  applyBase();
+  root.updateMatrixWorld(true);
+  const q = new THREE.Quaternion(), pq = new THREE.Quaternion();
+  const dir = (a, b) => b.getWorldPosition(new THREE.Vector3()).sub(a.getWorldPosition(new THREE.Vector3())).normalize();
+  const procDown = o => new THREE.Vector3(0, -1, 0).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
+  const setWorldQuat = (b, wq) => {
+    b.parent.getWorldQuaternion(pq);
+    b.quaternion.copy(pq.invert().multiply(wq));
+    b.updateMatrixWorld(true);
+  };
+  for (const {p, g, name} of pairs) {
+    if (!AIM[name]) continue;
+    const from = dir(g, bone(AIM[name])), to = procDown(p);
+    q.setFromUnitVectors(from, to);
+    setWorldQuat(g, q.multiply(g.getWorldQuaternion(new THREE.Quaternion())));
+  }
+  scene.updateMatrixWorld(true);
+  for (const x of pairs) {
+    x.p0inv = x.p.getWorldQuaternion(new THREE.Quaternion()).invert();
+    x.g0 = x.g.getWorldQuaternion(new THREE.Quaternion());
+  }
+  const pelvis0 = rig.pelvis.getWorldPosition(new THREE.Vector3());
+  const hipOffset = hips.getWorldPosition(new THREE.Vector3()).sub(pelvis0);
+
+  const tq = new THREE.Quaternion(), delta = new THREE.Quaternion(), pos = new THREE.Vector3();
+  return {
+    scene, skin: [...skin], head: bone("Head"), forearm: bone("LeftForeArm"), hand: bone("LeftHand"),
+    sync() {
+      root.updateMatrixWorld(true);
+      for (const x of pairs) {
+        x.p.getWorldQuaternion(tq);
+        delta.copy(tq).multiply(x.p0inv);               // giro del muñeco respecto a su reposo
+        if (x.g === hips) {                             // las caderas también se desplazan (sentarse, caer, tumbarse)
+          rig.pelvis.getWorldPosition(pos).add(hipOffset.clone().applyQuaternion(delta));
+          hips.parent.worldToLocal(pos);
+          hips.position.copy(pos);
+        }
+        setWorldQuat(x.g, delta.multiply(x.g0));
+      }
+    },
   };
 }
 
