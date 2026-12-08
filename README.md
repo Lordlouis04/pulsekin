@@ -15,8 +15,16 @@ padre (`../README.md`, `../PLAN.md`).
 
 ## Ejecutar en local
 ```bash
-python -m http.server 8000 -d web      # http://localhost:8000
+node scripts/serve.mjs                 # http://localhost:8000 (Ctrl+C para parar)
 ```
+
+No uses `python -m http.server`: con Python 3.14 en Windows corta la descarga de `vendor/three/three.module.js` y la
+escena no carga. En local, `/api/alert` no existe (los avisos quedan simulados).
+
+**Pausa:** botón "⏸ Pausa" o barra espaciadora. Congela en el acto el simulador, la gráfica, la animación de Lucía,
+el sonido y el guion del modo presentación; "▶ Reanudar" sigue donde estaba. "■ Parar" en el modo presentación corta
+voces y música, vuelve a ×1 y deja la simulación en pausa. (El pulso real de la Mi Band sigue en su caja aunque la
+simulación esté en pausa.)
 
 ## Comprobar el simulador sin navegador
 ```bash
@@ -31,7 +39,7 @@ scikit-learn, matplotlib):
 .venv\Scripts\python ml\prep_tilt.py; .venv\Scripts\python ml\label_tilt.py   # tilt test → pulso 1 Hz + síncopes
 .venv\Scripts\python ml\prep_dalia.py; .venv\Scripts\python ml\prep_rr.py; .venv\Scripts\python ml\prep_bits2.py
 node scripts\gen_dataset.mjs 3000 2026     # simulador → ml/data/processed/sim_v0.csv
-node scriptseal_features.mjs             # bases reales → real_v0.csv (mismo features.js que la web)
+node scripts\real_features.mjs     # bases reales → real_v0.csv (mismo features.js que la web)
 .venv\Scripts\python ml\train_v0.py # compara modelos, elige t1/t2, exporta web/js/model_v0.json
 node scripts\sim_check.mjs --ml            # escenarios con el modelo en lugar de las reglas
 ```
@@ -59,8 +67,23 @@ La contraseña se pide oculta (no la pongas con `-p`, quedaría en el historial)
 - **No desvincules la pulsera en Zepp Life ni la resetees**: la clave cambia y habría que repetirlo.
 - La clave no va al repo ni al chat: se pega en el panel de la web y se queda guardada en ese navegador.
 
-**2. Conectar:** Chrome o Edge con Bluetooth → https://pulsekin-35w.pages.dev → panel "Mi Band 4 de Andrea" → pega
-la clave → **cierra Zepp Life en el móvil de Andrea (forzar detención) o apaga su Bluetooth** → "Conectar Mi Band 4".
+**2. Conectar:** Chrome o Edge con Bluetooth, en https://pulsekin-35w.pages.dev o en `http://localhost:8000` (Web
+Bluetooth exige https o localhost) → panel "Mi Band 4 de Andrea" → pega la clave (32 hex, con o sin `0x`; se guarda
+solo en el `localStorage` de ese navegador) → **cierra Zepp Life en el móvil de Andrea (forzar detención) o apaga su
+Bluetooth** → "Conectar pulsera" y elige la pulsera en la ventana del navegador. Se ve el pulso en directo y "hace X s";
+si pasan más de 15 s sin lecturas sale un aviso (y el avatar de Andrea pasa a la grabación cargada o a la demo hasta
+que vuelvan). "Vibrar" hace vibrar la pulsera (prueba). Código: `web/js/band/miband.js` (protocolo) y
+`web/js/band/andrea.js` (fuente de datos de Andrea).
+
+Mensajes de error y qué hacer:
+| Mensaje | Causa probable |
+|---|---|
+| Este navegador no tiene Web Bluetooth | Firefox, Safari o iPhone: usar Chrome/Edge |
+| Solo funciona en https o localhost | Abrir la web por `http://IP` u otro origen no seguro |
+| Búsqueda cancelada | Se cerró la ventana de elegir pulsera |
+| La pulsera no responde | Zepp Life u otra pestaña/web la tiene conectada: forzar detención de Zepp Life o apagar el Bluetooth del móvil |
+| La pulsera ha rechazado la auth key | Clave vieja (la pulsera se volvió a vincular): sacar la nueva con huami-token |
+| La pulsera se ha desconectado | Se alejó, se quedó sin batería o la cogió otra app: volver a "Conectar pulsera" |
 
 **3. Grabar el respaldo** (protocolo PLAN §7): con la pulsera conectada, "● Grabar", cambia la *marca* en cada fase
 (sentada, tumbada, levantarse, de pie, caminando, escaleras, recuperando) y "■ Parar" descarga un CSV. Guárdalo en

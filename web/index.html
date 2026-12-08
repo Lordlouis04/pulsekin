@@ -52,9 +52,16 @@
 
       <details id="band-box" class="band-box">
         <summary><span data-i18n="band_title"></span> <span id="band-state" class="muted"></span></summary>
-        <div class="row-between"><label class="pin"><span data-i18n="auth_key"></span>
-          <input id="band-key" type="password" autocomplete="off" placeholder="0x…" size="22"></label>
-          <button id="band-connect" class="mini" data-i18n="connect_band"></button></div>
+        <label class="pin key-row"><span data-i18n="auth_key"></span>
+          <input id="band-key" type="password" autocomplete="off" spellcheck="false" placeholder="0x + 32 hex" maxlength="40"></label>
+        <div class="band-btns">
+          <button id="band-connect" class="mini primary" data-i18n="connect_band"></button>
+          <button id="band-disconnect" class="mini" data-i18n="disconnect_band" disabled></button>
+          <button id="band-vibrate" class="mini" data-i18n="vibrate" disabled></button>
+        </div>
+        <div class="band-live"><span class="heart">❤</span> <b id="band-hr">--</b> <small data-i18n="bpm"></small>
+          <span id="band-age" class="muted"></span></div>
+        <div id="band-msg" class="band-msg"></div>
         <div class="row-between">
           <label class="pin"><span data-i18n="mark"></span>
             <select id="band-mark">
@@ -80,6 +87,7 @@
 
       <div class="present-row">
         <button id="present" class="primary" data-i18n="present"></button>
+        <button id="pause" data-i18n="pause"></button>
         <button id="reset" data-i18n="reset"></button>
       </div>
 

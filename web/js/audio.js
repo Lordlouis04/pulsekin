@@ -1,9 +1,13 @@
 // PulseKin · audio de la demo con Web Audio: ambiente por lugar, efectos, latido sincronizado y voces de ElevenLabs.
 // Las voces van en cola (no se pisan) y bajan el ambiente mientras suenan. "phone: true" las filtra como una llamada.
+import {clock, onPause, sleep} from "./clock.js";
 let ctx = null, master, buses = {}, manifest = null;
 const cache = new Map();
 let ambient = null, music = null, voiceChain = Promise.resolve(), voiceNow = null, gen = 0;
 export const state = {enabled: false, lang: "es", heartbeat: true};
+
+// Pausa de la demo: se congela todo el sonido (voces a medias incluidas) y sigue donde estaba al reanudar.
+onPause(p => { if (ctx) p ? ctx.suspend() : ctx.resume(); });
 
 export async function loadManifest() {
   manifest = await (await fetch("audio/manifest.json")).json();
@@ -18,7 +22,7 @@ export function enable() {
       buses[k] = ctx.createGain(); buses[k].gain.value = v; buses[k].connect(master);
     }
   }
-  ctx.resume();
+  if (!clock.paused) ctx.resume();
   state.enabled = true;
   master.gain.value = 1;
 }
@@ -59,7 +63,7 @@ export async function sfx(id, opts = {}) {
 
 let lastBeat = 0;
 export async function heartbeat(weak = false) {
-  if (!state.enabled || !state.heartbeat) return;
+  if (!state.enabled || !state.heartbeat || clock.paused) return;
   const now = performance.now();
   if (now - lastBeat < 280) return;          // a velocidad x8 no saturar
   lastBeat = now;
@@ -110,7 +114,7 @@ export function voice(id, {place = null, lang = state.lang, phone = false, loud 
   voiceChain = voiceChain.then(async () => {
     if (g !== gen) return;
     onStart?.(voiceText(id, place, lang));
-    if (!state.enabled || !file) { await new Promise(r => setTimeout(r, 2500)); return; }
+    if (!state.enabled || !file) { await sleep(2500); return; }
     const b = await buffer(file);
     if (!b) return;
     buses.amb.gain.setTargetAtTime(0.1, ctx.currentTime, 0.2);

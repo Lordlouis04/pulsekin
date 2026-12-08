@@ -3,6 +3,7 @@
 // solo con "Llamadas y SMS reales" + PIN se llama de verdad al móvil verificado (DEMO_TO).
 import * as audio from "./audio.js";
 import {t, getLang} from "./i18n.js";
+import {sleep} from "./clock.js";
 
 const $ = s => document.querySelector(s);
 
@@ -92,12 +93,12 @@ export class Alerts {
   async startAlarm() {
     this.alarmLoop = true;
     await audio.sfx("alarma_n3");
-    await new Promise(r => setTimeout(r, 1500));
+    await sleep(1500);
     while (this.alarmLoop) {
       await audio.voice("n3_testigos", {loud: true});
       this.app.onTestigosSpoken?.();
       if (!this.alarmLoop) break;
-      await new Promise(r => setTimeout(r, 3000));
+      await sleep(3000);
     }
   }
 
@@ -138,7 +139,7 @@ export class Alerts {
   async simPhone(id, place, cls) {
     this.phoneCard(`${t("phone_in")} · ${t("phone_sim")}`, "", `ringing ${cls}`);
     await audio.sfx("telefono_suena");
-    await new Promise(r => setTimeout(r, audio.state.enabled ? 2600 : 800));
+    await sleep(audio.state.enabled ? 2600 : 800);
     this.phone.classList.remove("ringing");
     await audio.voice(id, {place, phone: true, onStart: txt => { this.phone.querySelector(".ph-text").textContent = txt; }});
     this.phone.querySelector(".ph-status").textContent = t("ended");

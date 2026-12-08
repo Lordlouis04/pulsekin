@@ -3,6 +3,7 @@
 // desmayo → cuenta atrás → nivel 3 (voz a testigos) → la tumban con las piernas en alto → se recupera.
 import * as audio from "./audio.js";
 import {getLang} from "./i18n.js";
+import {sleep} from "./clock.js";
 
 const CAP = {
   intro: {es: "Andrea (izquierda) es el gemelo digital: muestra su pulso real. Lucía (derecha) es nuestra cobaya virtual.",
@@ -37,20 +38,30 @@ export class Presentation {
     this.el.textContent = CAP[key][getLang()];
     this.el.classList.add("show");
   }
-  stop() {
+  // userStop: el presentador ha pulsado "Parar" → se corta todo en el acto (voces, música, guion) y la
+  // simulación queda en pausa donde está; se puede reanudar a mano o reiniciar.
+  stop({userStop = false} = {}) {
+    const wasRunning = this.run > 0;
     this.token = -1; this.run = 0;
     this.el.classList.remove("show");
     audio.stopMusic();
+    const release = this.app.onTestigosSpoken; this.app.onTestigosSpoken = null; release?.();
+    if (userStop && wasRunning) {
+      audio.stopVoices();
+      this.app.setSpeed(1);
+      this.app.setPaused(true);
+    }
     this.app.onPresentation(false);
   }
 
   async start() {
     const app = this.app, token = this.token = ++this.run;
     const alive = () => this.token === token;
-    const wait = s => new Promise(r => setTimeout(r, s * 1000));
+    const wait = s => sleep(s * 1000);    // no corre mientras la demo está en pausa
     const until = async cond => { while (alive() && !cond()) await wait(0.2); };
     const step = async fn => { if (!alive()) throw "stop"; await fn(); };
 
+    app.setPaused(false);
     app.onPresentation(true);
     try {
       await step(async () => {

@@ -11,8 +11,8 @@ const POSTURE = {sentada: "sit", tumbada: "lie", recuperando: "sit"};
 const STALE_MS = 15000;
 
 export class AndreaSource {
-  constructor({onChange} = {}) {
-    this.onChange = onChange;
+  constructor({onChange, onDisconnect} = {}) {
+    this.onChange = onChange; this.onDisconnect = onDisconnect;
     this.sim = new Subject(ANDREA, {seed: (Math.random() * 1e9) | 0});
     this.mode = "demo"; this.state = "";
     this.live = {hr: null, at: 0, steps: null, stepsAt: 0, spm: 0};
@@ -26,7 +26,9 @@ export class AndreaSource {
 
   // ---------- pulsera ----------
   async connect(key) {
-    this.band = new MiBand4({
+    if (this.connected) return;
+    this.live.hr = null; this.live.at = 0;
+    const band = this.band = new MiBand4({
       onHr: (hr, at) => {
         this.live.hr = hr; this.live.at = at;
         if (this.mode !== "band") { this.mode = "band"; this.changed(); }
@@ -37,12 +39,20 @@ export class AndreaSource {
         this.live.steps = steps; this.live.stepsAt = at;
       },
       onStatus: (s, extra) => { this.state = s; this.extra = extra; this.changed(); },
-      onDisconnect: () => { this.fallback(); },
+      onDisconnect: unexpected => {
+        if (this.band === band) this.band = null;
+        this.fallback();
+        this.onDisconnect?.(unexpected);
+      },
     });
-    await this.band.connect(key);
+    try { await band.connect(key); }
+    catch (e) { if (this.band === band) this.band = null; this.state = ""; this.changed(); throw e; }
   }
-  async disconnect() { await this.band?.disconnect(); this.band = null; this.fallback(); }
-  get connected() { return !!this.band?.device?.gatt?.connected; }
+  async disconnect() { const b = this.band; this.band = null; await b?.disconnect(); this.fallback(); }
+  vibrate(strength) { return this.band?.vibrate(strength); }
+  get connected() { return !!this.band?.connected; }
+  // segundos desde la última lectura de pulso (null si aún no ha llegado ninguna)
+  get hrAge() { return this.live.at ? (performance.now() - this.live.at) / 1000 : null; }
   fallback() { this.mode = this.replay ? "replay" : "demo"; this.changed(); }
 
   // ---------- grabación ----------

@@ -121,3 +121,27 @@ body.presenting #panel button:not(#present):not(#reset):not([data-lang]) { opaci
 .band-box p { margin: 6px 0 0; line-height: 1.35; }
 label.file { display: inline-block; background: #232b55; border: 1px solid #323c75; border-radius: 8px; cursor: pointer; }
 #band-rec.on { background: #8a1c2c; border-color: #ff5b6e; }
+
+/* Mi Band 4: conexión y pulso en directo */
+.key-row { margin: 8px 0 6px; }
+.key-row input { flex: 1; min-width: 0; font-family: Consolas, monospace; }
+.band-btns { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr; gap: 6px; }
+.band-btns button:disabled { opacity: .45; cursor: default; }
+.band-live { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 4px; }
+.band-live b { font-size: 26px; font-variant-numeric: tabular-nums; }
+.band-live .heart { color: var(--l3); }
+.band-live.on .heart { animation: pulse 1s infinite; }
+.band-live.stale b { color: var(--l1); }
+.band-msg { font-size: 12px; line-height: 1.35; min-height: 0; }
+.band-msg:empty { display: none; }
+.band-msg { padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,.05); margin-bottom: 6px; }
+.band-msg.warn { background: rgba(255,193,69,.14); color: var(--l1); }
+.band-msg.err { background: rgba(255,45,74,.16); color: #ff8d9c; }
+.band-msg.ok { color: var(--l0); }
+
+/* Pausa de la simulación */
+.present-row { grid-template-columns: 2fr 1fr 1fr; }
+#pause.on { background: var(--l1); color: #1b1300; border-color: var(--l1); font-weight: 700; }
+#scene.paused::after { content: attr(data-paused); position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  background: rgba(14,18,40,.9); border: 1px solid var(--l1); color: var(--l1); padding: 6px 14px; border-radius: 20px;
+  font-weight: 700; letter-spacing: .05em; z-index: 6; pointer-events: none; }
