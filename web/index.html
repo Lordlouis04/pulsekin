@@ -125,6 +125,20 @@
       <div class="row-between"><label class="pin"><span data-i18n="pin"></span> <input id="pin" type="password" autocomplete="off" size="8"></label>
         <span id="api-status" class="muted"></span></div>
 
+      <h3 data-i18n="report"></h3>
+      <div class="report-box">
+        <div class="report-row">
+          <label class="pin"><span data-i18n="report_who"></span>
+            <select id="report-who"><option value="lucia">Lucía</option><option value="andrea">Andrea</option></select></label>
+          <label class="pin"><span data-i18n="report_days"></span>
+            <select id="report-days"><option value="1">1</option><option value="7" selected>7</option><option value="14">14</option><option value="30">30</option><option value="90">90</option></select>
+            <span data-i18n="report_days_unit"></span></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="report-demo" checked> <span data-i18n="report_demo"></span></label>
+        <button id="report-btn" class="primary" data-i18n="report_btn"></button>
+        <p class="muted" data-i18n="report_help"></p>
+      </div>
+
       <h3 data-i18n="log"></h3>
       <ol id="log"></ol>
 

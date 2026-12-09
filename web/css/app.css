@@ -218,3 +218,10 @@ header h1::after { content: "_"; color: var(--coral); margin-left: 1px; font-wei
 .p-row b { font-size: 17px; }
 #log { font-family: var(--mono); font-size: 11px; }
 #log li::before { content: "> "; color: var(--coral); }
+
+/* ---------- informe para el médico ---------- */
+.report-box { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); }
+.report-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.report-box .chk { font-size: 12px; }
+#report-btn { padding: 10px; font-size: 14px; }
+.report-box p { margin: 0; line-height: 1.4; }

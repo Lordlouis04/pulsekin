@@ -13,6 +13,7 @@ import {t, setLang, getLang, apply as applyI18n} from "./i18n.js";
 import {Alerts} from "./alerts.js";
 import {Presentation} from "./presentation.js";
 import {clock, setPaused} from "./clock.js";
+import {HealthLog, openReport} from "./report.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -23,6 +24,7 @@ const app = {
   stage: createStage($("#scene")),
   chart: new LiveChart($("#chart"), {t1: T1, t2: T2}),
   engine: new LevelEngine(),
+  health: new HealthLog(),   // historial por días (pulso y episodios) para el informe médico
 };
 
 function newSubjects() {
@@ -61,7 +63,11 @@ app.setPlace = p => {
   audio.setAmbient(p);
   for (const b of $$("[data-place]")) b.classList.toggle("on", b.dataset.place === p);
 };
-app.onLevel = e => updatePanel();
+app.onLevel = e => {
+  updatePanel();
+  if (e.level >= 1 && e.level > e.prev)
+    app.health.event({who: "lucia", kind: "level", level: e.level, reason: e.reason, place: app.place, hr: app.lucia.out.hr});
+};
 // Motor de riesgo: modelo de ML v0 (umbrales t1/t2 sacados con datos reales, ml/train_v0.py) o reglas v0 (línea base)
 app.ml = null;
 app.setEngine = kind => {
@@ -86,7 +92,8 @@ newSubjects();
 // ---------------- eventos del simulador ----------------
 function handleSimEvents() {
   for (const e of app.lucia.drain()) {
-    if (e.type === "fall") { app.fallen = true; audio.sfx("caida"); app.alerts.log(getLang() === "es" ? "Caída detectada por el simulador" : "Simulator: fall"); }
+    if (e.type === "fall") { app.fallen = true; audio.sfx("caida");
+      app.health.event({who: "lucia", kind: "fall", place: app.place, hr: app.lucia.out.hr}); app.alerts.log(getLang() === "es" ? "Caída detectada por el simulador" : "Simulator: fall"); }
     if (["stand", "sit", "lie", "lie_legs"].includes(e.type)) app.fallen = false;
   }
 }
@@ -100,6 +107,8 @@ function simStep() {
   app.features = f;
   app.alerts.handle(app.engine.update(o.t, f, o.motion));
   const a = app.andrea.step(1);
+  app.health.sample("lucia", o.hr);
+  if (app.andrea.mode === "band") app.health.sample("andrea", a.hr);   // de Andrea solo se guarda el pulso real de la pulsera
   app.history.push({t: o.t, a: a.hr, l: o.hr, p: app.engine.p, p2: app.engine.p2, lvl: app.engine.level});
   if (app.history.length > 400) app.history.shift();
   if (app.truthOn && Math.round(o.t) % 2 === 0) app.truth = app.lucia.truth();
@@ -272,6 +281,11 @@ $("#present").addEventListener("click", () => {
   app.pres.start();
 });
 $("#truth").addEventListener("change", e => { app.truthOn = e.target.checked; app.truth = e.target.checked ? app.lucia.truth() : null; updatePanel(); });
+$("#report-btn").addEventListener("click", () => {
+  const who = $("#report-who").value;
+  openReport(app.health, {days: +$("#report-days").value, who, name: who === "andrea" ? "Andrea" : "Lucía",
+    demoFill: $("#report-demo").checked});
+});
 $("#countdown").addEventListener("click", e => { if (e.target.id !== "cd-cancel") app.cancelCountdown(); });
 
 function toggleSound() {
