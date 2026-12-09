@@ -38,7 +38,24 @@ def pressure_beats(p):
     amp = sys_ - pf[tr]                     # sistólica menos el valle que la precede
     t = pk[1:] / FS
     ibi = np.diff(pk) / FS
-    return t, ibi, amp, sys_
+    # forma de cada pulso (lo que da la onda del PPG): subida, anchura a media altura y área, desde su valle al siguiente
+    n = len(t)
+    rise, w50, area, foot, mean_ = (np.full(n, np.nan) for _ in range(5))
+    for k in range(n):
+        a, p = tr[k], pk[k + 1]
+        b = tr[k + 1] if k + 1 < len(tr) else min(len(pf), p + (p - a) * 3)
+        seg = pf[a:b] - pf[a]
+        if amp[k] <= 0 or len(seg) < 5:
+            continue
+        # pie = donde la subida pasa del 10 % (más estable que el mínimo)
+        up = np.flatnonzero(seg[:p - a + 1] >= 0.1 * amp[k])
+        f = a + (up[0] if len(up) else 0)
+        foot[k] = f / FS
+        rise[k] = (p - f) / FS
+        w50[k] = np.count_nonzero(seg >= 0.5 * amp[k]) / FS
+        area[k] = seg.sum() / FS / amp[k]   # área normalizada por la amplitud (s): forma, no tamaño
+        mean_[k] = pf[a:b].mean()           # presión media del latido (MAP)
+    return t, ibi, amp, sys_, pf[tr], rise, w50, area, foot, mean_
 
 
 def ecg_r(e):
@@ -57,7 +74,10 @@ def clean(ibi):
 
 rows = []
 with zipfile.ZipFile(ZIP) as z:
-    for name in sorted(n for n in z.namelist() if n.endswith(".txt")):
+    import sys
+    names = sorted(n for n in z.namelist() if n.endswith(".txt"))
+    if len(sys.argv) > 1: names = names[:int(sys.argv[1])]          # prueba rápida con los primeros N
+    for name in names:
         rid = Path(name).stem
         raw = z.read(name).decode("latin-1")
         first = raw.split("\n", 8)[:8]
@@ -69,19 +89,27 @@ with zipfile.ZipFile(ZIP) as z:
         df = df.apply(pd.to_numeric, errors="coerce").dropna()
         if len(df) < FS * 120:
             continue
-        t, ibi, amp, sys_ = pressure_beats(df["p"].to_numpy() * a + b)
+        t, ibi, amp, sys_, dia, rise, w50, area, foot, map_ = pressure_beats(df["p"].to_numpy() * a + b)
         ok = clean(ibi)
         r = ecg_r(df["e1"].to_numpy())
+        # tiempo de tránsito del pulso (PTT): pico R del ECG → pie de la onda. Es lo que usa un reloj con ECG + PPG
+        # para estimar la tensión sin manguito. Válido entre 80 y 450 ms.
+        jr = np.searchsorted(r, foot) - 1
+        ptt = np.where(jr >= 0, foot - r[np.clip(jr, 0, len(r) - 1)], np.nan)
+        ptt[(ptt < 0.08) | (ptt > 0.45)] = np.nan
         # concordancia: para cada latido limpio de la presión, RR del ECG más cercano en el tiempo
         rr = np.diff(r); tr = r[1:]
         j = np.clip(np.searchsorted(tr, t), 1, len(tr) - 1)
         rr_near = np.where(np.abs(tr[j] - t) < np.abs(tr[j - 1] - t), rr[j], rr[j - 1])
         diff_ms = np.abs(ibi - rr_near)[ok == 1] * 1000
         np.savez_compressed(OUT / f"{rid}.npz", t=t.astype(np.float32), ibi=ibi.astype(np.float32),
-                            amp=amp.astype(np.float32), sys=sys_.astype(np.float32), ok=ok, ecg_r=r.astype(np.float32))
+                            amp=amp.astype(np.float32), sys=sys_.astype(np.float32), ok=ok, ecg_r=r.astype(np.float32),
+                            dia=dia.astype(np.float32), map=map_.astype(np.float32), rise=rise.astype(np.float32),
+                            w50=w50.astype(np.float32), area=area.astype(np.float32), ptt=ptt.astype(np.float32))
         rows.append({"id": rid, "beats": len(t), "ok_frac": round(ok.mean(), 3),
                      "ibi_vs_ecg_ms_mediana": round(float(np.median(diff_ms)), 1),
-                     "concuerda_20ms": round(float(np.mean(diff_ms < 20)), 3)})
+                     "concuerda_20ms": round(float(np.mean(diff_ms < 20)), 3),
+                     "ptt_ok": round(float(np.mean(np.isfinite(ptt))), 3), "ptt_ms_med": round(float(np.nanmedian(ptt)) * 1000, 1)})
         print(rows[-1], flush=True)
 
 pd.DataFrame(rows).to_csv(OUT / "_resumen.csv", index=False)

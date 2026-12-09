@@ -1,0 +1,355 @@
+{
+ "ventanas": 25308,
+ "personas": 111,
+ "con_sincope": 34,
+ "resultados": [
+  {
+   "horizonte_s": 60,
+   "set": "A",
+   "senales": "Pulsera básica (Mi Band 4)",
+   "n_var": 8,
+   "auroc": 0.662,
+   "ic95": [
+    0.584,
+    0.741
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.7401229515433294,
+    "falsas_h": 0.98,
+    "sens": 0.059,
+    "antelacion_med_s": 57.5
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.6458479821966564,
+    "falsas_h": 2.0,
+    "sens": 0.235,
+    "antelacion_med_s": 85.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.5091806821325822,
+    "falsas_h": 3.95,
+    "sens": 0.353,
+    "antelacion_med_s": 122.0
+   }
+  },
+  {
+   "horizonte_s": 60,
+   "set": "B",
+   "senales": "Smartwatch actual: PPG + HRV + respiración",
+   "n_var": 24,
+   "auroc": 0.7,
+   "ic95": [
+    0.609,
+    0.773
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.40976570075812074,
+    "falsas_h": 0.96,
+    "sens": 0.118,
+    "antelacion_med_s": 192.5
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.272923772223617,
+    "falsas_h": 1.98,
+    "sens": 0.265,
+    "antelacion_med_s": 154.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.1543477159329091,
+    "falsas_h": 3.99,
+    "sens": 0.441,
+    "antelacion_med_s": 132.0
+   }
+  },
+  {
+   "horizonte_s": 60,
+   "set": "C",
+   "senales": "Reloj con ECG + PPG (PTT)",
+   "n_var": 28,
+   "auroc": 0.776,
+   "ic95": [
+    0.689,
+    0.846
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.3605085768757079,
+    "falsas_h": 0.98,
+    "sens": 0.118,
+    "antelacion_med_s": 121.0
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.24141194871360527,
+    "falsas_h": 1.94,
+    "sens": 0.265,
+    "antelacion_med_s": 86.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.10000197835493062,
+    "falsas_h": 3.99,
+    "sens": 0.559,
+    "antelacion_med_s": 98.0
+   }
+  },
+  {
+   "horizonte_s": 60,
+   "set": "D",
+   "senales": "Tensión continua sin manguito (futuro, ref.)",
+   "n_var": 41,
+   "auroc": 0.858,
+   "ic95": [
+    0.804,
+    0.907
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.38713668765515113,
+    "falsas_h": 0.95,
+    "sens": 0.206,
+    "antelacion_med_s": 104.0
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.21980138656829168,
+    "falsas_h": 1.98,
+    "sens": 0.529,
+    "antelacion_med_s": 112.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.10612011911938224,
+    "falsas_h": 3.99,
+    "sens": 0.618,
+    "antelacion_med_s": 161.0
+   }
+  },
+  {
+   "horizonte_s": 120,
+   "set": "A",
+   "senales": "Pulsera básica (Mi Band 4)",
+   "n_var": 8,
+   "auroc": 0.593,
+   "ic95": [
+    0.517,
+    0.662
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.7513146957580911,
+    "falsas_h": 0.98,
+    "sens": 0.118,
+    "antelacion_med_s": 152.0
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.6569014551171012,
+    "falsas_h": 2.0,
+    "sens": 0.324,
+    "antelacion_med_s": 112.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.5582830346981015,
+    "falsas_h": 3.99,
+    "sens": 0.412,
+    "antelacion_med_s": 181.0
+   }
+  },
+  {
+   "horizonte_s": 120,
+   "set": "B",
+   "senales": "Smartwatch actual: PPG + HRV + respiración",
+   "n_var": 24,
+   "auroc": 0.662,
+   "ic95": [
+    0.592,
+    0.729
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.46016269316120245,
+    "falsas_h": 0.98,
+    "sens": 0.118,
+    "antelacion_med_s": 237.5
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.33546194554684167,
+    "falsas_h": 2.0,
+    "sens": 0.206,
+    "antelacion_med_s": 158.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.19414917076954832,
+    "falsas_h": 3.98,
+    "sens": 0.382,
+    "antelacion_med_s": 224.0
+   }
+  },
+  {
+   "horizonte_s": 120,
+   "set": "C",
+   "senales": "Reloj con ECG + PPG (PTT)",
+   "n_var": 28,
+   "auroc": 0.755,
+   "ic95": [
+    0.673,
+    0.822
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.46714341543684046,
+    "falsas_h": 0.96,
+    "sens": 0.235,
+    "antelacion_med_s": 175.0
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.32278173013201367,
+    "falsas_h": 2.0,
+    "sens": 0.412,
+    "antelacion_med_s": 150.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.14125692170494963,
+    "falsas_h": 3.99,
+    "sens": 0.588,
+    "antelacion_med_s": 143.0
+   }
+  },
+  {
+   "horizonte_s": 120,
+   "set": "D",
+   "senales": "Tensión continua sin manguito (futuro, ref.)",
+   "n_var": 41,
+   "auroc": 0.806,
+   "ic95": [
+    0.722,
+    0.865
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.428583498595356,
+    "falsas_h": 0.99,
+    "sens": 0.088,
+    "antelacion_med_s": 194.0
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.24939044207220798,
+    "falsas_h": 1.98,
+    "sens": 0.382,
+    "antelacion_med_s": 110.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.09035061860432378,
+    "falsas_h": 3.96,
+    "sens": 0.706,
+    "antelacion_med_s": 152.5
+   }
+  },
+  {
+   "horizonte_s": 300,
+   "set": "A",
+   "senales": "Pulsera básica (Mi Band 4)",
+   "n_var": 8,
+   "auroc": 0.612,
+   "ic95": [
+    0.547,
+    0.681
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.7819112425145934,
+    "falsas_h": 0.92,
+    "sens": 0.088,
+    "antelacion_med_s": 266.0
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.7212645950929777,
+    "falsas_h": 1.97,
+    "sens": 0.176,
+    "antelacion_med_s": 176.5
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.624490302253303,
+    "falsas_h": 3.96,
+    "sens": 0.412,
+    "antelacion_med_s": 140.5
+   }
+  },
+  {
+   "horizonte_s": 300,
+   "set": "B",
+   "senales": "Smartwatch actual: PPG + HRV + respiración",
+   "n_var": 24,
+   "auroc": 0.64,
+   "ic95": [
+    0.567,
+    0.7
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.6909649924724434,
+    "falsas_h": 0.96,
+    "sens": 0.118,
+    "antelacion_med_s": 247.5
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.5115810776287878,
+    "falsas_h": 1.97,
+    "sens": 0.235,
+    "antelacion_med_s": 257.5
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.33789397760129003,
+    "falsas_h": 3.99,
+    "sens": 0.382,
+    "antelacion_med_s": 244.0
+   }
+  },
+  {
+   "horizonte_s": 300,
+   "set": "C",
+   "senales": "Reloj con ECG + PPG (PTT)",
+   "n_var": 28,
+   "auroc": 0.662,
+   "ic95": [
+    0.593,
+    0.717
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.7024969674621256,
+    "falsas_h": 0.98,
+    "sens": 0.118,
+    "antelacion_med_s": 204.5
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.5402974259580056,
+    "falsas_h": 1.98,
+    "sens": 0.265,
+    "antelacion_med_s": 184.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.3233643413128641,
+    "falsas_h": 3.99,
+    "sens": 0.382,
+    "antelacion_med_s": 291.0
+   }
+  },
+  {
+   "horizonte_s": 300,
+   "set": "D",
+   "senales": "Tensión continua sin manguito (futuro, ref.)",
+   "n_var": 41,
+   "auroc": 0.711,
+   "ic95": [
+    0.652,
+    0.759
+   ],
+   "alarma_1fa_h": {
+    "umbral": 0.6857732519292035,
+    "falsas_h": 0.98,
+    "sens": 0.118,
+    "antelacion_med_s": 271.0
+   },
+   "alarma_2fa_h": {
+    "umbral": 0.468405852510969,
+    "falsas_h": 1.97,
+    "sens": 0.353,
+    "antelacion_med_s": 175.0
+   },
+   "alarma_4fa_h": {
+    "umbral": 0.2751669247991279,
+    "falsas_h": 3.99,
+    "sens": 0.618,
+    "antelacion_med_s": 138.0
+   }
+  }
+ ]
+}
