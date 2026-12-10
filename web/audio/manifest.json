@@ -107,7 +107,7 @@
       "lang": "es",
       "level": 3,
       "to": "testigos",
-      "text": "¡Atención, por favor! Soy el reloj de esta persona. Se llama Lucía y acaba de desmayarse por una bajada de tensión. No está borracha: necesita ayuda. Túmbela boca arriba y levántele las piernas. Aflójele la ropa ajustada y compruebe que respira. Si no despierta en un minuto, o no respira, llamen al uno, uno, dos. Ya he avisado a su familia.",
+      "text": "¡Atención, por favor! Soy el reloj de esta persona. Se llama Lucía y acaba de desmayarse por una bajada de tensión. Necesita ayuda. Túmbela boca arriba y levántele las piernas. Aflójele la ropa ajustada y compruebe que respira. Si no despierta en un minuto, o no respira, llamen al uno, uno, dos. Ya he avisado a su familia.",
       "voice": "ChvrDjdiXLpVuPWxETTa"
     },
     "n3_llamada_cuidador_casa:es": {
@@ -287,7 +287,7 @@
       "lang": "en",
       "level": 3,
       "to": "testigos",
-      "text": "Attention, please! I am this person's watch. Her name is Lucía and she has just fainted because of a drop in blood pressure. She is not drunk: she needs help. Lay her on her back and raise her legs. Loosen any tight clothing and check that she is breathing. If she doesn't wake up within a minute, or isn't breathing, call emergency services. I have already alerted her family.",
+      "text": "Attention, please! I am this person's watch. Her name is Lucía and she has just fainted because of a drop in blood pressure. She needs help. Lay her on her back and raise her legs. Loosen any tight clothing and check that she is breathing. If she doesn't wake up within a minute, or isn't breathing, call emergency services. I have already alerted her family.",
       "voice": "Tc8H49iw1u4h958WnoDk"
     },
     "n3_llamada_cuidador_casa:en": {
