@@ -225,3 +225,69 @@ header h1::after { content: "_"; color: var(--coral); margin-left: 1px; font-wei
 .report-box .chk { font-size: 12px; }
 #report-btn { padding: 10px; font-size: 14px; }
 .report-box p { margin: 0; line-height: 1.4; }
+
+/* ---------------- vista app: el móvil de quien lleva la pulsera (sustituye al panel de control) ---------------- */
+#appview { display: none; }
+body.app-mode #panel { display: none; }
+@media (min-width: 901px) { body.app-mode main { grid-template-columns: 1fr 430px; } }
+/* pantalla estrecha: el móvil va debajo de la escena, con altura fija */
+@media (max-width: 900px) { body.app-mode #appview { border-left: none; border-top: 1px solid var(--line); } body.app-mode .ap-phone { flex: none; height: 720px; } }
+body.app-mode #appview { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 0; background: var(--bg);
+  border-left: 1px solid var(--line); overflow: hidden; }
+.ap-who button { font-size: 12px; }
+.ap-phone { --ap-accent: var(--l0); width: 360px; flex: 1; max-height: 780px; min-height: 0; border-radius: 46px; border: 11px solid #0d1424;
+  background: var(--surface); box-shadow: 0 20px 50px rgba(16,24,40,.28), inset 0 0 0 1px rgba(255,255,255,.06);
+  display: flex; flex-direction: column; overflow: hidden; position: relative; transition: background .3s; }
+.ap-phone.lvl1 { --ap-accent: var(--l1); } .ap-phone.lvl2 { --ap-accent: var(--l2); } .ap-phone.lvl3 { --ap-accent: var(--l3); }
+.ap-bar-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 4px; font-size: 12px; font-weight: 700; color: var(--text); }
+.ap-bar-top > span:last-child { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.ap-notch { width: 84px; height: 22px; background: #0d1424; border-radius: 0 0 14px 14px; position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
+.ap-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ap-body { flex: 1; overflow-y: auto; padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ap-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); padding: 6px 8px 14px; }
+.ap-tabs button { border: none; background: none; font-size: 12px; color: var(--muted); padding: 8px 4px; }
+.ap-tabs button.on { color: var(--blue); font-weight: 700; box-shadow: none; background: var(--blue-soft); }
+.ap-hello { margin: 4px 2px 0; font-size: 20px; font-weight: 750; letter-spacing: -.01em; }
+.ap-status { text-align: center; padding: 16px 12px; border-radius: 22px; background: color-mix(in srgb, var(--ap-accent) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--ap-accent) 35%, transparent); }
+.ap-ring { width: 132px; height: 132px; margin: 0 auto 10px; border-radius: 50%; border: 7px solid var(--ap-accent); display: grid; place-content: center;
+  background: var(--surface); box-shadow: 0 0 0 8px color-mix(in srgb, var(--ap-accent) 14%, transparent); }
+.ap-phone.lvl2 .ap-ring, .ap-phone.lvl3 .ap-ring { animation: pulse 1s infinite; }
+.ap-heart { color: var(--ap-accent); font-size: 18px; text-align: center; }
+.ap-hr { font-size: 13px; color: var(--muted); text-align: center; } .ap-hr b { font-size: 40px; color: var(--text); font-variant-numeric: tabular-nums; display: block; line-height: 1; }
+.ap-st-t { font-size: 18px; font-weight: 750; color: var(--ap-accent); }
+.ap-phone.lvl0 .ap-st-t { color: var(--ok-fg); } .ap-phone.lvl1 .ap-st-t { color: var(--warn-fg); }
+.ap-st-s { font-size: 13px; color: var(--text); margin-top: 6px; line-height: 1.45; opacity: .85; }
+.ap-card { background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 12px; font-size: 13px; }
+.ap-card.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ap-card.row .ap-muted { text-align: right; }
+.ap-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+.ap-muted { color: var(--muted); font-size: 12px; }
+.ap-note { font-size: 12px; color: var(--muted); margin: 0 4px; line-height: 1.4; }
+.ap-acts { display: grid; gap: 6px; }
+.ap-acts button { text-align: left; padding: 10px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+.ap-spark { width: 100%; height: 70px; display: block; }
+.ap-btn { margin-top: 12px; padding: 12px 22px; border-radius: 999px; font-size: 15px; font-weight: 700; }
+.ap-btn.white { background: #fff; color: var(--l3); border: none; }
+.ap-alert.l3 { flex: 1; margin: -8px -16px -14px; padding: 30px 22px; background: var(--l3); color: #fff; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.ap-alert p { font-size: 14px; line-height: 1.45; opacity: .95; }
+.ap-cd-q { font-size: 26px; font-weight: 800; }
+.ap-cd-num { font-family: var(--pixel); font-size: 120px; line-height: 1; }
+.ap-phone.lvl3 .ap-status { background: var(--l3); border-color: var(--l3); }
+.ap-phone.lvl3 .ap-st-t, .ap-phone.lvl3 .ap-st-s { color: #fff; }
+.ap-stats { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.ap-stats b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; } .ap-stats small { color: var(--muted); font-size: 11px; }
+.ap-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 110px; align-items: end; }
+.ap-bar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 10px; color: var(--muted); }
+.ap-bar i { width: 70%; background: var(--blue-2); border-radius: 6px 6px 2px 2px; min-height: 2px; opacity: .8; }
+.ap-bar span { order: -1; margin-bottom: 2px; } .ap-bar small { margin-top: 3px; font-weight: 700; }
+.ap-ev { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ap-ev li { display: flex; gap: 10px; align-items: flex-start; } .ap-ev small { display: block; color: var(--muted); font-size: 11px; }
+.ap-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex: none; background: var(--l0); }
+.ap-dot.lvl1 { background: var(--l1); } .ap-dot.lvl2 { background: var(--l2); } .ap-dot.lvl3 { background: var(--l3); }
+.ap-contact { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; } .ap-contact small { display: block; color: var(--muted); font-size: 11px; }
+.ap-av { width: 40px; height: 40px; border-radius: 50%; background: var(--blue-soft); display: grid; place-content: center; font-size: 20px; }
+.ap-how { margin: 0; line-height: 1.6; }
+/* durante el modo presentación los botones de la app se ven pero no se pueden pulsar: cambiarían el guion */
+body.presenting .ap-acts button { pointer-events: none; opacity: .6; }

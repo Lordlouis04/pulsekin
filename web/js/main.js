@@ -14,6 +14,7 @@ import {Alerts} from "./alerts.js";
 import {Presentation} from "./presentation.js";
 import {clock, setPaused} from "./clock.js";
 import {HealthLog, openReport} from "./report.js";
+import {AppView} from "./appview.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -87,6 +88,7 @@ app.onPresentation = on => {
 app.andrea = new AndreaSource({onChange: () => updateBand(), onDisconnect: unexpected => bandLost(unexpected)});   // se crea una vez: reiniciar no corta la pulsera
 app.alerts = new Alerts(app);
 app.pres = new Presentation(app);
+app.view = new AppView(app);     // «vista app»: lo que ve en el móvil quien lleva la pulsera
 newSubjects();
 
 // ---------------- eventos del simulador ----------------
@@ -134,6 +136,7 @@ function updatePanel() {
   $("#cd-num").textContent = app.engine.countdown ? Math.max(0, 10 - Math.floor(app.lucia.s.t - app.engine.countdown.start)) : "";
   app.stage.labels.lucia.el.innerHTML = `<b>Lucía</b> ${o.hr} ${t("bpm")}<span class="dot lvl${lvl}"></span>`;
   app.stage.labels.andrea.el.innerHTML = `<b>Andrea</b> ${a.hr} ${t("bpm")}`;
+  app.view?.render();
 }
 
 // ---------------- Mi Band 4 de Andrea ----------------
@@ -295,6 +298,7 @@ function toggleSound() {
   $("#sound").classList.toggle("on", audio.state.enabled);
 }
 $("#sound").addEventListener("click", toggleSound);
+$("#app-toggle").addEventListener("click", () => { app.view.toggle(); localStorage.setItem("pk_app_view", app.view.on ? "1" : ""); });
 
 for (const b of $$("[data-lang]")) b.addEventListener("click", () => {
   setLang(b.dataset.lang); audio.state.lang = b.dataset.lang; audio.preloadAll(b.dataset.lang);
@@ -330,5 +334,6 @@ audio.loadManifest().then(m => { app.manifest = m; });
 app.setEngine("rules");
 loadModel().then(m => { app.ml = m; app.setEngine(localStorage.getItem("pk_engine") || "ml"); })
   .catch(e => app.alerts.log(`Modelo ML no disponible: ${e.message}`, "l3"));
+if (localStorage.getItem("pk_app_view") || new URLSearchParams(location.search).has("app")) app.view.toggle(true);
 updatePanel(); updateBand();
 window.pulsekin = app;   // para depurar desde la consola

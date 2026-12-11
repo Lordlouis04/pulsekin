@@ -78,7 +78,12 @@ export class Presentation {
       await step(async () => { this.caption("standing"); app.setSpeed(6); await until(() => app.engine.level >= 1); });
       await step(async () => { app.setSpeed(1); this.caption("l1"); await wait(1); await until(() => !audio.speaking()); });
       await step(async () => { this.caption("ignore"); app.setSpeed(4); await until(() => app.engine.level >= 2); });
-      await step(async () => { app.setSpeed(1); this.caption("l2"); await until(() => app.fallen); });
+      await step(async () => {
+        app.setSpeed(1); this.caption("l2");
+        // la llamada se ve a velocidad normal; después se acelera hasta el desmayo (si no, son ~2 min de espera)
+        await wait(2); await until(() => app.fallen || !document.querySelector("#phone.show"));
+        app.setSpeed(4); await until(() => app.fallen);
+      });
       await step(async () => { this.caption("fall"); app.setSpeed(2); await until(() => app.engine.countdown); });
       await step(async () => { app.setSpeed(1); this.caption("cd"); await until(() => app.engine.level === 3); });
       await step(async () => {

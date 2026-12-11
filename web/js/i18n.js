@@ -1,7 +1,7 @@
 // PulseKin · textos de la interfaz en español e inglés. Los elementos con data-i18n="clave" se traducen solos.
 const T = {
   es: {
-    tagline: "Prototipo · Samsung Innovation Campus 2026B",
+    tagline: "Prototipo · Samsung Innovation Campus 2026B", app_view: "📱 Vista app",
     sound_on: "🔊 Sonido", sound_off: "🔇 Activar sonido",
     andrea_card: "Andrea · gemelo digital (real)", lucia_card: "Lucía · cobaya virtual",
     src_demo: "datos de demo · Mi Band sin conectar", src_demo_short: "datos de demo", src_band_stale: "Mi Band sin lecturas", src_band: "Mi Band 4 en vivo", src_sim: "simulador fisiológico",
@@ -46,7 +46,7 @@ const T = {
     ended: "Llamada finalizada",
   },
   en: {
-    tagline: "Prototype · Samsung Innovation Campus 2026B",
+    tagline: "Prototype · Samsung Innovation Campus 2026B", app_view: "📱 App view",
     sound_on: "🔊 Sound", sound_off: "🔇 Enable sound",
     andrea_card: "Andrea · digital twin (real)", lucia_card: "Lucía · virtual test subject",
     src_demo: "demo data · Mi Band not connected", src_demo_short: "demo data", src_band_stale: "Mi Band not sending", src_band: "Mi Band 4 live", src_sim: "physiological simulator",

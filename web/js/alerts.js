@@ -141,7 +141,11 @@ export class Alerts {
     await audio.sfx("telefono_suena");
     await sleep(audio.state.enabled ? 2600 : 800);
     this.phone.classList.remove("ringing");
-    await audio.voice(id, {place, phone: true, onStart: txt => { this.phone.querySelector(".ph-text").textContent = txt; }});
+    // el mensaje de la llamada NO suena por el ordenador (lo oye la familia en su móvil): solo se muestra el texto,
+    // el tiempo justo para leerlo
+    const txt = audio.voiceText(id, place);
+    this.phone.querySelector(".ph-text").textContent = txt;
+    await sleep(Math.min(14000, Math.max(5000, txt.split(/\s+/).length * 230)));
     this.phone.querySelector(".ph-status").textContent = t("ended");
     setTimeout(() => this.phone.classList.remove("show"), 2500);
   }
