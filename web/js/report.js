@@ -113,7 +113,7 @@ export function buildReport(log, {days, who, demoFill}) {
 const L = {
   es: {
     title: "Informe de pulso", patient: "Paciente", period: "Periodo", generated: "Generado el", source: "Fuente de datos",
-    src_lucia: "Simulador fisiológico de PulseKin (Lucía, cobaya virtual)", src_andrea: "Pulsera Xiaomi Mi Band 4 (Andrea)",
+    src_lucia: "Simulador fisiológico de PulseKin (Lucía, cobaya virtual)", src_andrea: "Reloj de Andrea (Mi Band 4 u otro reloj conectado por Bluetooth)",
     last: n => `últimos ${n} días`, summary: "Resumen", mean: "FC media", rest: "FC en reposo (aprox.)", min: "FC mínima", max: "FC máxima",
     hours: "Horas registradas", days_data: "Días con datos", alerts: "Avisos", falls: "Caídas detectadas",
     daily: "Pulso por día", table: "Detalle diario", date: "Fecha", rec: "Registro", lvl: "Nivel", n1: "N1", n2: "N2", n3: "N3",
@@ -129,7 +129,7 @@ const L = {
   },
   en: {
     title: "Heart rate report", patient: "Patient", period: "Period", generated: "Generated on", source: "Data source",
-    src_lucia: "PulseKin physiological simulator (Lucía, virtual subject)", src_andrea: "Xiaomi Mi Band 4 wristband (Andrea)",
+    src_lucia: "PulseKin physiological simulator (Lucía, virtual subject)", src_andrea: "Andrea's watch (Mi Band 4 or another Bluetooth watch)",
     last: n => `last ${n} days`, summary: "Summary", mean: "Mean HR", rest: "Resting HR (approx.)", min: "Min HR", max: "Max HR",
     hours: "Hours recorded", days_data: "Days with data", alerts: "Alerts", falls: "Falls detected",
     daily: "Heart rate per day", table: "Daily detail", date: "Date", rec: "Recorded", lvl: "Level", n1: "L1", n2: "L2", n3: "L3",

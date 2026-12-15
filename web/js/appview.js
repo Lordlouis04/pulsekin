@@ -16,8 +16,8 @@ const TX = {
     do_now: "Haz esto ahora", sit: "🪑 Me siento", lie: "🛏️ Me tumbo", drink: "💧 Bebo agua",
     cd_q: "¿Te has caído?", cd_s: "Si no respondes, pediremos ayuda a quien esté cerca.", ok: "Estoy bien",
     im_ok: "Ya estoy bien", improving: "Vas mejorando. Sigue así unos minutos.",
-    last3: "Pulso · últimos 3 min", device: "Pulsera", dev_band: "Mi Band 4 conectada", dev_stale: "Mi Band 4 sin lecturas",
-    dev_demo: "Mi Band 4 sin conectar · datos de demo", dev_replay: "Grabación", dev_sim: "Pulsera simulada",
+    last3: "Pulso · últimos 3 min", device: "Pulsera", dev_band: "conectado", dev_stale: "sin lecturas",
+    dev_demo: "Reloj sin conectar · datos de demo", dev_replay: "Grabación", dev_sim: "Pulsera simulada",
     today_sum: "Resumen de hoy", avg: "media", min: "mín", max: "máx", alerts: "avisos",
     week: "Pulso medio · 7 días", episodes: "Episodios recientes", none: "Sin episodios. ¡Bien!",
     lvl: ["Normal", "Aviso", "Llamada a la familia", "Emergencia"], fall: "Caída detectada",
@@ -38,8 +38,8 @@ const TX = {
     do_now: "Do this now", sit: "🪑 I'll sit down", lie: "🛏️ I'll lie down", drink: "💧 I'll drink water",
     cd_q: "Did you fall?", cd_s: "If you don't respond, we'll ask people nearby for help.", ok: "I'm okay",
     im_ok: "I'm okay now", improving: "You're getting better. Keep it up for a few minutes.",
-    last3: "Heart rate · last 3 min", device: "Band", dev_band: "Mi Band 4 connected", dev_stale: "Mi Band 4 not reading",
-    dev_demo: "Mi Band 4 not connected · demo data", dev_replay: "Recording", dev_sim: "Simulated band",
+    last3: "Heart rate · last 3 min", device: "Band", dev_band: "connected", dev_stale: "not reading",
+    dev_demo: "Watch not connected · demo data", dev_replay: "Recording", dev_sim: "Simulated band",
     today_sum: "Today", avg: "avg", min: "min", max: "max", alerts: "alerts",
     week: "Average heart rate · 7 days", episodes: "Recent episodes", none: "No episodes. Nice!",
     lvl: ["Normal", "Warning", "Family call", "Emergency"], fall: "Fall detected",
@@ -109,8 +109,9 @@ export class AppView {
   deviceText() {
     if (this.who === "lucia") return tx("dev_sim");
     const A = this.app.andrea;
-    if (A.mode === "band") return tx("dev_band") + (A.extra?.battery ? ` · 🔋${A.extra.battery}%` : "");
-    if (A.connected) return tx("dev_stale");
+    const w = A.watch?.short || "Mi Band 4";
+    if (A.mode === "band") return `${w} ${tx("dev_band")}` + (A.extra?.battery ? ` · 🔋${A.extra.battery}%` : "");
+    if (A.connected) return `${w} ${tx("dev_stale")}`;
     return A.mode === "replay" ? `${tx("dev_replay")}: ${A.replay.name}` : tx("dev_demo");
   }
   caregiver() { return getLang() === "es" ? "tu madre" : "your mum"; }
