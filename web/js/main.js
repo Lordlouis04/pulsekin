@@ -208,6 +208,7 @@ function renderWatchModels() {
 }
 function applyWatchModel() {
   const w = watchById($("#band-model").value), key = $("#band-key");
+  $("#band-title").textContent = t("band_title", w.short);   // el título del panel sigue al reloj elegido
   $("#band-key-label").textContent = t(w.keyKind === "authkey" ? "auth_key" : "watch_name");
   key.type = w.keyKind === "authkey" ? "password" : "text";
   key.placeholder = w.placeholder; key.maxLength = w.maxlength;
