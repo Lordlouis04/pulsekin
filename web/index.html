@@ -62,8 +62,11 @@
 
       <details id="band-box" class="band-box">
         <summary><span data-i18n="band_title"></span> <span id="band-state" class="muted"></span></summary>
-        <label class="pin key-row"><span data-i18n="auth_key"></span>
+        <label class="pin key-row"><span data-i18n="watch_model"></span>
+          <select id="band-model"></select></label>
+        <label class="pin key-row"><span id="band-key-label"></span>
           <input id="band-key" type="password" autocomplete="off" spellcheck="false" placeholder="0x + 32 hex" maxlength="40"></label>
+        <p id="band-model-help" class="muted model-help"></p>
         <div class="band-btns">
           <button id="band-connect" class="mini primary" data-i18n="connect_band"></button>
           <button id="band-disconnect" class="mini" data-i18n="disconnect_band" disabled></button>
@@ -122,6 +125,7 @@
         <button data-act="sit" data-i18n="b_sit"></button><button data-act="lie" data-i18n="b_lie"></button>
         <button data-act="drink" data-i18n="b_drink"></button><button id="respond" data-i18n="b_respond"></button>
       </div>
+      <label class="chk helper-chk"><input type="checkbox" id="andrea-helps" checked> <span data-i18n="andrea_helps"></span></label>
 
       <h3 id="why-title"></h3>
       <div class="row-between"><select id="engine" title="motor de riesgo"><option value="ml" data-i18n="engine_ml"></option><option value="rules" data-i18n="engine_rules"></option></select>

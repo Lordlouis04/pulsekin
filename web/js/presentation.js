@@ -1,6 +1,7 @@
 // PulseKin · modo presentación: la historia completa en ~2,5 min, guiada por los eventos reales del motor de niveles
 // (no por tiempos fijos), con subtítulos. Historia: metro con calor → nivel 1 ignorado → nivel 2 (llamada) →
-// desmayo → cuenta atrás → nivel 3 (voz a testigos) → la tumban con las piernas en alto → se recupera.
+// desmayo (Andrea corre a su lado) → cuenta atrás → nivel 3 (voz a testigos) → Andrea la tumba con las piernas en
+// alto → se recupera.
 import * as audio from "./audio.js";
 import {getLang} from "./i18n.js";
 import {sleep} from "./clock.js";
@@ -16,14 +17,14 @@ const CAP = {
            en: "…but Lucía ignores it: the train is about to arrive."},
   l2: {es: "Nivel 2 · PulseKin llama a su familia: riesgo alto y está sola en el metro.",
        en: "Level 2 · PulseKin calls her family: high risk and she is alone in the metro."},
-  fall: {es: "Lucía se desmaya. El reloj detecta la caída y que no se mueve.",
-         en: "Lucía faints. The watch detects the fall and that she isn't moving."},
+  fall: {es: "Lucía se desmaya. El reloj detecta la caída y que no se mueve. Andrea corre a su lado.",
+         en: "Lucía faints. The watch detects the fall and that she isn't moving. Andrea rushes to her side."},
   cd: {es: "Cuenta atrás de 10 s: si estuviera bien, podría cancelar el aviso.",
        en: "10-second countdown: if she were okay, she could cancel the alert."},
   l3: {es: "Nivel 3 · el reloj pide ayuda en voz alta y explica qué hacer. La familia recibe un SMS.",
        en: "Level 3 · the watch asks for help out loud and explains what to do. The family gets a text."},
-  help: {es: "Dos personas la tumban boca arriba y le levantan las piernas, como dice el reloj.",
-         en: "Two people lay her on her back and raise her legs, as the watch says."},
+  help: {es: "Andrea la tumba boca arriba y le levanta las piernas, como dice el reloj.",
+         en: "Andrea lays her on her back and raises her legs, as the watch says."},
   rec: {es: "Lucía responde. El reloj da las gracias y tranquiliza a la familia.",
         en: "Lucía responds. The watch thanks the helpers and reassures the family."},
   end: {es: "PulseKin: avisa antes, explica durante y tranquiliza después.",
@@ -93,7 +94,10 @@ export class Presentation {
       });
       await step(async () => {
         this.caption("help");
-        app.act(s => s.lie(true));
+        app.helper.requestHelp();                 // Andrea (ya arrodillada a su lado) la tumba y le sube las piernas
+        const t0 = performance.now();
+        await until(() => app.lucia.s.legs || performance.now() - t0 > 8000);
+        if (!app.lucia.s.legs) app.act(s => s.lie(true));    // por si Andrea no ha llegado (p. ej. ayuda desactivada)
         app.setSpeed(2);
         await until(() => app.engine.level < 3);
       });

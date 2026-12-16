@@ -3,11 +3,13 @@
 // características, el motor decide el nivel y los avisos reaccionan. La velocidad acelera el tiempo simulado.
 import {Subject, LUCIA} from "./sim/physio.js";
 import {AndreaSource} from "./band/andrea.js";
+import {WATCHES, watchById} from "./band/watches.js";
 import {FeatureWindow} from "./features.js";
 import {LevelEngine, T1, T2, riskV0} from "./levels.js";
 import {loadModel} from "./model.js";
 import * as audio from "./audio.js";
 import {createStage} from "./scene/stage.js";
+import {createHelper} from "./scene/helper.js";
 import {LiveChart} from "./chart.js";
 import {t, setLang, getLang, apply as applyI18n} from "./i18n.js";
 import {Alerts} from "./alerts.js";
@@ -46,7 +48,7 @@ app.setPaused = on => {
   $("#scene").classList.toggle("paused", clock.paused);
   $("#scene").dataset.paused = "⏸ " + t("paused");
 };
-app.reset = () => { app.alerts?.reset(); newSubjects(); updatePanel(); };
+app.reset = () => { app.alerts?.reset(); newSubjects(); app.helper?.reset(); updatePanel(); };
 app.setSpeed = x => { app.speed = x; $("#speed").value = String(x); };
 app.act = fn => { fn(app.lucia); handleSimEvents(); updatePanel(); };
 app.urgent = () => { if (!app.pres.active && app.speed > 1) app.setSpeed(1); };
@@ -89,6 +91,7 @@ app.andrea = new AndreaSource({onChange: () => updateBand(), onDisconnect: unexp
 app.alerts = new Alerts(app);
 app.pres = new Presentation(app);
 app.view = new AppView(app);     // «vista app»: lo que ve en el móvil quien lleva la pulsera
+app.helper = createHelper(app);  // Andrea va hacia Lucía y la ayuda cuando se desmaya
 newSubjects();
 
 // ---------------- eventos del simulador ----------------
@@ -139,7 +142,7 @@ function updatePanel() {
   app.view?.render();
 }
 
-// ---------------- Mi Band 4 de Andrea ----------------
+// ---------------- reloj de Andrea (Mi Band 4, Galaxy Watch, Apple Watch, Pixel Watch, Garmin…) ----------------
 const STALE_S = 15;
 let bandMsg = null;                       // {key, cls, args} o {text, cls}: mensaje fijo de la caja de la pulsera
 function setBandMsg(m) { bandMsg = m; renderBandMsg(); }
@@ -157,6 +160,7 @@ function updateBand() {
   const A = app.andrea, on = A.connected;
   $("#band-state").textContent = A.state ? `· ${t("band_st_" + A.state)}` : "";
   $("#band-connect").disabled = on || A.busy || !navigator.bluetooth;
+  $("#band-model").disabled = $("#band-key").disabled = on || A.busy;
   $("#band-disconnect").disabled = !on && !A.busy;
   $("#band-vibrate").disabled = !on;
   $("#band-rec").textContent = t(A.rec ? "rec_stop" : "rec_start");
@@ -168,7 +172,7 @@ function updateBand() {
 function updateBandLive() {
   const A = app.andrea, age = A.hrAge, on = A.connected;
   const fallbackSrc = A.mode === "replay" ? `${t("src_replay")}: ${A.replay.name}` : t(on ? "src_demo_short" : "src_demo");
-  $("#andrea-src").textContent = A.mode === "band" ? `${t("src_band")}${A.extra?.battery ? ` · 🔋${A.extra.battery}%` : ""}`
+  $("#andrea-src").textContent = A.mode === "band" ? `${t("src_band", A.watch?.short || "Mi Band 4")}${A.extra?.battery ? ` · 🔋${A.extra.battery}%` : ""}`
     : on ? `${t("src_band_stale")} → ${fallbackSrc}` : fallbackSrc;
   const live = $(".band-live");
   $("#band-hr").textContent = on && A.live.hr ? A.live.hr : "--";
@@ -187,27 +191,45 @@ setInterval(updateBandLive, 1000);
 function bandLost(unexpected) {
   if (unexpected) {
     setBandMsg({key: "band_lost", cls: "err"});
-    app.alerts.log(`Mi Band 4 ✗ ${t("band_lost")}`, "l3");
+    app.alerts.log(`${watchName()} ✗ ${t("band_lost")}`, "l3");
   }
   updateBand();
 }
 
-$("#band-key").value = localStorage.getItem("pk_band_key") || "";
-// La clave solo se guarda en este navegador (localStorage), nunca en el código ni en el repo.
-$("#band-key").addEventListener("input", e => localStorage.setItem("pk_band_key", e.target.value.trim()));
+// Modelo de reloj y su clave (auth key de la Mi Band o nombre con el que se anuncia el reloj). Cada modelo guarda
+// su propia clave, solo en este navegador (localStorage), nunca en el código ni en el repo.
+const keyStore = id => id === "miband4" ? "pk_band_key" : `pk_band_key_${id}`;
+const watchName = () => (app.andrea.watch || watchById($("#band-model").value)).short;
+function renderWatchModels() {
+  const sel = $("#band-model"), cur = sel.value || localStorage.getItem("pk_watch") || "miband4";
+  sel.innerHTML = WATCHES.map(w => `<option value="${w.id}">${getLang() === "en" && w.nameEn ? w.nameEn : w.name}</option>`).join("");
+  sel.value = watchById(cur).id;
+  applyWatchModel();
+}
+function applyWatchModel() {
+  const w = watchById($("#band-model").value), key = $("#band-key");
+  $("#band-key-label").textContent = t(w.keyKind === "authkey" ? "auth_key" : "watch_name");
+  key.type = w.keyKind === "authkey" ? "password" : "text";
+  key.placeholder = w.placeholder; key.maxLength = w.maxlength;
+  key.value = localStorage.getItem(keyStore(w.id)) || "";
+  $("#band-model-help").textContent = w.help[getLang()] || w.help.es;
+}
+$("#band-model").addEventListener("change", e => { localStorage.setItem("pk_watch", e.target.value); applyWatchModel(); });
+$("#band-key").addEventListener("input", e => localStorage.setItem(keyStore($("#band-model").value), e.target.value.trim()));
+renderWatchModels();
 $("#band-connect").addEventListener("click", async () => {      // requestDevice exige un clic del usuario
   const A = app.andrea;
   if (A.connected || A.busy) return;
   A.busy = true; A.aborted = false; setBandMsg(null); updateBand();
   try {
-    await A.connect($("#band-key").value);
+    await A.connect($("#band-key").value, $("#band-model").value);
     A.liveSince = performance.now();
-    app.alerts.log(`Mi Band 4 conectada (${A.extra?.name || "?"})`, "ok");
+    app.alerts.log(`${watchName()} conectado (${A.extra?.name || "?"})`, "ok");
   } catch (e) {
     if (A.aborted) return;                // el usuario pulsó "Desconectar" a mitad de la conexión
     const msg = bandErrorText(e);
     setBandMsg({text: msg, cls: e.code === "cancelled" ? "" : "err"});
-    if (e.code !== "cancelled") app.alerts.log(`Mi Band 4 ✗ ${msg}`, "l3");
+    if (e.code !== "cancelled") app.alerts.log(`${watchName()} ✗ ${msg}`, "l3");
   } finally { A.busy = false; updateBand(); }
 });
 $("#band-disconnect").addEventListener("click", async () => {
@@ -215,7 +237,7 @@ $("#band-disconnect").addEventListener("click", async () => {
   A.aborted = A.busy;
   await A.disconnect();
   A.state = ""; setBandMsg({key: "band_bye"});
-  app.alerts.log("Mi Band 4 desconectada");
+  app.alerts.log(`${watchName()} desconectado`);
   updateBand();
 });
 $("#band-vibrate").addEventListener("click", async () => {
@@ -254,7 +276,8 @@ app.stage.renderer.setAnimationLoop(now => {
   }
   const t0 = now / 1000, o = app.lucia.out, a = app.andrea.out;
   const lb = app.stage.lucia.update(paused ? 0 : dt, {...o, hr: o.hrTrue, fallen: app.fallen, level: app.engine.level}, t0);
-  app.stage.andrea.update(paused ? 0 : dt, {...a, hr: a.hrTrue, level: 0,
+  const help = app.helper.update(paused ? 0 : dt);   // Andrea camina hacia Lucía, se arrodilla y le sube las piernas
+  app.stage.andrea.update(paused ? 0 : dt, {...a, ...help, hr: a.hrTrue, level: 0,
     watching: {level: app.engine.level, fallen: app.fallen}}, t0);           // Andrea reacciona a lo que le pasa a Lucía
   if (lb && !paused && app.speed <= 2) audio.heartbeat(o.hr < 55);
   app.stage.render();
@@ -272,6 +295,12 @@ for (const b of $$("[data-toggle]")) b.addEventListener("click", () => {
   app.act(s => k === "heat" ? s.setHeat(!s.s.heat) : s.setFasting(!s.s.fasting));
 });
 $("#respond").addEventListener("click", () => app.respond());
+$("#andrea-helps").checked = localStorage.getItem("pk_andrea_helps") !== "0";
+app.helper.auto = $("#andrea-helps").checked;
+$("#andrea-helps").addEventListener("change", e => {
+  app.helper.auto = e.target.checked; localStorage.setItem("pk_andrea_helps", e.target.checked ? "1" : "0");
+  if (!e.target.checked) app.helper.reset();
+});
 $("#speed").addEventListener("change", e => app.setSpeed(+e.target.value));
 $("#reset").addEventListener("click", () => { app.pres.stop(); app.reset(); app.setPaused(false); });
 $("#pause").addEventListener("click", () => app.setPaused(!clock.paused));
@@ -307,7 +336,7 @@ for (const b of $$("[data-lang]")) b.addEventListener("click", () => {
   app.onPresentation(!!app.pres.run);
   app.setEngine(app.engineKind);
   app.setPaused(clock.paused);
-  renderBandMsg();
+  renderBandMsg(); renderWatchModels();
   updatePanel(); updateBand();
 });
 $("#engine").addEventListener("change", e => { localStorage.setItem("pk_engine", e.target.value); app.setEngine(e.target.value); });

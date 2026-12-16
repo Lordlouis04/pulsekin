@@ -75,6 +75,7 @@ main { display: grid; grid-template-columns: 1fr 390px; height: calc(100% - 56px
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
 .chk { font-size: 12.5px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .chk input { accent-color: var(--blue); }
+.helper-chk { margin-top: 8px; }
 .speed, .pin { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 select, input[type=password] { background: var(--surface); color: var(--text); border: 1px solid var(--line-2); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 12px; }
 .present-row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 12px; }
@@ -155,6 +156,8 @@ label.file { display: inline-block; background: var(--surface); border: 1px soli
 /* Mi Band 4: conexión y pulso en directo */
 .key-row { margin: 8px 0 6px; }
 .key-row input { flex: 1; min-width: 0; font-family: Consolas, monospace; }
+.key-row select { flex: 1; min-width: 0; }
+.band-box .model-help { margin: 0 0 6px; }
 .band-btns { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr; gap: 6px; }
 .band-btns button:disabled { opacity: .45; cursor: default; }
 .band-live { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 4px; }

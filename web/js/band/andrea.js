@@ -1,11 +1,11 @@
 // PulseKin · fuente de datos de Andrea (gemelo digital). Tres modos:
 //   demo    → simulador con los parámetros de una persona sana (mientras no hay pulsera)
-//   band    → Mi Band 4 en vivo (pulso real; movimiento aproximado por el ritmo de pasos)
+//   band    → reloj en vivo (Mi Band 4 u otro de watches.js; pulso real; movimiento por el ritmo de pasos si lo da)
 //   replay  → grabación CSV previa (plan B si falla el Bluetooth en clase)
 // Si la pulsera deja de mandar pulso 15 s, pasa sola a la grabación cargada o, si no hay, a demo.
 // También graba la sesión en vivo a CSV con marcas del protocolo de §7 (sentada, tumbada, de pie...).
 import {Subject, ANDREA} from "../sim/physio.js";
-import {MiBand4} from "./miband.js";
+import {watchById, createDriver} from "./watches.js";
 
 const POSTURE = {sentada: "sit", tumbada: "lie", recuperando: "sit"};
 const STALE_MS = 15000;
@@ -25,10 +25,12 @@ export class AndreaSource {
   changed() { this.onChange?.(this); }
 
   // ---------- pulsera ----------
-  async connect(key) {
+  // watchId: uno de WATCHES (watches.js); key: auth key (Mi Band) o nombre con el que se anuncia el reloj.
+  async connect(key, watchId = "miband4") {
     if (this.connected) return;
-    this.live.hr = null; this.live.at = 0;
-    const band = this.band = new MiBand4({
+    this.live.hr = null; this.live.at = 0; this.live.steps = null; this.live.spm = 0;
+    this.watch = watchById(watchId);
+    const band = this.band = createDriver(this.watch, {
       onHr: (hr, at) => {
         this.live.hr = hr; this.live.at = at;
         if (this.mode !== "band") { this.mode = "band"; this.changed(); }

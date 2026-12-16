@@ -1,6 +1,6 @@
 # PulseKin · código del prototipo
 
-Detección temprana de desmayos con una Mi Band 4, ML en el navegador y avisos por voz (ElevenLabs) y llamada (Twilio).
+Detección temprana de desmayos con una Mi Band 4 (u otro reloj por Bluetooth), ML en el navegador y avisos por voz (ElevenLabs) y llamada (Twilio).
 Proyecto Capstone, Samsung Innovation Campus 2026B (UPV). El README de coordinación y el plan están en la carpeta
 padre (`../README.md`, `../PLAN.md`).
 
@@ -111,3 +111,20 @@ Escuchar: http://localhost:8000/audio/escuchar.html
 
 Todo lo simulado (datos de Lucía, episodios, nivel 3) se marca como simulado. Los textos médicos están pendientes de
 revisión sanitaria.
+
+## Relojes para el pulso de Andrea
+En la caja "Reloj de Andrea" se elige el modelo y se escribe su clave (se guarda solo en el navegador, una por modelo):
+- **Xiaomi Mi Band 4** — auth key de 32 hex (protocolo Huami, `band/miband.js`).
+- **Samsung Galaxy Watch9 / Ultra 2**, **Apple Watch Series 12 / Ultra 4**, **Google Pixel Watch 5**, **Garmin** y
+  cualquier **pulsómetro Bluetooth estándar** — servicio Heart Rate 0x180D (`band/hrble.js`). Aquí la "clave" es el
+  nombre con el que se anuncia el reloj (filtra la lista de Chrome; vacío = todos los pulsómetros). Apple, Samsung y
+  Google no emiten el pulso de serie: hace falta una app en el reloj que lo difunda (HeartCast o BlueHeart en Apple
+  Watch; "Heart for Bluetooth" o similar en Wear OS). Garmin: *Transmitir frecuencia cardiaca*.
+La lista está en `web/js/band/watches.js`.
+
+## Andrea ayuda a Lucía
+Cuando Lucía se desmaya, Andrea camina hacia ella, se arrodilla, y a los ~3,5 s la tumba boca arriba y le sujeta las
+piernas en alto (lo que el reloj pide a los testigos). Cuando Lucía se sienta o se levanta, Andrea vuelve a su sitio.
+Casilla "Andrea ayuda a Lucía si se desmaya" en Contramedidas para desactivarlo. En el modo presentación Andrea se
+acerca en la caída y espera a que el reloj dé las instrucciones del nivel 3 para levantarle las piernas
+(`web/js/scene/helper.js`).

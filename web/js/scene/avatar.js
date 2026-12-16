@@ -19,6 +19,9 @@ const POSES = {
   buckle: {py: 0.62, pz: 0.05, prz: -0.25, spx: 0.45, nkx: 0.5, lhx: -0.9, rhx: -0.7, lkx: 1.7, rkx: 1.4, lsz: 0.45, rsz: -0.5, lex: -0.2, rex: -0.2},
   fallen: {py: 0.17, prz: -Math.PI / 2, spx: 0.15, nkx: 0.25, nkz: 0.2, lhx: -0.5, rhx: -0.25, lkx: 0.8, rkx: 0.4, lsx: -0.9, lsz: 0.3, rsx: -0.5, rsz: -0.2, lex: -0.4, rex: -0.2},
   watch: {lsx: -0.7, lsz: -0.35, lex: -1.75, nkx: 0.38},
+  // Andrea ayudando: de rodillas (rodilla derecha en el suelo) mirando a Lucía, y sujetándole las piernas en alto
+  kneel: {py: 0.52, spx: 0.45, nkx: 0.35, lhx: -1.5, lkx: 1.5, rhx: 0.05, rkx: 1.55, lsx: -1.0, rsx: -1.0, lsz: 0.1, rsz: -0.1, lex: -0.3, rex: -0.3},
+  hold_legs: {py: 0.52, spx: 0.08, nkx: 0.3, lhx: -1.5, lkx: 1.5, rhx: 0.05, rkx: 1.55, lsx: -0.7, rsx: -0.7, lsz: 0.12, rsz: -0.12, lex: -0.35, rex: -0.35},
 };
 
 export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) {
@@ -76,7 +79,7 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; root.add(ring);
 
   const cur = {...BASE}, tgt = {...BASE};
-  let poseName = "stand", poseSpeed = 5, gesture = 0, phase = 0, actT = 0, flash = 0;
+  let poseName = "stand", poseSpeed = 5, gesture = 0, phase = 0, actT = 0, flash = 0, heading = 0;
 
   function setPose(name, speed = 5) {
     if (name === poseName) return;
@@ -101,14 +104,19 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
     LL.k.rotation.x = o.lkx; RL.k.rotation.x = o.rkx;
   }
 
-  // st: {hr, activity, posture, legs, conscious, pallor, sway, level, fallen, phase, v, watching?}
+  // st: {hr, activity, posture, legs, conscious, pallor, sway, level, fallen, phase, v, watching?, pose?, heading?}
+  // pose y heading (giro extra del cuerpo) los pone el ayudante (helper.js) cuando Andrea va a ayudar a Lucía.
   function update(dt, st, t) {
     // postura objetivo según el estado del simulador
-    let want = st.posture === "sit" ? "sit" : st.posture === "lie" ? (st.fallen ? "fallen" : st.legs ? "lie_legs" : "lie") : "stand";
-    setPose(want, st.fallen ? 7 : 4);
+    let want = st.pose || (st.posture === "sit" ? "sit" : st.posture === "lie" ? (st.fallen ? "fallen" : st.legs ? "lie_legs" : "lie") : "stand");
+    setPose(want, st.fallen ? 7 : st.pose ? 3.5 : 4);
     const k = 1 - Math.exp(-dt * poseSpeed);
     for (const key in cur) cur[key] += (tgt[key] - cur[key]) * k;
+    let dh = (st.heading || 0) - heading;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));             // por el camino corto
+    heading += dh * (1 - Math.exp(-dt * 6));
     const o = {...cur};
+    o.hdg += heading;
 
     // capas procedimentales encima de la postura
     if (poseName === "stand") {
@@ -137,7 +145,8 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
       for (const [key, v] of Object.entries(POSES.watch)) o[key] += (v - BASE[key]) * g;
     }
     // expresión facial (solo modelos con blendshapes) y, para Andrea, girar la cabeza hacia Lucía
-    if (face) o.nky += face.update(dt, st, {gesture: g, watching: st.watching});
+    // (si ya está de cara a Lucía, no hace falta girar la cabeza)
+    if (face) o.nky += face.update(dt, st, {gesture: g, watching: st.watching}) * Math.max(0, Math.cos(heading));
     apply(o);
     if (model) model.sync();
 
