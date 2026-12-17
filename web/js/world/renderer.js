@@ -1,6 +1,8 @@
-import * as T from 'three';
+import * as T from '../../vendor/three/three.module.js';
 import {stops} from './route.js';
 import {buildIsland} from './island.js';
+import {network} from './travel.js';
+import {lights} from './dusk.js';
 
 export function boot({bus,pins,go,step,modal,reduced,mode}){
   const host=document.querySelector('#view');
@@ -12,7 +14,8 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
   const canvas=renderer.domElement;
   host.appendChild(canvas);
   scene.background=new T.Color('#3abacb');
-  scene.add(new T.HemisphereLight('#fffaff','#e9c2a8',1.64));
+  const sky=new T.HemisphereLight('#fffaff','#e9c2a8',1.64);
+  scene.add(sky);
   const sun=new T.DirectionalLight('#fff3db',2.18);
   sun.position.set(-37,60,23);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-52,right:52,top:51,bottom:-51,near:1,far:155});
@@ -21,6 +24,17 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
   sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;sun.shadow.radius=2;
   scene.add(sun);
   const level=buildIsland(scene);
+  const lighting=lights(scene,sky,sun,level);
+  let dusk=0,evening=0;
+  const toggle=document.querySelector('#dusk');
+  toggle.onclick=()=>{
+    evening=1-evening;
+    toggle.setAttribute('aria-pressed',String(!!evening));
+    toggle.title=evening?'Volver al día':'Anochecer';
+    dirty=true;
+  };
+  const route=network(T,level.curves);
+  const lines=level.curves.map(c=>c.getSpacedPoints(150).map(p=>[p.x,p.z]));
   const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),ray=new T.Raycaster();
   let width,height,aspect,azimuth=0,tilt=.87,distance=75;
   let bearing=0,pitch=.87,span=75,zoom=1,drag,dirty=true;
@@ -38,7 +52,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
     span=Math.max(65,97/aspect);
   }
   function focus(s){
-    aim.set(s.x,1.3,s.z+3);
+    aim.set(s.x,s.i===5?4.6:1.3,s.z+3);
     bearing=s.yaw+.21;pitch=.57;span=Math.max(32,26/aspect);zoom=1;
     dirty=true;
   }
@@ -76,17 +90,19 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
   renderer.shadowMap.autoUpdate=false;
   let last=0,painted=0;
   function frame(t){
-    const dt=Math.min(.06,(t-last)/1000);last=t;
+    const dt=Math.min(mode()==='travel'?.16:.06,(t-last)/1000);last=t;
     if(document.hidden||modal.open)return;
-    const driving=mode()==='drive';
+    const driving=mode()==='drive'||mode()==='travel';
     if(driving){
       step(dt,level.barriers);
-      aim.set(bus.x,1,bus.z-2.6);
+      if(mode()!=='stop')aim.set(bus.x,1,bus.z-2.6);
     }
     const error=eye.distanceTo(aim)+Math.abs(azimuth-bearing)+Math.abs(tilt-pitch)+Math.abs(distance-span*zoom);
     const moved=level.bus.position.x!==bus.x||level.bus.position.z!==bus.z||level.bus.rotation.y!==bus.angle;
-    if(!dirty&&!moved&&error<.0005&&(reduced.matches||t-painted<65))return;
+    if(!dirty&&!moved&&dusk===evening&&error<.0005&&(reduced.matches||t-painted<65))return;
     painted=t;
+    dusk=reduced.matches?evening:T.MathUtils.clamp(dusk+(evening?1:-1)*dt*1.25,0,1);
+    lighting(reduced.matches?0:t/1000,dusk);
     if(!reduced.matches)level.water.uniforms.time.value=t/1000;
     if(moved||dirty)renderer.shadowMap.needsUpdate=true;
     dirty=false;
@@ -113,5 +129,5 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
     renderer.render(scene,camera);
   }
   renderer.setAnimationLoop(frame);
-  return {focus,follow,overview:()=>{overview();dirty=true},zoom:magnify};
+  return {focus,follow,route,lines,overview:()=>{overview();dirty=true},zoom:magnify};
 }

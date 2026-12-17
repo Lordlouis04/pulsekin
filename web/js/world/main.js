@@ -3,7 +3,7 @@ import {panels} from './panels.js';
 
 const $=s=>document.querySelector(s), modal=$('#modal');
 const keys=new Set(), pins=[], radar=$('#radar');
-let index=0,mode='overview',engine,elapsed=0,since=null;
+let index=0,mode='overview',engine,elapsed=0,since=null,trip=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const bus={x:0,z:8,angle:parks[0][2],speed:0};
 const originPose={...bus};
@@ -17,8 +17,17 @@ function drawMap(el,big=false){
  c.fillStyle='#56cddd';c.fillRect(-54,-54,108,108);
  c.lineJoin=c.lineCap='round';
  vector(c,shore);c.fillStyle='#9dcf72';c.fill();c.strokeStyle='#ffe2a2';c.lineWidth=4;c.stroke();
- vector(c,road);c.moveTo(...boulevard[0]);boulevard.slice(1).forEach(p=>c.lineTo(...p));
+ const [ring,avenue]=engine?.lines??[road,boulevard];
+ vector(c,ring);c.moveTo(...avenue[0]);avenue.slice(1).forEach(p=>c.lineTo(...p));
  c.lineWidth=4;c.strokeStyle='#f8eabd';c.stroke();c.lineWidth=2;c.strokeStyle='#58526a';c.stroke();
+ if(trip){
+  c.beginPath();c.moveTo(bus.x,bus.z);
+  const u=trip.t**2*(3-2*trip.t);
+  for(let i=Math.ceil(u*(trip.trace.length-1));i<trip.trace.length;i++){
+   const p=trip.trace[i];c.lineTo(p.x,p.z);
+  }
+  c.strokeStyle='#ffcc55';c.lineWidth=2.3;c.stroke();
+ }
  for(const s of stops){
   const active=index===s.i;
   c.beginPath();c.arc(s.x,s.z,big?4.7:3.25,0,Math.PI*2);
@@ -32,27 +41,42 @@ function drawMap(el,big=false){
  vector(c,[[0,5],[-3.4,-3],[0,-1.9],[3.4,-3]]);
  c.lineWidth=1.15;c.strokeStyle='#fff';c.stroke();c.fillStyle='#dc3827';c.fill();
 }
-function go(i,park=true){
+function go(i,park=true,instant=false){
  index=(i+6)%6;
  const s=stops[index];
- mode='stop';keys.clear();bus.speed=0;
+ keys.clear();bus.speed=0;
+ trip=park&&!instant&&!reduced.matches?engine?.route(bus,index):null;
+ if(trip){
+   trip.t=0;
+   mode='travel';
+   $('#destination').textContent='Hacia '+s.title;
+   $('#track').style.transform='scaleX(0)';
+   engine.follow();update();return;
+ }
+ mode='stop';
  if(park)[bus.x,bus.z,bus.angle]=parks[index];
  engine?.focus(s);
  update();
 }
+function arrive(){
+ if(!trip)return;
+ Object.assign(bus,trip.pose(1));
+ go(index,false);
+}
 function overview(){
- mode='overview';bus.speed=0;keys.clear();engine?.overview();update();
+ trip=null;mode='overview';bus.speed=0;keys.clear();engine?.overview();update();
 }
 function update(){
  const s=stops[index];
  $('#station').hidden=mode!=='stop';
- $('#instructions').hidden=mode==='stop'||!engine;
+ $('#trip').hidden=!trip;
+ $('#instructions').hidden=mode==='stop'||!!trip||!engine;
  $('#speed').hidden=mode!=='drive';
  $('#topic').innerHTML='<small>'+pad(s)+' / 06 · '+s.title+' · '+s.slot+'</small>'+s.question;
  $('#enter').textContent=s.action;
  pins.forEach((pin,j)=>{
    pin.setAttribute('aria-current',String(j===index));
-   pin.hidden=mode==='stop'||mode==='drive'&&j!==index;
+   pin.hidden=mode==='stop'||!!trip||mode==='drive'&&j!==index;
  });
  drawMap(radar);
 }
@@ -73,7 +97,7 @@ function closest(x,z){
 }
 function openCurrent(){
  if(mode==='drive'&&Math.hypot(bus.x-stops[index].x,bus.z-stops[index].z)>12){atlas();return}
- if(mode!=='stop')go(index,mode!=='drive');
+ if(mode!=='stop')go(index,mode!=='drive',true);
  ui.open(index);
 }
 function resetDrive(){
@@ -102,7 +126,8 @@ $('#minus').onclick=()=>engine?.zoom(1.25);
 $('#prev').onclick=()=>go(index-1);
 $('#next').onclick=()=>go(index+1);
 $('#enter').onclick=openCurrent;
-$('#results').onclick=()=>{go(3);ui.open(3)};
+$('#skip').onclick=arrive;
+$('#results').onclick=()=>{go(3,true,true);ui.open(3)};
 $('#help').onclick=()=>{
  ui.show('Explora la Isla del Pulso','<p>Haz clic en los edificios o las etiquetas para acercarte. Pulsa la acción central para abrir su contenido.</p><ol><li><b>W y S</b> aceleran y frenan. <b>A y D</b> giran el minibús. Usa espacio para frenar.</li><li>Arrastra para girar la cámara, usa la rueda para acercarla y pulsa <b>Esc</b> para ver la isla entera.</li><li><b>M</b> abre el minimapa. Las flechas o las teclas 1 a 6 cambian de destino. <b>E</b> abre la parada.</li><li><b>Ensayar</b> inicia una cuenta ascendente. Tú decides cuándo avanzar. La demo del Metro tiene su propia pausa.</li></ol><button id="recover" class="gold">Devolver el minibús a la plaza</button>');
  $('#recover').onclick=()=>{modal.close();resetDrive()};
@@ -119,7 +144,7 @@ function tick(){
 }
 $('#start').onclick=()=>{
  if(since===null){
-  if(elapsed===0){ui.reset();go(0)}
+  if(elapsed===0){ui.reset();go(0,true,true)}
   since=performance.now();
  }else{elapsed+=performance.now()-since;since=null}
  $('#reset').hidden=false;tick();
@@ -132,7 +157,7 @@ setInterval(()=>{if(since!==null)tick()},250);
 function drive(key){
  if(!engine)return;
  keys.add(key);
- if(mode!=='drive'){document.activeElement?.blur();mode='drive';engine.follow();update()}
+ if(mode!=='drive'){document.activeElement?.blur();trip=null;mode='drive';engine.follow();update()}
 }
 window.addEventListener('keydown',e=>{
  if(modal.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
@@ -153,6 +178,14 @@ for(const b of document.querySelectorAll('[data-dir]')){
  b.onlostpointercapture=()=>keys.delete(b.dataset.dir);
 }
 function step(dt,barriers){
+ if(trip){
+   trip.t=Math.min(1,trip.t+dt/trip.duration);
+   if(trip.t===1||reduced.matches){arrive();return}
+   Object.assign(bus,trip.pose(trip.t));
+   $('#track').style.transform='scaleX('+trip.t+')';
+   drawMap(radar);
+   return;
+ }
  if(mode!=='drive')return;
  const accel=Number(keys.has('w'))-Number(keys.has('s'));
  bus.speed=Math.min(11,Math.max(-5,bus.speed+accel*dt*9));

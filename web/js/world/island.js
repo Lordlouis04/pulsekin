@@ -1,5 +1,6 @@
-import * as T from 'three';
-import {stops,road,boulevard,shore,parks} from './route.js';
+import * as T from '../../vendor/three/three.module.js';
+import {stops,boulevard,shore,parks} from './route.js';
+import {streets} from './travel.js';
 
 const PI=Math.PI, tau=2*PI;
 const navy='#243450', coral='#fa5943', white='#fff4d8', glass='#326283', sky='#75cddd', yellow='#ffc642', wood='#a05a36';
@@ -12,6 +13,10 @@ export function buildIsland(scene) {
   const cube=new T.BoxGeometry(), stone=new T.DodecahedronGeometry(1), sphere=new T.IcosahedronGeometry(1,1);
   const shapes=new Map(), batches=new Map(), pivot=new T.Object3D();
   const matte=new T.MeshStandardMaterial({roughness:.9,flatShading:true});
+  const lamps=[];
+  const windows=new T.MeshStandardMaterial({emissive:'#ffbc58',flatShading:true});
+  const bulbs=new T.MeshStandardMaterial({emissive:'#ffcf56',flatShading:true});
+  const heart=new T.MeshStandardMaterial({emissive:'#fa2d3e',flatShading:true});
   const base=new T.Group();
   scene.add(base);
   let frame=new T.Matrix4(), target=null;
@@ -27,8 +32,11 @@ export function buildIsland(scene) {
       const o=new T.Mesh(g,new T.MeshStandardMaterial({color:c,flatShading:true}));
       o.applyMatrix4(m);o.castShadow=o.receiveShadow=true;target.add(o);
     }else{
-      if(!batches.has(g))batches.set(g,[]);
-      batches.get(g).push([m,new T.Color(c)]);
+      const material=c==='#ffdf60'?bulbs:c==='#ff374d'?heart:c===sky||c===glass?windows:matte;
+      if(!batches.has(g))batches.set(g,new Map());
+      const variants=batches.get(g);
+      if(!variants.has(material))variants.set(material,[]);
+      variants.get(material).push([m,new T.Color(c)]);
     }
   }
   const box=(c,...a)=>put(cube,c,...a);
@@ -70,9 +78,9 @@ export function buildIsland(scene) {
     const m=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide}));
     m.receiveShadow=true;base.add(m);
   }
-  for(const path of [road,boulevard]){
-    const ring=path===road;
-    const curve=new T.CatmullRomCurve3(path.map(([x,z])=>new T.Vector3(x,0,z)),ring);
+  const curves=streets(T);
+  for(const curve of curves){
+    const ring=curve.closed;
     const samples=curve.getSpacedPoints(ring?260:70);
     pts.push(...samples);
     const offset=ring?0:.003;
@@ -88,7 +96,8 @@ export function buildIsland(scene) {
   }
   function lamp(x,z){
     cyl(navy,x,1.22,z,.085,2.44,1,7);cyl(navy,x,.2,z,.2,.4,.7);
-    cyl(white,x,2.61,z,.21,.53,1.5,6);cyl(navy,x,2.99,z,.44,.28,0,6);
+    lamps.push([x,z]);
+    cyl('#ffdf60',x,2.61,z,.21,.53,1.5,6);cyl(navy,x,2.99,z,.44,.28,0,6);
   }
   function tree(x,z,s=1,pink=false){
     cyl('#844a32',x,1.33*s,z,.26*s,2.65*s,.7,7);
@@ -290,13 +299,13 @@ export function buildIsland(scene) {
     box(pick(['#8aeeee','#67d4df','#a5f4ed']),x,-1.51,z,.45+rand()*1.53,.042,.07+rand()*.13);
   }
   // Static geometry shares materials and shadows, including the small gardens.
-  for(const [geo,list] of batches){
-    const mesh=new T.InstancedMesh(geo,matte,list.length);
+  for(const [geo,variants] of batches)for(const [material,list] of variants){
+    const mesh=new T.InstancedMesh(geo,material,list.length);
     list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)});
     mesh.castShadow=mesh.receiveShadow=true;base.add(mesh);
   }
   const water=new T.ShaderMaterial({
-    uniforms:{time:{value:0}},
+    uniforms:{time:{value:0},dusk:{value:0}},
     vertexShader:`
       varying vec2 world;
       void main(){
@@ -305,12 +314,14 @@ export function buildIsland(scene) {
       }`,
     fragmentShader:`
       uniform float time;
+      uniform float dusk;
       varying vec2 world;
       void main(){
         float s=length(world/vec2(43.,31.));
         float w=sin(world.x*.66+time*.9)+sin(world.y*.8+time*.45);
         float d=smoothstep(.99,1.95,s+w*.022);
         vec3 color=mix(vec3(.067,.645,.65),vec3(.015,.312,.63),d);
+        color=mix(color,mix(vec3(.012,.148,.27),vec3(.008,.018,.105),d),dusk);
         float ripple=sin(world.y*4.6+w*1.35+time);
         color+=.09*smoothstep(.92,1.,ripple)*smoothstep(.3,1.8,w);
         gl_FragColor=vec4(color,1.);
@@ -339,5 +350,6 @@ export function buildIsland(scene) {
     box(navy,0,0,0,.38,.07,.29);wheels.push(tire);
   }
   target=null;
-  return {bus,wheels,barriers,water};
+  const tower=[stops[5].x,stops[5].z];
+  return {bus,wheels,barriers,water,curves,lamps,windows,heart,bulbs,tower};
 }

@@ -1,10 +1,6 @@
 // Paneles del recorrido. Solo usan magnitudes agregadas validadas por el exportador.
 export function panels(data, stops, go) {
-const $=s=>document.querySelector(s), ink="#17243d";
-const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join("");
-const path=(a,c,line,n)=>'<path d="'+a+'" fill="'+c+'" stroke="'+line+'" stroke-width="'+n+'" stroke-linecap="round"/>';
-const oval=(x,y,r,h,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="'+h+'" fill="'+c+'"/>';
-const text=(x,y,t,size,c=ink)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+c+'" font-size="'+size+'" font-weight="800">'+t+'</text>';
+const $=s=>document.querySelector(s);
 const {watch:w,demo:d={},flow:f}=data||{};
 let horizon=120,limit=2;
 const num=(n,k=0)=>n.toLocaleString('es-ES',{minimumFractionDigits:k,maximumFractionDigits:k});
@@ -20,39 +16,55 @@ function show(name,body){
 const stats=pairs=>'<div class="stats">'+pairs.map(([n,t])=>'<div><b>'+n+'</b>'+t+'</div>').join('')+'</div>';
 const buttons=(s)=>'<button class="blue" data-go="'+s+'">Ir a '+stops[s].title+' →</button>';
 const origin=f?'Cohorte corregida':'Cohorte anterior · solo para trazabilidad';
+const letters='ABCD';
+let profile=1;
+function selectProfile(i){
+ profile=i;
+ const r=records()[i],a=r[limit];
+ for(const b of document.querySelectorAll('[data-profile]')){
+  b.setAttribute('aria-pressed',String(+b.dataset.profile===profile));
+ }
+ const metrics=[
+   [num(r.auc,3),'AUROC'],
+   [num(a.sens*100,1)+' %','Avisos útiles'],
+   [num(a.fa,2),'Falsas alarmas/h'],
+   [a.lead===null?'—':num(a.lead,1)+' s','Antelación mediana']
+ ];
+ $('#readout').innerHTML='<b>Perfil '+letters[i]+'</b>'+metrics.map(([v,label])=>
+  '<div><strong>'+v+'</strong>'+label+'</div>').join('');
+}
 function renderResults(){
- const rows=records(), ticks=repeat(6,i=>path('M'+(230+i*77)+' 8V158','none','#c7c4b8',1)+text(230+i*77,179,num(i/5,1),13));
- const plot=rows.map(({auc,ic},i)=>{
-  const y=25+37*i, x=n=>230+n*385;
-  return '<text x="8" y="'+(y+5)+'" font-weight="650" font-size="14" fill="'+ink+'">'+'ABCD'[i]+' · '+profiles[i]+'</text>'+
-   path('M'+x(ic[0])+' '+y+'H'+x(ic[1]),'none',i===3?'#68747b':'#287675',4)+
-   oval(x(auc),y,7,7,i===3?'#485965':ink)+text(656,y+5,num(auc,3),16);
- }).join('');
- $('#plot').innerHTML='<svg viewBox="0 0 696 188" aria-hidden="true">'+ticks+plot+'</svg>';
- const table=$('#plot').hidden;
- $('#plotTitle').textContent=(table?'Avisos por perfil':'AUROC por ventana')+' · horizonte de '+horizon/60+' min';
+ const rows=records(), table=$('#plot').hidden;
+ $('#plotTitle').textContent=(table?'Avisos por perfil':'AUROC por ventana')+' · '+horizon/60+' min';
  $('#switchView').textContent=table?'Ver gráfica':'Ver tabla';
+ $('#plot').innerHTML=rows.map(({auc,ic},i)=>
+  '<button class="series" data-profile="'+i+'"><span class="letter">'+letters[i]+'</span><span>'+profiles[i]+'</span>'+
+  '<span class="range" aria-hidden="true"><i style="left:'+100*ic[0]+'%;width:'+100*(ic[1]-ic[0])+'%"></i>'+
+  '<b style="left:'+100*auc+'%"></b></span><strong>'+num(auc,3)+'</strong>'+
+  '<span class="sr"> AUROC, intervalo de confianza del 95 % de '+ic.map(x=>num(x,3)).join(' a ')+'</span></button>'
+ ).join('')+'<div class="axis" aria-hidden="true"><span>0</span><span>0,5 · azar</span><span>1</span></div>';
  $('#bodyRows').innerHTML=rows.map((r,i)=>{
   const a=r[limit];
-  return '<tr><th scope="row">'+'ABCD'[i]+' · '+profiles[i]+'</th><td>'+r.n+'</td><td>'+num(r.auc,3)+'</td><td>'+r.ic.map(x=>num(x,3)).join(' – ')+'</td><td>'+num(a.fa,2)+'</td><td><strong>'+num(a.sens*100,1)+' %</strong></td><td>'+(a.lead===null?'—':num(a.lead,1)+' s')+'</td></tr>';
+  return '<tr><th scope="row"><button class="rowLabel" data-profile="'+i+'">'+letters[i]+' · '+profiles[i]+'</button></th><td>'+r.n+'</td><td>'+num(r.auc,3)+'</td><td>'+r.ic.map(x=>num(x,3)).join(' – ')+'</td><td>'+num(a.fa,2)+'</td><td><strong>'+num(a.sens*100,1)+' %</strong></td><td>'+(a.lead===null?'—':num(a.lead,1)+' s')+'</td></tr>';
  }).join('');
- $('#readout').textContent='Con el perfil B y el límite de '+limit+' falsas alarmas/h, el '+num(rows[1][limit].sens*100,1)+' % de los episodios tuvo aviso útil. Cambiar el límite modifica el umbral de alarma y deja intacto el AUROC.';
-
+ selectProfile(profile);
 }
 function experiment(){
  show('Comparativa de señales',
-  '<p><b>'+origin+'</b> · '+w.personas+' personas · '+w.con_sincope+' con síncope · '+num(w.ventanas)+' ventanas. Perfiles reconstruidos a partir de pruebas en mesa basculante.</p>'+
+  '<div class="study"><b>'+origin+'</b> · '+w.personas+' personas · '+w.con_sincope+' con síncope · '+num(w.ventanas)+' ventanas</div>'+
   '<div class="modes"><label>Predicción a <select id="horizon">'+[60,120,300].map(h=>'<option value="'+h+'">'+h/60+' min</option>').join('')+'</select></label>'+
   '<label>Máx. falsas alarmas/h <select id="limit"><option>1</option><option>2</option><option>4</option></select></label><button class="gold" id="switchView">Ver tabla</button></div>'+
-  '<h3 id="plotTitle"></h3><div id="plot"></div>'+
+  '<div class="plotHead"><h3 id="plotTitle"></h3><span>Elige un perfil para ver sus avisos</span></div><div id="plot"></div>'+
   '<div class="scroll" hidden id="resultsTable" tabindex="0" role="region" aria-label="Tabla de resultados"><table><thead><tr><th>Perfil acumulativo</th><th>Variables</th><th>AUROC</th><th>IC 95 %</th><th>Falsas/h</th><th>Avisados</th><th>Mediana</th></tr></thead><tbody id="bodyRows"></tbody></table></div>'+
-  '<p class="box" id="readout" aria-live="polite"></p>'+
-  '<small id="plotNote">Cada punto indica el AUROC. La línea representa el intervalo de confianza del 95 % calculado por remuestreo de personas. D usa presión continua como referencia.</small>'+
-  '<small>El horizonte define qué ventanas aprende a distinguir el modelo. El aviso útil se evalúa aparte, entre 30 y 300 s antes del episodio. La mediana solo incluye avisados. Las falsas alarmas se cuentan fuera de los cinco minutos previos.</small>'+
-  '<small>Fuente · '+data.source+' · '+data.hashes[data.source]+' · Validación agrupada por persona. Resultados exploratorios. El simulador utiliza otro modelo.</small>');
+  '<div id="readout" role="status" aria-atomic="true"></div>'+
+  '<small id="plotNote">Cada punto indica el AUROC y la línea su intervalo de confianza del 95 %. D incluye presión continua como referencia. El límite de falsas alarmas cambia el umbral de aviso y mantiene el AUROC.</small>'+
+  '<details class="method"><summary>Método y fuente de los datos</summary>'+
+  '<p>Perfiles acumulativos reconstruidos con señales de mesa basculante. La validación agrupa las ventanas por persona. Los intervalos se estiman remuestreando personas.</p>'+
+  '<p>El horizonte define qué ventanas aprende a distinguir el modelo. Un aviso útil llega entre 30 y 300 s antes del episodio. La mediana solo incluye episodios avisados. Las falsas alarmas se cuentan fuera de los cinco minutos previos.</p>'+
+  '<small>Fuente · '+data.source+' · '+data.hashes[data.source]+' · Resultados exploratorios. El simulador utiliza otro modelo.</small></details>');
  $('#horizon').value=String(horizon);$('#limit').value=String(limit);
  $('#switchView').onclick=()=>{
-   $('#plotNote').hidden=$('#plot').hidden=!$('#plot').hidden;
+   $('#plot').hidden=!$('#plot').hidden;
    $('#resultsTable').hidden=!$('#plot').hidden;
    renderResults();
  };
@@ -94,8 +106,10 @@ function openStop(i){
 
 $('#close').onclick=()=>dlg.close();
 $('#details').onclick=e=>{
+ const option=e.target.closest('[data-profile]');
+ if(option){selectProfile(+option.dataset.profile);return}
  const b=e.target.closest('[data-go]');
  if(b){dlg.close();go(+b.dataset.go)}
 };
-return {open:openStop, show, reset(){horizon=120;limit=2}};
+return {open:openStop, show, reset(){horizon=120;limit=2;profile=1}};
 }
