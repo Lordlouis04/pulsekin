@@ -51,17 +51,17 @@ function timing(host){
   tabs[0].click();
 }
 function cinema(host){
-  host.innerHTML=`<div class="screen"><video controls playsinline preload="none" poster="./video/anden.jpg" aria-label="Sin PulseKin, corto de Lucía en el andén" aria-describedby="synopsis">
+  host.innerHTML=`<div class="screen"><video controls playsinline preload="none" poster="./video/noche.jpg" aria-label="Sin PulseKin, Lucía de camino a casa" aria-describedby="synopsis">
     <source src="./video/lucia.mp4" type="video/mp4">
     <track kind="captions" label="Español" srclang="es" src="./video/lucia.vtt">
     </video>
     <button class="cover" aria-label="Reproducir Sin PulseKin, 19 segundos">
-      <span class="cinemaTag">Andén 05 · Cortometraje</span>
+      <span class="cinemaTag">23:47 · De camino a casa</span>
       <strong>Sin PulseKin</strong>
       <span class="startFilm"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#play"/></svg>Reproducir · 19 s</span>
     </button></div>
     <details id="synopsis"><summary>Descripción del corto · 19 s</summary>
-      <p>En un andén casi vacío, Lucía pierde el equilibrio y se desploma. Andrea llega más tarde y se detiene. Solo ve a una persona tendida. ¿Está dormida? ¿Qué acaba de ocurrir?</p></details>
+      <p>De noche, bajo la lluvia, Lucía se marea y cae en una calle casi vacía. Andrea llega después y se detiene. Solo ve a una persona tendida. ¿Está dormida? ¿Qué acaba de ocurrir?</p></details>
     <a href="./video/lucia.mp4" target="_blank" rel="noopener">Ver en otra pestaña ↗</a>`;
   const video=host.querySelector('video'),cover=host.querySelector('.cover');
   video.tabIndex=-1;

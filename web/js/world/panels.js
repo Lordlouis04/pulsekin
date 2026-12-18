@@ -26,11 +26,11 @@ function explain(title,body){
 }
 
 function plaza(root){
-  root.innerHTML=spread(plazaArt(),heading('En la plaza','¿Quién ayudaría a Lucía en el metro?')+
-    `<p>Lucía espera el último tren. En el andén casi vacío, empieza a encontrarse mal.</p>`+
+  root.innerHTML=spread(plazaArt(),heading('La historia de Lucía','¿Y si nadie la ve caer?')+
+    `<p>Son las 23:47. Lucía vuelve a casa bajo la lluvia. En una calle casi vacía, empieza a marearse.</p>`+
     buttons(['Lucía','Andrea','PulseKin'])+output);
   const chapters=[
-    ['La pasajera','Lucía es un personaje ficticio. La simulación genera su pulso y su episodio de síncope mientras espera el tren.'],
+    ['De camino a casa','Lucía es un personaje ficticio. En el corto la vemos sin PulseKin. En el Metro probaremos cómo podría ayudarla el reloj en otra situación.'],
     ['La persona que está cerca','Andrea lleva un reloj y puede acudir en su ayuda. Su pulso puede venir del dispositivo, de una grabación o de la demo.'],
     ['Del pulso al aviso','¿Podemos detectar un cambio a tiempo? ¿Y cómo pedimos ayuda si Lucía no responde? Vamos a probar las dos ideas.']
   ];

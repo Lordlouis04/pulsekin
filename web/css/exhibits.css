@@ -23,7 +23,7 @@
 .cinema .exBody{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:0 12px}
 .screen{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(94svh - 265px);min-height:162px;background:#050d19;border-radius:12px;overflow:hidden;container-type:inline-size}
 .screen video{display:block;width:100%;height:100%}
-.cinema .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1.55cqw;border:0;border-radius:0;padding:0 6%;box-shadow:none;scale:1;color:#fff9e6;background:linear-gradient(90deg,#06162bf5,#0b2037bc 38%,#0b203716 68%),url(../video/anden.jpg) 8% 44% / 152% auto no-repeat,#06162b}
+.cinema .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1.55cqw;border:0;border-radius:0;padding:0 6%;box-shadow:none;scale:1;color:#fff9e6;background:linear-gradient(90deg,#100f32ec,#17153796 38%,#0b203700 66%),url(../video/noche.jpg) left 27% / 120% auto no-repeat,#06162b}
 .cover:focus-visible{outline-offset:-5px;outline-color:#ffca63}
 .cover strong{font-size:clamp(24px,6.6cqw,76px);line-height:1;letter-spacing:-.055em}
 .cinemaTag{font:700 clamp(9px,1.45cqw,16px) PulseMono,monospace;text-transform:uppercase;letter-spacing:.08em;color:#8eedd7}
@@ -120,7 +120,7 @@
  .cloudTools button{flex:1;padding:6px 3px}
  .labActions{width:100%;gap:8px}
  .labActions button{flex:auto}
- .cinema .cover{background-size:cover,auto 152%;background-position:center,8% 44%}
+ .cinema .cover{background-size:cover,auto 120%;background-position:center,left 27%}
  .cinema .exBody{gap:0 6px}
  .cinema details,.cinema a{font-size:12px}
  .cinema .exTop span{letter-spacing:0;font-size:10px}

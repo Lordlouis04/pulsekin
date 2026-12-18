@@ -15,7 +15,7 @@ export function material(data){
   return {
     notes:[
       ['Abre el cine de la Plaza y reproduce los 19 segundos. ¿Cómo sabría Andrea qué ha pasado si no vio caer a Lucía?',
-       'Presenta a Lucía como pasajera ficticia y a Andrea como la persona que puede ayudarla.',
+       'Presenta a Lucía como personaje ficticio. Andrea llega a la calle después de la caída. En el Metro veremos otra situación con el reloj.',
        'Andrea, ¿qué información nos da tu reloj?'],
       ['Gira el reloj, enseña el sensor y compara A con B. A utiliza el pulso. B incorpora variabilidad, forma de onda y respiración.',
        'Separa el pulso que recibe la demo por Bluetooth de las señales reconstruidas para el estudio.',
