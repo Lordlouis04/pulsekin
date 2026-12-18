@@ -210,7 +210,10 @@ $('#next').onclick=()=>go(index+1);
 $('#enter').onclick=()=>openCurrent();
 $('#peek').onclick=()=>openCurrent(true);
 $('#skip').onclick=arrive;
-$('#results').onclick=()=>{go(3,true,true);ui.open(3,true)};
+$('#results').onclick=()=>{
+ ui.restore({...ui.filters(),view:'alerts'});
+ go(3,true,true);ui.open(3,true);
+};
 function cameraMode(){
  const button=$('#cameraMode');
  button.setAttribute('aria-pressed',String(fastMode()));
@@ -327,6 +330,7 @@ try{
 }
 $('#loading').hidden=true;
 returnToMetro();
+if(location.search==='?avisos=1'&&data)$('#results').click();
 // A back-forward cache restore brings back the old dialog and its clock.
 window.addEventListener('pageshow',e=>{
  if(e.persisted&&new URLSearchParams(location.search).get('volver')==='metro')location.reload();

@@ -8,7 +8,7 @@ La isla abre el ensayo del Metro bajo demanda. El [simulador independiente](http
 
 1. Pulsar **Ensayar 15 min**. El cronómetro indica tiempo transcurrido. Pausar o continuar con el mismo botón, también dentro de las fichas. La cruz de cada ficha vuelve a la parada. La cruz junto al cronómetro en la isla finaliza el ensayo.
 2. Elegir destino con las flechas, los números 1 a 6 o el mapa (M). El minibús recorre las calles y el minimapa indica en amarillo el camino restante. **Saltar viaje** lleva a la parada y E abre la ficha directamente. Esc cierra una ficha o recupera el plano de la isla. Con movimiento reducido o lejos de la carretera, el viaje es inmediato.
-3. En el Observatorio, pulsar cada perfil en la gráfica o su nombre en la tabla. Comparar los avisos útiles y la antelación a igual horizonte y límite de falsas alarmas. El acceso **Resultados ML** abre la comparativa directamente. Los datos corresponden a señales reconstruidas a partir del tilt test corregido. El Faro explica por separado las cifras históricas del motor v0 de la demo.
+3. En el Observatorio, pulsar cada perfil en la gráfica o su nombre en la tabla. Comparar los avisos útiles y la antelación a igual horizonte y límite de falsas alarmas. El acceso **Resultados ML** abre directamente [Avisos v2](http://127.0.0.1:8000/?avisos=1). AUROC, curvas y tabla corresponden al estudio anterior con la misma cohorte corregida. El Faro explica por separado las cifras históricas del motor v0 de la demo.
 4. Explorar con WASD, espacio para frenar y arrastre para girar la cámara. También hay controles táctiles. La lista del mapa está disponible aunque falle WebGL.
 5. Para el cierre, pulsar la luna y viajar al Faro con 6. El sol recupera el día. El cambio de iluminación es opcional. En la ficha, **Cerrar y pasar a preguntas** detiene el cronómetro y abre la panorámica final.
 
@@ -97,3 +97,18 @@ node --test scripts/world.test.mjs
 El exportador tarda varios minutos. Repite el ajuste de los clasificadores por partición con las mismas semillas. Comprueba la muestra, los doce AUROC y las cifras de avisos del informe para los 36 umbrales. El archivo `roc.json` incluye 201 sensibilidades agregadas por curva, el AUROC y los tres puntos de cada perfil y horizonte, además de la referencia al informe. Cada punto contiene el umbral y las tasas de falsos y verdaderos positivos calculadas sobre todas las ventanas. Si las curvas faltan o están desactualizadas, se mantienen los resultados de la tabla y las barras. Este proceso conserva intacto el motor del simulador.
 
 Mantener privados los datos individuales, cachés, claves y registros de ejecución. Comprobar el listado de archivos preparados antes de hacer commit. La rama de desarrollo no necesita publicar cambios en main.
+
+## Avisos v2
+
+En **Resultados ML → Avisos v2**, elegir criterio, objetivo y perfil. Las barras muestran episodios con aviso nuevo y la columna «Falsas/h» muestra la tasa observada. El objetivo sirve para calibrar cada modelo. El AUROC del criterio elegido figura en el desplegable del método. Conservar «Mesa basculante» y la tasa observada en cualquier diapositiva. El simulador y las llamadas siguen usando su lógica original.
+
+Para repetir el experimento desde la raíz del repositorio se necesita el ZIP corregido, el CSV privado de etiquetas actualizado y la misma referencia de watch_v1 que alimenta resultados.json. Se usan NumPy, pandas, SciPy, scikit-learn y joblib. Las etiquetas contienen id, syncope_excel, positive, calidad_ok y t_syncope. Si cambia la cohorte, regenerar primero las etiquetas y el informe de referencia y ejecutar el exportador anterior. Para otro ZIP, pasar la misma ruta con `--archive` a los dos scripts.
+
+```powershell
+.venv\Scripts\python.exe -B scripts/tilt_signals.py
+.venv\Scripts\python.exe -B scripts/export_alerts.py
+.venv\Scripts\python.exe -B -m unittest discover -s scripts -p test_tilt_alarm.py
+node --test scripts/*.test.mjs
+```
+
+El primer script procesa presión y ECG a 200 Hz, guarda resúmenes de diez segundos en la carpeta privada `ml_v2/data/research/` y vincula la caché al ZIP y al código mediante SHA-256. El segundo comprueba la referencia y los recuentos, reentrena y sustituye de forma atómica `web/data/avisos.json`. Este es el único archivo de resultados nuevo que necesita la web. Si no concuerda con la referencia, la pestaña indica que faltan datos. [Método, resultados y límites de la primera ejecución](AVISOS.md).

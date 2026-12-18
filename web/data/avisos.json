@@ -1,0 +1,1181 @@
+{
+  "schema": 1,
+  "sourceHash": "d0d1bbba9176",
+  "people": 86,
+  "episodes": 42,
+  "windows": 16980,
+  "hours": 44.075,
+  "horizon": 120,
+  "lead": [
+    30,
+    300
+  ],
+  "quiet": 90,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "results": {
+    "A": {
+      "level": {
+        "auroc_120s": 0.6325,
+        "1": {
+          "detected": 7,
+          "positives": 42,
+          "sensitivity": 0.1667,
+          "false_alarms": 31,
+          "fa_h": 0.7033,
+          "negatives_alerted": 17,
+          "lead_at_least_60_s": 7,
+          "lead_median_s": 161.0,
+          "active_outside_pct": 3.952,
+          "late_starts": 1,
+          "new_starts": 39,
+          "ci95": [
+            0.0832,
+            0.306
+          ],
+          "by_seed": [
+            [
+              8,
+              0.8849
+            ],
+            [
+              7,
+              0.8622
+            ],
+            [
+              5,
+              0.7714
+            ]
+          ]
+        },
+        "2": {
+          "detected": 11,
+          "positives": 42,
+          "sensitivity": 0.2619,
+          "false_alarms": 76,
+          "fa_h": 1.7243,
+          "negatives_alerted": 29,
+          "lead_at_least_60_s": 9,
+          "lead_median_s": 129.0,
+          "active_outside_pct": 9.762,
+          "late_starts": 3,
+          "new_starts": 90,
+          "ci95": [
+            0.153,
+            0.4107
+          ],
+          "by_seed": [
+            [
+              7,
+              1.9739
+            ],
+            [
+              11,
+              1.7243
+            ],
+            [
+              12,
+              1.9285
+            ]
+          ]
+        },
+        "4": {
+          "detected": 14,
+          "positives": 42,
+          "sensitivity": 0.3333,
+          "false_alarms": 105,
+          "fa_h": 2.3823,
+          "negatives_alerted": 33,
+          "lead_at_least_60_s": 12,
+          "lead_median_s": 166.0,
+          "active_outside_pct": 15.22,
+          "late_starts": 1,
+          "new_starts": 122,
+          "ci95": [
+            0.2101,
+            0.4845
+          ],
+          "by_seed": [
+            [
+              13,
+              2.5184
+            ],
+            [
+              15,
+              2.5638
+            ],
+            [
+              14,
+              2.2008
+            ]
+          ]
+        }
+      },
+      "blend": {
+        "auroc_120s": 0.6321,
+        "1": {
+          "detected": 7,
+          "positives": 42,
+          "sensitivity": 0.1667,
+          "false_alarms": 34,
+          "fa_h": 0.7714,
+          "negatives_alerted": 17,
+          "lead_at_least_60_s": 7,
+          "lead_median_s": 160.0,
+          "active_outside_pct": 2.099,
+          "late_starts": 3,
+          "new_starts": 44,
+          "ci95": [
+            0.0832,
+            0.306
+          ],
+          "by_seed": [
+            [
+              9,
+              0.8168
+            ],
+            [
+              7,
+              0.9756
+            ],
+            [
+              8,
+              0.9302
+            ]
+          ]
+        },
+        "2": {
+          "detected": 9,
+          "positives": 42,
+          "sensitivity": 0.2143,
+          "false_alarms": 76,
+          "fa_h": 1.7243,
+          "negatives_alerted": 29,
+          "lead_at_least_60_s": 8,
+          "lead_median_s": 160.0,
+          "active_outside_pct": 5.13,
+          "late_starts": 4,
+          "new_starts": 89,
+          "ci95": [
+            0.1171,
+            0.3594
+          ],
+          "by_seed": [
+            [
+              9,
+              1.8605
+            ],
+            [
+              9,
+              1.9512
+            ],
+            [
+              10,
+              1.8378
+            ]
+          ]
+        },
+        "4": {
+          "detected": 12,
+          "positives": 42,
+          "sensitivity": 0.2857,
+          "false_alarms": 151,
+          "fa_h": 3.426,
+          "negatives_alerted": 39,
+          "lead_at_least_60_s": 11,
+          "lead_median_s": 140.5,
+          "active_outside_pct": 12.176,
+          "late_starts": 4,
+          "new_starts": 167,
+          "ci95": [
+            0.1717,
+            0.4357
+          ],
+          "by_seed": [
+            [
+              12,
+              3.8117
+            ],
+            [
+              14,
+              3.426
+            ],
+            [
+              14,
+              3.8344
+            ]
+          ]
+        }
+      },
+      "change": {
+        "auroc_120s": 0.6027,
+        "1": {
+          "detected": 6,
+          "positives": 42,
+          "sensitivity": 0.1429,
+          "false_alarms": 30,
+          "fa_h": 0.6807,
+          "negatives_alerted": 18,
+          "lead_at_least_60_s": 6,
+          "lead_median_s": 139.5,
+          "active_outside_pct": 1.166,
+          "late_starts": 2,
+          "new_starts": 38,
+          "ci95": [
+            0.0672,
+            0.2784
+          ],
+          "by_seed": [
+            [
+              6,
+              0.726
+            ],
+            [
+              9,
+              0.8168
+            ],
+            [
+              6,
+              0.7033
+            ]
+          ]
+        },
+        "2": {
+          "detected": 9,
+          "positives": 42,
+          "sensitivity": 0.2143,
+          "false_alarms": 67,
+          "fa_h": 1.5201,
+          "negatives_alerted": 32,
+          "lead_at_least_60_s": 8,
+          "lead_median_s": 160.0,
+          "active_outside_pct": 2.823,
+          "late_starts": 5,
+          "new_starts": 81,
+          "ci95": [
+            0.1171,
+            0.3594
+          ],
+          "by_seed": [
+            [
+              9,
+              1.5882
+            ],
+            [
+              11,
+              1.6563
+            ],
+            [
+              8,
+              1.5655
+            ]
+          ]
+        },
+        "4": {
+          "detected": 12,
+          "positives": 42,
+          "sensitivity": 0.2857,
+          "false_alarms": 139,
+          "fa_h": 3.1537,
+          "negatives_alerted": 43,
+          "lead_at_least_60_s": 9,
+          "lead_median_s": 145.0,
+          "active_outside_pct": 5.994,
+          "late_starts": 3,
+          "new_starts": 154,
+          "ci95": [
+            0.1717,
+            0.4357
+          ],
+          "by_seed": [
+            [
+              15,
+              3.426
+            ],
+            [
+              12,
+              3.4033
+            ],
+            [
+              13,
+              3.3579
+            ]
+          ]
+        }
+      }
+    },
+    "B": {
+      "level": {
+        "auroc_120s": 0.7351,
+        "1": {
+          "detected": 13,
+          "positives": 42,
+          "sensitivity": 0.3095,
+          "false_alarms": 40,
+          "fa_h": 0.9075,
+          "negatives_alerted": 17,
+          "lead_at_least_60_s": 11,
+          "lead_median_s": 161.0,
+          "active_outside_pct": 2.735,
+          "late_starts": 3,
+          "new_starts": 56,
+          "ci95": [
+            0.1907,
+            0.4603
+          ],
+          "by_seed": [
+            [
+              16,
+              0.9529
+            ],
+            [
+              14,
+              1.0891
+            ],
+            [
+              15,
+              1.021
+            ]
+          ]
+        },
+        "2": {
+          "detected": 20,
+          "positives": 42,
+          "sensitivity": 0.4762,
+          "false_alarms": 87,
+          "fa_h": 1.9739,
+          "negatives_alerted": 32,
+          "lead_at_least_60_s": 18,
+          "lead_median_s": 156.0,
+          "active_outside_pct": 5.47,
+          "late_starts": 1,
+          "new_starts": 108,
+          "ci95": [
+            0.3336,
+            0.6228
+          ],
+          "by_seed": [
+            [
+              21,
+              2.0647
+            ],
+            [
+              18,
+              1.9512
+            ],
+            [
+              20,
+              1.8378
+            ]
+          ]
+        },
+        "4": {
+          "detected": 25,
+          "positives": 42,
+          "sensitivity": 0.5952,
+          "false_alarms": 169,
+          "fa_h": 3.8344,
+          "negatives_alerted": 41,
+          "lead_at_least_60_s": 24,
+          "lead_median_s": 218.0,
+          "active_outside_pct": 14.281,
+          "late_starts": 6,
+          "new_starts": 204,
+          "ci95": [
+            0.4449,
+            0.7296
+          ],
+          "by_seed": [
+            [
+              23,
+              3.9251
+            ],
+            [
+              26,
+              3.9705
+            ],
+            [
+              22,
+              3.9251
+            ]
+          ]
+        }
+      },
+      "blend": {
+        "auroc_120s": 0.7044,
+        "1": {
+          "detected": 13,
+          "positives": 42,
+          "sensitivity": 0.3095,
+          "false_alarms": 38,
+          "fa_h": 0.8622,
+          "negatives_alerted": 19,
+          "lead_at_least_60_s": 10,
+          "lead_median_s": 131.0,
+          "active_outside_pct": 1.046,
+          "late_starts": 3,
+          "new_starts": 55,
+          "ci95": [
+            0.1907,
+            0.4603
+          ],
+          "by_seed": [
+            [
+              15,
+              0.9302
+            ],
+            [
+              14,
+              0.8622
+            ],
+            [
+              13,
+              0.8849
+            ]
+          ]
+        },
+        "2": {
+          "detected": 21,
+          "positives": 42,
+          "sensitivity": 0.5,
+          "false_alarms": 75,
+          "fa_h": 1.7016,
+          "negatives_alerted": 31,
+          "lead_at_least_60_s": 18,
+          "lead_median_s": 151.0,
+          "active_outside_pct": 2.905,
+          "late_starts": 2,
+          "new_starts": 98,
+          "ci95": [
+            0.3553,
+            0.6447
+          ],
+          "by_seed": [
+            [
+              20,
+              1.9285
+            ],
+            [
+              19,
+              1.9058
+            ],
+            [
+              20,
+              1.9739
+            ]
+          ]
+        },
+        "4": {
+          "detected": 24,
+          "positives": 42,
+          "sensitivity": 0.5714,
+          "false_alarms": 165,
+          "fa_h": 3.7436,
+          "negatives_alerted": 42,
+          "lead_at_least_60_s": 22,
+          "lead_median_s": 176.5,
+          "active_outside_pct": 7.487,
+          "late_starts": 5,
+          "new_starts": 194,
+          "ci95": [
+            0.4221,
+            0.7088
+          ],
+          "by_seed": [
+            [
+              28,
+              3.9478
+            ],
+            [
+              28,
+              3.8344
+            ],
+            [
+              23,
+              3.7663
+            ]
+          ]
+        }
+      },
+      "change": {
+        "auroc_120s": 0.6305,
+        "1": {
+          "detected": 10,
+          "positives": 42,
+          "sensitivity": 0.2381,
+          "false_alarms": 35,
+          "fa_h": 0.7941,
+          "negatives_alerted": 19,
+          "lead_at_least_60_s": 8,
+          "lead_median_s": 149.5,
+          "active_outside_pct": 0.712,
+          "late_starts": 1,
+          "new_starts": 46,
+          "ci95": [
+            0.1348,
+            0.3853
+          ],
+          "by_seed": [
+            [
+              10,
+              0.8849
+            ],
+            [
+              10,
+              0.7487
+            ],
+            [
+              9,
+              0.8395
+            ]
+          ]
+        },
+        "2": {
+          "detected": 18,
+          "positives": 42,
+          "sensitivity": 0.4286,
+          "false_alarms": 70,
+          "fa_h": 1.5882,
+          "negatives_alerted": 34,
+          "lead_at_least_60_s": 16,
+          "lead_median_s": 141.0,
+          "active_outside_pct": 1.765,
+          "late_starts": 5,
+          "new_starts": 93,
+          "ci95": [
+            0.2912,
+            0.5779
+          ],
+          "by_seed": [
+            [
+              18,
+              1.7697
+            ],
+            [
+              20,
+              1.6563
+            ],
+            [
+              17,
+              1.7243
+            ]
+          ]
+        },
+        "4": {
+          "detected": 26,
+          "positives": 42,
+          "sensitivity": 0.619,
+          "false_alarms": 149,
+          "fa_h": 3.3806,
+          "negatives_alerted": 43,
+          "lead_at_least_60_s": 21,
+          "lead_median_s": 155.5,
+          "active_outside_pct": 4.305,
+          "late_starts": 3,
+          "new_starts": 179,
+          "ci95": [
+            0.4681,
+            0.75
+          ],
+          "by_seed": [
+            [
+              29,
+              3.8117
+            ],
+            [
+              27,
+              3.4487
+            ],
+            [
+              23,
+              3.4033
+            ]
+          ]
+        }
+      }
+    },
+    "C": {
+      "level": {
+        "auroc_120s": 0.758,
+        "1": {
+          "detected": 14,
+          "positives": 42,
+          "sensitivity": 0.3333,
+          "false_alarms": 31,
+          "fa_h": 0.7033,
+          "negatives_alerted": 19,
+          "lead_at_least_60_s": 11,
+          "lead_median_s": 176.5,
+          "active_outside_pct": 2.288,
+          "late_starts": 4,
+          "new_starts": 49,
+          "ci95": [
+            0.2101,
+            0.4845
+          ],
+          "by_seed": [
+            [
+              14,
+              1.2252
+            ],
+            [
+              12,
+              0.9075
+            ],
+            [
+              15,
+              0.9983
+            ]
+          ]
+        },
+        "2": {
+          "detected": 21,
+          "positives": 42,
+          "sensitivity": 0.5,
+          "false_alarms": 81,
+          "fa_h": 1.8378,
+          "negatives_alerted": 32,
+          "lead_at_least_60_s": 19,
+          "lead_median_s": 151.0,
+          "active_outside_pct": 5.546,
+          "late_starts": 3,
+          "new_starts": 108,
+          "ci95": [
+            0.3553,
+            0.6447
+          ],
+          "by_seed": [
+            [
+              19,
+              1.8605
+            ],
+            [
+              23,
+              2.0874
+            ],
+            [
+              24,
+              1.8378
+            ]
+          ]
+        },
+        "4": {
+          "detected": 27,
+          "positives": 42,
+          "sensitivity": 0.6429,
+          "false_alarms": 164,
+          "fa_h": 3.7209,
+          "negatives_alerted": 43,
+          "lead_at_least_60_s": 24,
+          "lead_median_s": 214.0,
+          "active_outside_pct": 13.456,
+          "late_starts": 4,
+          "new_starts": 199,
+          "ci95": [
+            0.4917,
+            0.7701
+          ],
+          "by_seed": [
+            [
+              27,
+              3.8798
+            ],
+            [
+              27,
+              3.789
+            ],
+            [
+              25,
+              3.9251
+            ]
+          ]
+        }
+      },
+      "blend": {
+        "auroc_120s": 0.7253,
+        "1": {
+          "detected": 13,
+          "positives": 42,
+          "sensitivity": 0.3095,
+          "false_alarms": 40,
+          "fa_h": 0.9075,
+          "negatives_alerted": 20,
+          "lead_at_least_60_s": 9,
+          "lead_median_s": 178.0,
+          "active_outside_pct": 1.021,
+          "late_starts": 3,
+          "new_starts": 56,
+          "ci95": [
+            0.1907,
+            0.4603
+          ],
+          "by_seed": [
+            [
+              13,
+              1.021
+            ],
+            [
+              11,
+              0.8622
+            ],
+            [
+              14,
+              0.8395
+            ]
+          ]
+        },
+        "2": {
+          "detected": 20,
+          "positives": 42,
+          "sensitivity": 0.4762,
+          "false_alarms": 82,
+          "fa_h": 1.8605,
+          "negatives_alerted": 33,
+          "lead_at_least_60_s": 17,
+          "lead_median_s": 174.5,
+          "active_outside_pct": 2.937,
+          "late_starts": 4,
+          "new_starts": 108,
+          "ci95": [
+            0.3336,
+            0.6228
+          ],
+          "by_seed": [
+            [
+              20,
+              1.9285
+            ],
+            [
+              22,
+              1.8832
+            ],
+            [
+              22,
+              1.9285
+            ]
+          ]
+        },
+        "4": {
+          "detected": 30,
+          "positives": 42,
+          "sensitivity": 0.7143,
+          "false_alarms": 169,
+          "fa_h": 3.8344,
+          "negatives_alerted": 44,
+          "lead_at_least_60_s": 23,
+          "lead_median_s": 151.0,
+          "active_outside_pct": 7.947,
+          "late_starts": 1,
+          "new_starts": 201,
+          "ci95": [
+            0.5643,
+            0.8283
+          ],
+          "by_seed": [
+            [
+              31,
+              3.9478
+            ],
+            [
+              29,
+              3.8571
+            ],
+            [
+              30,
+              3.6302
+            ]
+          ]
+        }
+      },
+      "change": {
+        "auroc_120s": 0.6553,
+        "1": {
+          "detected": 11,
+          "positives": 42,
+          "sensitivity": 0.2619,
+          "false_alarms": 35,
+          "fa_h": 0.7941,
+          "negatives_alerted": 21,
+          "lead_at_least_60_s": 8,
+          "lead_median_s": 178.0,
+          "active_outside_pct": 0.668,
+          "late_starts": 3,
+          "new_starts": 49,
+          "ci95": [
+            0.153,
+            0.4107
+          ],
+          "by_seed": [
+            [
+              11,
+              0.9529
+            ],
+            [
+              12,
+              0.8395
+            ],
+            [
+              13,
+              0.8849
+            ]
+          ]
+        },
+        "2": {
+          "detected": 17,
+          "positives": 42,
+          "sensitivity": 0.4048,
+          "false_alarms": 81,
+          "fa_h": 1.8378,
+          "negatives_alerted": 38,
+          "lead_at_least_60_s": 14,
+          "lead_median_s": 150.0,
+          "active_outside_pct": 1.96,
+          "late_starts": 4,
+          "new_starts": 102,
+          "ci95": [
+            0.2704,
+            0.5551
+          ],
+          "by_seed": [
+            [
+              20,
+              1.9058
+            ],
+            [
+              18,
+              1.747
+            ],
+            [
+              18,
+              1.9739
+            ]
+          ]
+        },
+        "4": {
+          "detected": 30,
+          "positives": 42,
+          "sensitivity": 0.7143,
+          "false_alarms": 147,
+          "fa_h": 3.3352,
+          "negatives_alerted": 44,
+          "lead_at_least_60_s": 24,
+          "lead_median_s": 151.0,
+          "active_outside_pct": 4.645,
+          "late_starts": 0,
+          "new_starts": 180,
+          "ci95": [
+            0.5643,
+            0.8283
+          ],
+          "by_seed": [
+            [
+              28,
+              3.6075
+            ],
+            [
+              29,
+              3.4714
+            ],
+            [
+              31,
+              3.2672
+            ]
+          ]
+        }
+      }
+    },
+    "D": {
+      "level": {
+        "auroc_120s": 0.7826,
+        "1": {
+          "detected": 11,
+          "positives": 42,
+          "sensitivity": 0.2619,
+          "false_alarms": 42,
+          "fa_h": 0.9529,
+          "negatives_alerted": 17,
+          "lead_at_least_60_s": 8,
+          "lead_median_s": 132.0,
+          "active_outside_pct": 2.225,
+          "late_starts": 3,
+          "new_starts": 56,
+          "ci95": [
+            0.153,
+            0.4107
+          ],
+          "by_seed": [
+            [
+              11,
+              1.021
+            ],
+            [
+              11,
+              0.9529
+            ],
+            [
+              10,
+              0.9756
+            ]
+          ]
+        },
+        "2": {
+          "detected": 23,
+          "positives": 42,
+          "sensitivity": 0.5476,
+          "false_alarms": 86,
+          "fa_h": 1.9512,
+          "negatives_alerted": 24,
+          "lead_at_least_60_s": 22,
+          "lead_median_s": 171.0,
+          "active_outside_pct": 5.874,
+          "late_starts": 9,
+          "new_starts": 120,
+          "ci95": [
+            0.3995,
+            0.6878
+          ],
+          "by_seed": [
+            [
+              24,
+              2.11
+            ],
+            [
+              21,
+              1.8605
+            ],
+            [
+              24,
+              1.9058
+            ]
+          ]
+        },
+        "4": {
+          "detected": 31,
+          "positives": 42,
+          "sensitivity": 0.7381,
+          "false_alarms": 169,
+          "fa_h": 3.8344,
+          "negatives_alerted": 39,
+          "lead_at_least_60_s": 25,
+          "lead_median_s": 139.0,
+          "active_outside_pct": 14.748,
+          "late_starts": 2,
+          "new_starts": 204,
+          "ci95": [
+            0.5893,
+            0.847
+          ],
+          "by_seed": [
+            [
+              28,
+              3.9705
+            ],
+            [
+              30,
+              3.8571
+            ],
+            [
+              29,
+              4.0159
+            ]
+          ]
+        }
+      },
+      "blend": {
+        "auroc_120s": 0.7612,
+        "1": {
+          "detected": 12,
+          "positives": 42,
+          "sensitivity": 0.2857,
+          "false_alarms": 37,
+          "fa_h": 0.8395,
+          "negatives_alerted": 15,
+          "lead_at_least_60_s": 9,
+          "lead_median_s": 131.5,
+          "active_outside_pct": 1.122,
+          "late_starts": 4,
+          "new_starts": 53,
+          "ci95": [
+            0.1717,
+            0.4357
+          ],
+          "by_seed": [
+            [
+              14,
+              0.9756
+            ],
+            [
+              11,
+              0.9302
+            ],
+            [
+              9,
+              0.8395
+            ]
+          ]
+        },
+        "2": {
+          "detected": 23,
+          "positives": 42,
+          "sensitivity": 0.5476,
+          "false_alarms": 83,
+          "fa_h": 1.8832,
+          "negatives_alerted": 26,
+          "lead_at_least_60_s": 21,
+          "lead_median_s": 141.0,
+          "active_outside_pct": 2.975,
+          "late_starts": 6,
+          "new_starts": 113,
+          "ci95": [
+            0.3995,
+            0.6878
+          ],
+          "by_seed": [
+            [
+              21,
+              2.0647
+            ],
+            [
+              23,
+              1.8151
+            ],
+            [
+              23,
+              1.8605
+            ]
+          ]
+        },
+        "4": {
+          "detected": 30,
+          "positives": 42,
+          "sensitivity": 0.7143,
+          "false_alarms": 172,
+          "fa_h": 3.9024,
+          "negatives_alerted": 40,
+          "lead_at_least_60_s": 25,
+          "lead_median_s": 146.5,
+          "active_outside_pct": 7.727,
+          "late_starts": 4,
+          "new_starts": 208,
+          "ci95": [
+            0.5643,
+            0.8283
+          ],
+          "by_seed": [
+            [
+              31,
+              4.1293
+            ],
+            [
+              27,
+              3.7663
+            ],
+            [
+              31,
+              4.0386
+            ]
+          ]
+        }
+      },
+      "change": {
+        "auroc_120s": 0.7003,
+        "1": {
+          "detected": 13,
+          "positives": 42,
+          "sensitivity": 0.3095,
+          "false_alarms": 38,
+          "fa_h": 0.8622,
+          "negatives_alerted": 16,
+          "lead_at_least_60_s": 10,
+          "lead_median_s": 157.0,
+          "active_outside_pct": 0.643,
+          "late_starts": 3,
+          "new_starts": 54,
+          "ci95": [
+            0.1907,
+            0.4603
+          ],
+          "by_seed": [
+            [
+              11,
+              0.9302
+            ],
+            [
+              13,
+              0.8395
+            ],
+            [
+              11,
+              0.9529
+            ]
+          ]
+        },
+        "2": {
+          "detected": 24,
+          "positives": 42,
+          "sensitivity": 0.5714,
+          "false_alarms": 74,
+          "fa_h": 1.679,
+          "negatives_alerted": 29,
+          "lead_at_least_60_s": 20,
+          "lead_median_s": 145.5,
+          "active_outside_pct": 1.708,
+          "late_starts": 6,
+          "new_starts": 104,
+          "ci95": [
+            0.4221,
+            0.7088
+          ],
+          "by_seed": [
+            [
+              21,
+              1.7697
+            ],
+            [
+              22,
+              1.6336
+            ],
+            [
+              20,
+              1.6563
+            ]
+          ]
+        },
+        "4": {
+          "detected": 29,
+          "positives": 42,
+          "sensitivity": 0.6905,
+          "false_alarms": 160,
+          "fa_h": 3.6302,
+          "negatives_alerted": 43,
+          "lead_at_least_60_s": 24,
+          "lead_median_s": 142.0,
+          "active_outside_pct": 4.645,
+          "late_starts": 5,
+          "new_starts": 196,
+          "ci95": [
+            0.5397,
+            0.8093
+          ],
+          "by_seed": [
+            [
+              30,
+              3.8117
+            ],
+            [
+              26,
+              3.6982
+            ],
+            [
+              29,
+              3.6529
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

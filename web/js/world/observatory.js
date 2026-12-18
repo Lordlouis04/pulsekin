@@ -1,3 +1,4 @@
+import {compatibleStudy,studyMarkup} from './alerts-study.js';
 const profiles=['Pulso','+ HRV, onda y respiración','+ ECG y tiempo de tránsito','+ Presión continua · ref.'];
 const colors=['#8263c2','#007574','#d54536','#365ca8'];
 const keys='ABCD';
@@ -75,6 +76,14 @@ function rocChart(lines,selected,point,zoom){
 
 export function observatory(data){
   let h=120,limit=2,profile=1,view='intervals',curves,waitingForRoc=false,zoom=false;
+  let study=null,ready=false;
+  const settings={policy:'change',profile:2,rate:4};
+  if(data)fetch('./data/avisos.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(s=>{
+    if(compatibleStudy(s,data))study=s;
+  }).catch(()=>{}).finally(()=>{
+    ready=true;
+    if(view==='alerts'&&$('#study'))draw();
+  });
   if(data)fetch('./data/roc.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(roc=>{
     if(!compatible(roc,data))return;
     curves=roc.curves;
@@ -86,6 +95,7 @@ export function observatory(data){
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
   const rows=()=>comparison(data,curves,h,limit);
   function readout(){
+    if(view==='alerts')return;
     const row=rows()[profile],{alarm,point}=row;
     const metrics=[
       point?[fmt(point.cut),'Umbral de aviso']:[fmt(row.auc),'AUROC'],
@@ -102,6 +112,15 @@ export function observatory(data){
     const rr=rows();
     const plot=$('#plot');
     for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
+    const experimental=view==='alerts';
+    for(const node of document.querySelectorAll('.dashboard .filters,#plot,#readout,#plotNote,#legacyMethod'))node.hidden=experimental;
+    $('#study').hidden=!experimental;
+    $('.dashIntro h3').textContent=experimental?'¿Cuántos episodios avisamos?':'¿Qué aporta cada señal?';
+    if(experimental){
+      $('#study').innerHTML=study?studyMarkup(study,settings):
+        (ready?'Los avisos no están disponibles para este informe. Consulta las otras pestañas.':'Cargando los avisos…');
+      return;
+    }
     plot.className=view;
     if(view==='table'){
       plot.innerHTML=`<div class="scroll" tabindex="0" role="region" aria-label="Tabla de resultados">
@@ -136,15 +155,16 @@ export function observatory(data){
       <div class="dashIntro"><h3>¿Qué aporta cada señal?</h3>
       <span>${w.personas} personas · ${w.con_sincope} con síncope · ${fmt(w.ventanas,0)} ventanas</span></div>
       <div class="modes">
-        <div class="choices"><button data-view="intervals">AUROC</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button></div>
+        <div class="choices"><button data-view="intervals">AUROC</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="alerts">Avisos v2</button></div>
         <div class="filters"><label>Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
         <div id="limit" role="group" aria-label="Máximo de falsas alarmas por hora">Máx. falsas alarmas/h
           ${limits.map(n=>`<button data-limit="${n}" aria-pressed="${n===limit}">${n}</button>`).join('')}</div></div>
       </div>
+      <div id="study" hidden></div>
       <div id="plot"></div>
       <div id="readout" role="status" aria-atomic="true"></div>
       <small id="plotNote"></small>
-      <details class="method"><summary>Método y fuente de los datos</summary>
+      <details class="method" id="legacyMethod"><summary>Método y fuente de los datos</summary>
       <p>Perfiles acumulativos reconstruidos con señales de mesa basculante. Cada persona queda en un solo grupo por partición. Los intervalos se estiman remuestreando personas. La presión también interviene al localizar el episodio.</p>
       <p>El horizonte define qué ventanas aprende a distinguir el modelo. El límite de falsas alarmas cambia el umbral de aviso y mantiene el AUROC. Se cuenta un aviso útil entre 30 y 300 s antes del episodio. Las falsas alarmas se cuentan fuera de esos cinco minutos.</p>
       <p>El perfil D incluye presión continua como referencia. Las curvas resumen 201 puntos por perfil. El AUROC y el punto elegido se calculan con las predicciones por ventana fuera del entrenamiento.</p>
@@ -168,7 +188,20 @@ export function observatory(data){
       });
       readout();
     };
+    $('#study').onchange=e=>{
+      if(e.target.id!=='study-policy')return;
+      settings.policy=e.target.value;
+      draw();$('#study-policy').focus({preventScroll:true});
+    };
     $('.dashboard').onclick=e=>{
+      const control=e.target.closest('[data-rate],[data-signal]');
+      if(control){
+        const field=control.hasAttribute('data-rate')?'rate':'signal';
+        const value=+control.dataset[field];
+        settings[field==='rate'?'rate':'profile']=value;
+        draw();$('#study [data-'+field+'="'+value+'"]').focus({preventScroll:true});
+        return;
+      }
       if(e.target.closest('#zoom-roc')){
         zoom=!zoom;readout();$('#zoom-roc')?.focus({preventScroll:true});return;
       }
