@@ -27,7 +27,7 @@ function explain(title,body){
 
 function plaza(root){
   root.innerHTML=spread(plazaArt(),heading('En la plaza','¿Quién ayudaría a Lucía en el metro?')+
-    `<p>El andén está casi vacío. Lucía se desploma. Cuando llega Andrea, nadie puede contarle qué ha pasado.</p>`+
+    `<p>Lucía espera el último tren. En el andén casi vacío, empieza a encontrarse mal.</p>`+
     buttons(['Lucía','Andrea','PulseKin'])+output);
   const chapters=[
     ['La pasajera','Lucía es un personaje ficticio. La simulación genera su pulso y su episodio de síncope mientras espera el tren.'],

@@ -34,18 +34,22 @@ export function drawScatter(host,d,watch,state){
   host.innerHTML=`<div class="cloudTools"><div class="choices">${control('kind',[['tsne','t-SNE'],['signals','Pulso y onda']],kind)}</div>
     <div class="choices" role="group" aria-label="Horizonte del perfil B">${control('h',horizons.map(t=>[t,'B'+t/60+' · '+t/60+' min']),h)}</div></div>
     <div class="cloudGrid"><div class="cloudPlot">
-    <svg viewBox="0 0 599 330" tabindex="0" role="group" aria-label="Dispersión agrupada. Usa las flechas para recorrer las zonas.">
+    <svg viewBox="-12 0 611 330" tabindex="0" role="group" aria-label="Dispersión agrupada. Usa las flechas para recorrer las zonas.">
       ${[0,.25,.5,.75,1].map(t=>`<path d="M${67+t*495} 20V269M67 ${269-t*249}H562" stroke="#37516b"/>
         <text x="${67+t*495}" y="292">${scale(t,0)}</text><text x="44" y="${274-t*249}">${scale(t,1)}</text>`).join('')}
-      <text x="316" y="319">${axis[0]}</text><text transform="translate(15 145) rotate(-90)">${axis[1]}</text>
-      ${points.map(({x,y,c})=>`<circle cx="${x}" cy="${y}" r="${Math.min(5.3,1+Math.log2(1+(only?c[col]:c[2]))*.72)}" fill="${c[col]?'#ffbc5f':'#65d9ce'}" opacity="${c[col]?1:.67}"/>`).join('')}
+      <text x="316" y="319">${axis[0]}</text><text transform="translate(5 145) rotate(-90)">${axis[1]}</text>
+      ${[...points].sort((a,b)=>a.c[col]-b.c[col]).map(({x,y,c})=>{
+        const r=Math.min(3.35,1+Math.log2(1+(only?c[col]:c[2]))*.42)+(only?1.3:0);
+        return c[col]?`<rect x="${x-r}" y="${y-r}" width="${r*2}" height="${r*2}" transform="rotate(45 ${x} ${y})" fill="#ffca63" stroke="#12283f" stroke-width=".75"/>`:
+          `<circle cx="${x}" cy="${y}" r="${r*.86}" fill="#65d9ce" opacity=".78"/>`;
+      }).join('')}
       <circle id="cloudCursor" r="8" fill="none" stroke="white" stroke-width="1.8" visibility="hidden"/>
     </svg><div class="cloudKey"><span ${only?'hidden':''}>Resto de zonas</span><span>Con episodio en ≤ ${h} s</span></div></div>
     <div class="cloudCopy">
-      <small>PERFIL B · ${row.n} VARIABLES</small>
-      <h4>${num(near)} de ${num(total)}</h4><p>ventanas preceden a un síncope en ${h} s o menos (${pct(near,total)}).</p>
+      <small>PERFIL B · ${tsne?row.n:'2'} VARIABLES</small>
+      <h4>${num(near)} <span>de ${num(total)}</span></h4><p>ventanas preceden a un síncope en ${h} s o menos (${pct(near,total)}).</p>
       <label><input type="checkbox" ${only?'checked':''}> Solo ventanas previas</label>
-      <div id="cloudInfo" role="status">Toca un punto para ver cuántas ventanas agrupa.</div>
+      <div id="cloudInfo" role="status">Selecciona un punto para explorar las ventanas de esa zona.</div>
       <p>${tsne?'t-SNE acerca patrones similares. Sus ejes no tienen unidades clínicas.':'Cada eje compara la señal con su valor en reposo. 1 indica el mismo valor. Se omiten '+num(d.missing)+' ventanas incompletas.'}</p>
     </div></div>
     <details class="method"><summary>Cómo leer los puntos · método y límites</summary>
@@ -66,7 +70,7 @@ export function drawScatter(host,d,watch,state){
     current=i;
     const {x,y,c}=points[i];
     cursor.setAttribute('cx',x);cursor.setAttribute('cy',y);cursor.setAttribute('visibility','visible');
-    host.querySelector('#cloudInfo').textContent=`Zona (${scale(c[0]/(d.grid-1),0)} · ${scale(c[1]/(d.grid-1),1)}) · ${num(c[col])} de ${num(c[2])} ventanas previas (${pct(c[col],c[2])}).`;
+    host.querySelector('#cloudInfo').innerHTML=`<b>Zona (${scale(c[0]/(d.grid-1),0)} · ${scale(c[1]/(d.grid-1),1)})</b><br>${num(c[col])} de ${num(c[2])} ventanas previas (${pct(c[col],c[2])}).`;
   }
   svg.onpointerdown=svg.onpointermove=e=>{
     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());

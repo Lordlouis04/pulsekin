@@ -1,7 +1,14 @@
 /* Side trips from the guided route */
 .extraButton{background:var(--accent);min-height:39px;padding:8px 17px}
+.extraButton svg{width:17px;height:17px}
+.labActions{display:flex;flex-wrap:wrap;gap:12px}
+.labActions button{font-size:14px;min-height:40px;padding:8px 13px}
+[data-room="0"] .story{gap:14px;padding-block:24px}
+[data-room="0"] .extraButton{padding:10px 19px;background:#ffca5f;margin-bottom:7px}
+[data-room="0"] .extraButton:hover{background:#ffdf91}
 [data-room="4"] .story{gap:9px;padding-block:16px}
-[data-room="4"] .extraButton{background:none;border:none;box-shadow:none;padding:0;min-height:28px;text-decoration:underline;text-underline-offset:4px}
+[data-room="4"] .extraButton{background:#ffe5c7;border:1px solid #d5aa80;box-shadow:none;padding:6px 12px;min-height:34px;font-size:14px}
+[data-room="4"] .extraButton:hover{background:#ffd099}
 .exhibit{padding:15px clamp(14px,3vw,34px) 20px}
 .exTop,.exTitle,.cloudTools,.traceTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .exTop{border-bottom:1px solid #16314f33;padding-bottom:12px}
@@ -12,9 +19,17 @@
 .exTitle h3{font-size:clamp(23px,2.4vw,31px);line-height:1.12;letter-spacing:-.04em}
 .exhibit.cinema{background:#122139;color:var(--paper);padding:10px 18px 14px}
 .cinema .exTop{border-color:#ffffff30}
-.cinema button{background:#ffcf62;color:var(--ink)}
+.cinema .exTop button{background:#ffcf62;color:var(--ink)}
 .cinema .exBody{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:0 12px}
-.cinema video{width:100%;aspect-ratio:16/9;max-height:calc(94svh - 265px);min-height:180px;background:#050d19;border-radius:8px}
+.screen{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(94svh - 265px);min-height:162px;background:#050d19;border-radius:12px;overflow:hidden;container-type:inline-size}
+.screen video{display:block;width:100%;height:100%}
+.cinema .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1.55cqw;border:0;border-radius:0;padding:0 6%;box-shadow:none;scale:1;color:#fff9e6;background:linear-gradient(90deg,#06162bf5,#0b2037bc 38%,#0b203716 68%),url(../video/anden.jpg) 8% 44% / 152% auto no-repeat,#06162b}
+.cover:focus-visible{outline-offset:-5px;outline-color:#ffca63}
+.cover strong{font-size:clamp(24px,6.6cqw,76px);line-height:1;letter-spacing:-.055em}
+.cinemaTag{font:700 clamp(9px,1.45cqw,16px) PulseMono,monospace;text-transform:uppercase;letter-spacing:.08em;color:#8eedd7}
+.startFilm{display:flex;align-items:center;gap:.45em;background:#ffcf62;color:#152842;border-radius:2em;padding:.75em 1.1em;font-size:clamp(12px,1.9cqw,20px);margin-top:1.1cqw}
+.startFilm svg{width:.9em;height:.9em}
+.cover:hover .startFilm{background:#fff1b1}
 .cinema details,.cinema a{font-size:14px}
 .cinema a{color:#8eedd7}
 .cinema summary{cursor:pointer}
@@ -23,7 +38,13 @@
 .trace{padding:12px 19px}
 .trace svg,.cloudPlot svg{display:block;width:100%;height:auto;stroke:none}
 .trace svg{height:clamp(61px,10vh,112px)}
-.trace input{width:100%;cursor:ew-resize;accent-color:#ffca5b;margin:0}
+.traceLines{position:relative;margin:4px 8px 0 34px}
+.traceLines span{position:absolute;right:calc(100% + 10px);transform:translateY(-50%);color:#bae2ea;font:700 11px PulseMono,monospace}
+.traceLines span:nth-of-type(1){top:14.13%}
+.traceLines span:nth-of-type(2){top:46.74%}
+.traceLines span:nth-of-type(3){top:79.35%}
+#pulseMarker{position:absolute;width:12px;height:12px;border:2px solid #12283f;border-radius:50%;background:#ffcb64;transform:translate(-50%,-50%);box-shadow:0 0 0 4px #ffcb643b}
+.trace input{width:calc(100% - 26px);cursor:ew-resize;accent-color:#ffca5b;margin:0 0 0 26px}
 .traceTop output{color:#ffca5b}
 #events{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
 #events button{background:#203c55;border:1px solid #608198;padding:4px 11px;min-height:29px;font-size:13px;box-shadow:none}
@@ -33,13 +54,18 @@
 .circuit button{box-shadow:0 3px var(--ink)}
 .circuit button:hover{scale:1.01}
 .circuit button[aria-pressed=true]{background:var(--accent)}
-.circuit button:not(:last-child)::after,.rungs>div:not(:last-child)::after{content:'→';position:absolute;right:-24px;top:50%;transform:translateY(-50%);font:800 21px 'Segoe UI',sans-serif}
+.circuit button:not(:last-child)::after{content:'→';position:absolute;right:-24px;top:50%;transform:translateY(-50%);font:800 21px 'Segoe UI',sans-serif}
 .circuit strong,.rungs strong{font-size:clamp(21px,2vw,29px);letter-spacing:-.04em;line-height:1.12}
 .circuit span,.rungs span{font-size:14px;font-weight:600}
 .codeTray,.ruleText,.cloudGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
-.codeTray{font-size:15px;padding:12px 16px;background:#f2ecdc;border-radius:12px}
+.codeTray{font-size:15px;line-height:1.38}
+.codeTray>div{border-radius:12px;background:#123346;color:#f6faf8;padding:11px 15px;min-width:0}
+.codeTray b{font:700 13px PulseMono,monospace;color:#8af0da}
+.codeTray b::before{content:'</> ';color:#ffcb65}
 .codeTray pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0 0}
-.rungs{padding:16px 21px}
+.rungs{padding:16px 21px;align-items:center;gap:10px}
+.rungs .join{font-size:23px;font-weight:700;color:#9eb8ce}
+.rungs[data-stage="1"] .join:first-of-type{background:#ffe1a3;color:var(--ink);border-radius:50%;font:800 18px/30px 'Segoe UI',sans-serif;text-align:center;width:30px}
 .rungs>div{padding:10px;text-align:center;justify-content:center}
 .rungs strong{font:700 clamp(20px,2.15vw,32px) PulseMono,monospace;color:#ffc564}
 .rungs>div:last-child{background:var(--accent);color:var(--ink)}
@@ -54,7 +80,9 @@
 .cloudPlot text{fill:#fff6e2;font:600 14px 'Segoe UI',sans-serif;text-anchor:middle}
 .cloudKey{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 16px;font-size:13px;font-weight:600}
 .cloudKey span::before{content:'';background:#65d9ce;display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.cloudKey span+span::before{background:#ffbc5f}
+.cloudKey span+span::before{background:#ffca63;border-radius:1px;transform:rotate(45deg)}
+.cloudCopy h4 span{color:#41536a;font-size:.73em}
+.cloudCopy small{color:#245e66}
 .cloudCopy h4{font-size:clamp(22px,2.4vw,32px);line-height:1.05;margin:6px 0}
 .cloudCopy p,.cloudCopy label,#cloudInfo{font-size:15px;line-height:1.33}
 .cloudCopy label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:750;margin:10px 0}
@@ -67,9 +95,9 @@
  .cloudTools button{font-size:13px;padding:6px 9px}
  .circuit,.rungs{gap:16px}
  .circuit button,.rungs>div{padding:8px}
- .circuit button:not(:last-child)::after,.rungs>div:not(:last-child)::after{right:-16px;font-size:16px}
+ .circuit button:not(:last-child)::after{right:-16px;font-size:16px}
  .circuit span,.rungs span,.cloudKey{font-size:12px}
- .rungs{padding:10px}
+ .rungs{padding:10px;gap:5px}
  .exTop span{font-size:11px}
  .cloudPlot svg{max-height:none}
  .cloudPlot{padding:7px}
@@ -79,7 +107,23 @@
  .exTop{gap:5px}
  .circuit,.rungs{display:grid;grid-template-columns:1fr;gap:6px}
  .circuit button,.rungs>div{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
- .circuit button:not(:last-child)::after,.rungs>div:not(:last-child)::after{display:none}
+ .circuit button:not(:last-child)::after{display:none}
+ .rungs{gap:0;position:relative}
+ .rungs>div{padding:7px 12px}
+ .rungs>div:not(:last-child){border-bottom:1px solid #86a9bf55}
+ .rungs .join{display:none}
+ .rungs[data-stage="1"] .join:first-of-type{display:block;position:absolute;z-index:1;top:calc(33.33% + 4px);left:44%;translate:-50% -50%;width:21px;font-size:13px;line-height:21px}
+ .timing .choices{display:grid;grid-template-columns:1fr 1fr}
+ .timing .choices button{min-height:38px}
+ .cloudTools{justify-content:center}
+ .cloudTools .choices{display:flex;width:100%}
+ .cloudTools button{flex:1;padding:6px 3px}
+ .labActions{width:100%;gap:8px}
+ .labActions button{flex:auto}
+ .cinema .cover{background-size:cover,auto 152%;background-position:center,8% 44%}
+ .cinema .exBody{gap:0 6px}
+ .cinema details,.cinema a{font-size:12px}
+ .cinema .exTop span{letter-spacing:0;font-size:10px}
  .circuit button{box-shadow:none}
  .circuit small{font-size:11px;width:62px}
  .circuit strong{font-size:16px}
@@ -88,6 +132,13 @@
  .trace{padding:10px}
  .traceTop{font-size:11px}
  .cloudPlot text{font-size:17px}
+ .cloudCopy{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:5px}
+ .cloudCopy small,.cloudCopy p,.cloudCopy #cloudInfo{grid-column:1/-1}
+ .cloudCopy h4{font-size:20px;margin-block:3px}
+ .cloudCopy label{grid-area:2/2;margin:0;font-size:12px;gap:2px}
+ .cloudCopy input{width:16px;height:16px}
+ .cloudCopy p,#cloudInfo{font-size:14px}
+ #cloudInfo{margin:8px 0;padding:7px 10px;min-height:53px}
  .cloudKey{font-size:11px;gap:6px}
  .cloudKey span::before{width:8px;height:8px;margin-right:3px}
 }

@@ -15,7 +15,7 @@ const intervals=[
   },
   {
     label:'N2 · Contacto',title:'¿Cuándo avisar a otra persona?',
-    steps:[['3 × 5 s','Riesgo alto'],['o 60 s','Desde N1'],['N2','Contacto']],
+    steps:[['3 × 5 s','Riesgo alto'],['60 s','Desde N1'],['N2','Contacto']],
     rule:'Tres evaluaciones consecutivas sobre el segundo umbral permiten llegar directamente a N2. Otra vía es llevar 60 s en N1 con el primer umbral aún alcanzado al comprobarlo. Se deja más margen para confirmar un aviso a terceros.',
     evidence:'En monitorización hospitalaria, demorar 15 s una alarma de saturación redujo el volumen de avisos. El estudio ilustra el coste de esperar y la reducción de ruido en otro contexto. Los 60 s de PulseKin son una hipótesis de diseño.',refs:[1]
   },
@@ -36,12 +36,14 @@ function timing(host){
   host.innerHTML=`<div class="exTitle"><h3>El tiempo de cada aviso</h3></div>
     <div class="choices">${intervals.map((s,i)=>`<button data-interval="${i}">${s.label}</button>`).join('')}</div>
     <section class="evidence" aria-live="polite"></section>
-    <small>Los intervalos de levels.js son parámetros experimentales. No se han validado como tiempos clínicos ni indican cuánto debe esperar un testigo.</small>`;
+    <small>Los intervalos son experimentales. No se han validado como tiempos clínicos ni indican cuánto debe esperar un testigo.</small>`;
   const tabs=[...host.querySelectorAll('[data-interval]')];
   tabs.forEach((b,i)=>b.onclick=()=>{
     tabs.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
     const s=intervals[i];
-    host.querySelector('section').innerHTML=`<div class="rungs">${s.steps.map(([time,label])=>`<div><strong>${time}</strong><span>${label}</span></div>`).join('')}</div>
+    host.querySelector('section').innerHTML=`<div class="rungs" data-stage="${i}">${s.steps.map(([time,label],j)=>`
+      ${j?`<span class="join">${i===1&&j===1?'o':i===3&&j===2?'+':'→'}</span>`:''}
+      <div><strong>${time}</strong><span>${label}</span></div>`).join('')}</div>
       <div class="ruleText"><div><h4>${s.title}</h4><p>${s.rule}</p></div>
       <div><h4>Qué se ha estudiado</h4><p>${s.evidence}</p>
       ${s.refs.map(k=>`<a href="${articles[k][1]}" target="_blank" rel="noopener noreferrer">${articles[k][0]} ↗</a>`).join('')}</div></div>`;
@@ -49,27 +51,58 @@ function timing(host){
   tabs[0].click();
 }
 function cinema(host){
-  host.innerHTML=`<video controls playsinline preload="none" poster="./video/anden.jpg" aria-label="Sin PulseKin, corto de Lucía en el andén" aria-describedby="synopsis">
+  host.innerHTML=`<div class="screen"><video controls playsinline preload="none" poster="./video/anden.jpg" aria-label="Sin PulseKin, corto de Lucía en el andén" aria-describedby="synopsis">
     <source src="./video/lucia.mp4" type="video/mp4">
     <track kind="captions" label="Español" srclang="es" src="./video/lucia.vtt">
     </video>
+    <button class="cover" aria-label="Reproducir Sin PulseKin, 19 segundos">
+      <span class="cinemaTag">Andén 05 · Cortometraje</span>
+      <strong>Sin PulseKin</strong>
+      <span class="startFilm"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#play"/></svg>Reproducir · 19 s</span>
+    </button></div>
     <details id="synopsis"><summary>Descripción del corto · 19 s</summary>
       <p>En un andén casi vacío, Lucía pierde el equilibrio y se desploma. Andrea llega más tarde y se detiene. Solo ve a una persona tendida. ¿Está dormida? ¿Qué acaba de ocurrir?</p></details>
     <a href="./video/lucia.mp4" target="_blank" rel="noopener">Ver en otra pestaña ↗</a>`;
+  const video=host.querySelector('video'),cover=host.querySelector('.cover');
+  video.tabIndex=-1;
+  cover.onclick=()=>{
+    video.play().catch(()=>{
+      cover.hidden=true;video.tabIndex=0;
+      video.focus({preventScroll:true});
+    });
+  };
+  video.onplay=()=>{
+    const focused=document.activeElement===cover;
+    cover.hidden=true;video.tabIndex=0;
+    if(focused)video.focus({preventScroll:true});
+  };
+  video.onended=()=>{
+    cover.hidden=false;video.tabIndex=-1;
+    cover.querySelector('.startFilm').lastChild.textContent='Ver de nuevo';
+    cover.setAttribute('aria-label','Volver a reproducir Sin PulseKin');
+    if(document.activeElement===video)cover.focus({preventScroll:true});
+  };
 }
 
 // Preserve the previous chapter and focus when returning from an exhibit.
 export function extra(root,kind){
   const [label,back,render]={
-    cinema:['▶ Cine · Sin PulseKin · 19 s','Plaza',cinema],
-    pipeline:['〈/〉 Explorar el código','Muestra',pipeline],
+    cinema:['Cine · Sin PulseKin · 19 s','Plaza',cinema],
+    pipeline:['Explorar el código','Muestra',pipeline],
     timing:['¿Por qué estos tiempos?','Andén',timing]
   }[kind];
   const story=root.querySelector('.spread');
   const button=document.createElement('button');
   button.className='extraButton';button.dataset.extra=kind;button.textContent=label;
+  const icons={cinema:'<use href="#play"/>',pipeline:'<path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/>',
+    timing:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>'};
+  button.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[kind]}</svg>`);
   const target=story.querySelector('.story');
-  target.insertBefore(button,story.querySelector('#board'));
+  if(kind==='pipeline'){
+    const actions=document.createElement('div');
+    actions.className='labActions';target.append(actions);
+    actions.append(story.querySelector('#stepLab'),button);
+  }else target.insertBefore(button,story.querySelector(kind==='cinema'?'.choices':'#board'));
   let panel;
   function pause(){panel?.querySelector('video')?.pause()}
   button.onclick=()=>{
@@ -85,7 +118,7 @@ export function extra(root,kind){
       render(panel.querySelector('.exBody'));
     }
     panel.hidden=false;root.scrollTop=0;
-    panel.querySelector('button').focus({preventScroll:true});
+    (panel.querySelector('.cover:not([hidden])')||panel.querySelector('button')).focus({preventScroll:true});
   };
   return pause;
 }

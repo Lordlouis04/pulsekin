@@ -48,21 +48,29 @@ export async function pipeline(host){
   const {t1,t2}=model.spec;
   host.innerHTML=`<div class="exTitle"><h3>Del pulso al aviso</h3><div class="choices"><button data-case="0">Sigue de pie</button><button data-case="1">Se sienta al aviso</button></div></div>
     <div class="trace">
-      <div class="traceTop"><span>Lucía · señal simulada (lpm)</span><output id="stamp"></output></div>
-      <svg viewBox="0 0 900 92" preserveAspectRatio="none" aria-hidden="true"><path stroke="#304963" d="M0 22H900M0 46H900M0 70H900"/>
-      <path id="wave" stroke="#75edce" stroke-width="2.4"/><path id="needle" stroke="#ffcb64" stroke-width="3"/></svg>
+      <div class="traceTop"><span>Pulso simulado · lpm</span><output id="stamp"></output></div>
+      <div class="traceLines">
+      <svg viewBox="0 0 900 92" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#75edce" stop-opacity=".35"/><stop offset="1" stop-color="#75edce" stop-opacity="0"/></linearGradient></defs>
+        <path stroke="#365169" d="M0 13H900M0 43H900M0 73H900"/>
+        <path id="pulseFill" fill="url(#wash)"/>
+        <path id="wave" stroke="#75edce" stroke-width="2.4"/><path id="needle" stroke="#ffcb64" stroke-width="2"/></svg>
+        <i id="pulseMarker"></i><span>120</span><span>80</span><span>40</span></div>
       <input type="range" min="1" max="${duration}" aria-label="Segundo simulado">
       <div id="events"></div></div>
     <div class="circuit">${['Señal','Modelo v0','Decisión'].map((s,i)=>`<button data-chip="${i}"><small>0${i+1} / ${s}</small><strong></strong><span></span></button>`).join('')}</div>
-    <div class="codeTray"><div><b></b><pre></pre></div><p></p></div>
+    <div class="codeTray" aria-live="polite"><div><b></b><pre></pre></div><p></p></div>
     <small>Ejemplo reproducible · Semilla 7 · Motor del simulador · Sin llamadas ni datos personales. El Observatorio evalúa otros modelos.</small>`;
   const $=s=>host.querySelector(s),range=$('input'),chips=[...host.querySelectorAll('[data-chip]')];
   let selected=0;
+  const y=hr=>103-.75*hr;
   function show(t){
     const f=cases[selected].frames[t-1];
     range.value=t;range.setAttribute('aria-valuetext',clock(t));
     $('#stamp').textContent=clock(t)+' / '+clock(duration);
     $('#needle').setAttribute('d','M'+(t-1)*900/(duration-1)+' 0v92');
+    $('#pulseMarker').style.left=(t-1)*100/(duration-1)+'%';
+    $('#pulseMarker').style.top=y(f.hr)*100/92+'%';
     const changes=cases[selected].steps.filter(e=>e.t<=t);
     const values=[
       [f.hr+' lpm','Media reciente · '+fmt(f.mean)+' lpm'],
@@ -80,7 +88,9 @@ export async function pipeline(host){
     selected=index;
     for(const b of host.querySelectorAll('[data-case]'))b.setAttribute('aria-pressed',String(index===+b.dataset.case));
     const {frames,steps}=cases[index];
-    $('#wave').setAttribute('d',frames.map((f,i)=>(i?'L':'M')+(i*900/(duration-1)).toFixed(2)+' '+(88-(f.hr-30)*.68)).join(''));
+    const line=frames.map((f,i)=>(i?'L':'M')+(i*900/(duration-1)).toFixed(2)+' '+y(f.hr)).join('');
+    $('#wave').setAttribute('d',line);
+    $('#pulseFill').setAttribute('d',line+'V92H0Z');
     $('#events').innerHTML=steps.map(e=>`<button data-sec="${e.t}">${clock(e.t)} → N${e.level}</button>`).join('');
     for(const b of host.querySelectorAll('[data-sec]'))b.onclick=()=>show(+b.dataset.sec);
     show(+range.value);
