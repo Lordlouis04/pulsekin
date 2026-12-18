@@ -111,7 +111,11 @@ const data=await fetch('./data/resultados.json',{cache:'no-cache'}).then(r=>r.js
  }
  return d;
 }).catch(e=>{console.warn(e);return null});
-const ui=panels(data,stops,go);
+const ui=panels(data,stops,go,{
+ overview,
+ enter:s=>engine?.enter(s),
+ leave:()=>{if(mode==='stop')engine?.focus(stops[index])}
+});
 for(const s of stops){
  const b=document.createElement('button');b.className='pin';
  b.innerHTML='<b>'+(s.i+1)+'</b>'+s.short;
@@ -134,6 +138,7 @@ $('#help').onclick=()=>{
 };
 modal.addEventListener('close',()=>keys.clear());
 modal.addEventListener('click',e=>{
+ if(e.target!==modal)return;
  const rect=modal.getBoundingClientRect();
  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)modal.close();
 });
@@ -141,8 +146,11 @@ function tick(){
  const t=(elapsed+(since===null?0:performance.now()-since))/1000;
  $('#start').textContent=(since===null?'▶ ':'Ⅱ ')+clock(t);
  $('#start').title=since===null?'Continuar ensayo':'Pausar ensayo';
+ $('#roomTime').hidden=$('#reset').hidden;
+ $('#roomTime').textContent=$('#start').textContent;
+ $('#roomTime').title=$('#start').title;
 }
-$('#start').onclick=()=>{
+$('#start').onclick=$('#roomTime').onclick=()=>{
  if(since===null){
   if(elapsed===0){ui.reset();go(0,true,true)}
   since=performance.now();
@@ -150,7 +158,7 @@ $('#start').onclick=()=>{
  $('#reset').hidden=false;tick();
 };
 $('#reset').onclick=()=>{
- elapsed=0;since=null;$('#reset').hidden=true;
+ elapsed=0;since=null;$('#reset').hidden=$('#roomTime').hidden=true;
  $('#start').textContent='▶ Ensayar 15 min';$('#start').title='';resetDrive();
 };
 setInterval(()=>{if(since!==null)tick()},250);

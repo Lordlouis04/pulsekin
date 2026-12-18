@@ -1,115 +1,210 @@
-// Paneles del recorrido. Solo usan magnitudes agregadas validadas por el exportador.
-export function panels(data, stops, go) {
+import {plazaArt,metroArt,faroArt} from './postcards.js';
+import {observatory} from './observatory.js';
+import {WATCHES} from '../band/watches.js';
+
 const $=s=>document.querySelector(s);
-const {watch:w,demo:d={},flow:f}=data||{};
-let horizon=120,limit=2;
-const num=(n,k=0)=>n.toLocaleString('es-ES',{minimumFractionDigits:k,maximumFractionDigits:k});
-const records=()=>Array.from('ABCD',k=>w.rows[horizon+'/'+k]);
-const profiles=['Pulso','+ HRV, onda y respiración','+ ECG y tiempo de tránsito','+ Presión continua · ref.'];
-const dlg=$('#modal');
-function show(name,body){
- $('#modalName').textContent=name;
- $('#details').innerHTML=body;
- if(!dlg.open)dlg.showModal();
- dlg.scrollTop=0;
+const number=(n,d=0)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const buttons=(choices)=>`<div class="choices">${choices.map((x,i)=>
+  `<button data-choice="${i}" aria-pressed="${i===0}">${x}</button>`).join('')}</div>`;
+function choose(fn){
+  const items=[...document.querySelectorAll('[data-choice]')];
+  function select(index){
+    items.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    fn(index);
+  }
+  items.forEach((b,i)=>b.onclick=()=>select(i));
+  select(0);
 }
-const stats=pairs=>'<div class="stats">'+pairs.map(([n,t])=>'<div><b>'+n+'</b>'+t+'</div>').join('')+'</div>';
-const buttons=(s)=>'<button class="blue" data-go="'+s+'">Ir a '+stops[s].title+' →</button>';
-const origin=f?'Cohorte corregida':'Cohorte anterior · solo para trazabilidad';
-const letters='ABCD';
-let profile=1;
-function selectProfile(i){
- profile=i;
- const r=records()[i],a=r[limit];
- for(const b of document.querySelectorAll('[data-profile]')){
-  b.setAttribute('aria-pressed',String(+b.dataset.profile===profile));
- }
- const metrics=[
-   [num(r.auc,3),'AUROC'],
-   [num(a.sens*100,1)+' %','Avisos útiles'],
-   [num(a.fa,2),'Falsas alarmas/h'],
-   [a.lead===null?'—':num(a.lead,1)+' s','Antelación mediana']
- ];
- $('#readout').innerHTML='<b>Perfil '+letters[i]+'</b>'+metrics.map(([v,label])=>
-  '<div><strong>'+v+'</strong>'+label+'</div>').join('');
+function spread(art,body){
+  return `<div class="spread"><div class="picture">${art}</div><section class="story">${body}</section></div>`;
 }
-function renderResults(){
- const rows=records(), table=$('#plot').hidden;
- $('#plotTitle').textContent=(table?'Avisos por perfil':'AUROC por ventana')+' · '+horizon/60+' min';
- $('#switchView').textContent=table?'Ver gráfica':'Ver tabla';
- $('#plot').innerHTML=rows.map(({auc,ic},i)=>
-  '<button class="series" data-profile="'+i+'"><span class="letter">'+letters[i]+'</span><span>'+profiles[i]+'</span>'+
-  '<span class="range" aria-hidden="true"><i style="left:'+100*ic[0]+'%;width:'+100*(ic[1]-ic[0])+'%"></i>'+
-  '<b style="left:'+100*auc+'%"></b></span><strong>'+num(auc,3)+'</strong>'+
-  '<span class="sr"> AUROC, intervalo de confianza del 95 % de '+ic.map(x=>num(x,3)).join(' a ')+'</span></button>'
- ).join('')+'<div class="axis" aria-hidden="true"><span>0</span><span>0,5 · azar</span><span>1</span></div>';
- $('#bodyRows').innerHTML=rows.map((r,i)=>{
-  const a=r[limit];
-  return '<tr><th scope="row"><button class="rowLabel" data-profile="'+i+'">'+letters[i]+' · '+profiles[i]+'</button></th><td>'+r.n+'</td><td>'+num(r.auc,3)+'</td><td>'+r.ic.map(x=>num(x,3)).join(' – ')+'</td><td>'+num(a.fa,2)+'</td><td><strong>'+num(a.sens*100,1)+' %</strong></td><td>'+(a.lead===null?'—':num(a.lead,1)+' s')+'</td></tr>';
- }).join('');
- selectProfile(profile);
-}
-function experiment(){
- show('Comparativa de señales',
-  '<div class="study"><b>'+origin+'</b> · '+w.personas+' personas · '+w.con_sincope+' con síncope · '+num(w.ventanas)+' ventanas</div>'+
-  '<div class="modes"><label>Predicción a <select id="horizon">'+[60,120,300].map(h=>'<option value="'+h+'">'+h/60+' min</option>').join('')+'</select></label>'+
-  '<label>Máx. falsas alarmas/h <select id="limit"><option>1</option><option>2</option><option>4</option></select></label><button class="gold" id="switchView">Ver tabla</button></div>'+
-  '<div class="plotHead"><h3 id="plotTitle"></h3><span>Elige un perfil para ver sus avisos</span></div><div id="plot"></div>'+
-  '<div class="scroll" hidden id="resultsTable" tabindex="0" role="region" aria-label="Tabla de resultados"><table><thead><tr><th>Perfil acumulativo</th><th>Variables</th><th>AUROC</th><th>IC 95 %</th><th>Falsas/h</th><th>Avisados</th><th>Mediana</th></tr></thead><tbody id="bodyRows"></tbody></table></div>'+
-  '<div id="readout" role="status" aria-atomic="true"></div>'+
-  '<small id="plotNote">Cada punto indica el AUROC y la línea su intervalo de confianza del 95 %. D incluye presión continua como referencia. El límite de falsas alarmas cambia el umbral de aviso y mantiene el AUROC.</small>'+
-  '<details class="method"><summary>Método y fuente de los datos</summary>'+
-  '<p>Perfiles acumulativos reconstruidos con señales de mesa basculante. La validación agrupa las ventanas por persona. Los intervalos se estiman remuestreando personas.</p>'+
-  '<p>El horizonte define qué ventanas aprende a distinguir el modelo. Un aviso útil llega entre 30 y 300 s antes del episodio. La mediana solo incluye episodios avisados. Las falsas alarmas se cuentan fuera de los cinco minutos previos.</p>'+
-  '<small>Fuente · '+data.source+' · '+data.hashes[data.source]+' · Resultados exploratorios. El simulador utiliza otro modelo.</small></details>');
- $('#horizon').value=String(horizon);$('#limit').value=String(limit);
- $('#switchView').onclick=()=>{
-   $('#plot').hidden=!$('#plot').hidden;
-   $('#resultsTable').hidden=!$('#plot').hidden;
-   renderResults();
- };
- $('#horizon').onchange=e=>{horizon=+e.target.value;renderResults()};
- $('#limit').onchange=e=>{limit=+e.target.value;renderResults()};
- renderResults();
-}
-function openStop(i){
- const s=stops[i];
- if(!data && [2,3,5].includes(i)){
-   show(s.title,'<p>Faltan los resultados verificados. Vuelve a cargar la página para reintentar. Puedes seguir explorando la isla.</p>'+buttons(4)); return;
- }
- if(i===3){experiment();return}
- const scenes=[
- '<p class="box"><b>Pregunta de apertura</b><br>«Si te desmayaras en el metro, ¿cómo sabrían los demás que necesitas ayuda?»</p>'+
- stats([['Andrea','Persona de referencia. Se indica si el pulso procede del reloj, de un CSV o de la demo.'],['Lucía','Personaje ficticio. Su episodio y sus constantes se generan en el simulador.']])+
- '<p>La isla se recorre en seis paradas. En el ensayo, las flechas cambian de parada y el cronómetro mide el tiempo real. Tú decides cuándo avanzar.</p>'+buttons(1),
- '<h3>El reloj conectado a la demo</h3><p>El selector de Andrea admite la Mi Band 4 con su clave y una segunda vía para pulsómetros Bluetooth estándar. Los perfiles Galaxy, Apple, Pixel y Garmin requieren que el dispositivo emita el pulso por ese servicio.</p>'+
- '<h3>Las señales del experimento</h3><ol><li><b>A · Pulso.</b> Valores y tendencias de frecuencia cardíaca.</li><li><b>B · Smartwatch.</b> Añade variabilidad entre latidos (HRV), forma de la onda y respiración.</li><li><b>C · ECG y onda de pulso.</b> Añade el tiempo entre el pico R y el inicio de la onda.</li><li><b>D · Referencia.</b> Añade presión arterial continua.</li></ol>'+
- '<p class="box">Elegir un reloj en la demo no añade señales al modelo. El estudio reconstruye estos perfiles con señales de laboratorio.</p>'+buttons(2),
- f?'<p>La consulta del equipo a Klemenc y Bosnić permitió detectar que el archivo original correspondía a otra cohorte. La versión corregida incluye el resultado individual de cada prueba.</p>'+
- stats([[f.total,'registros originales · '+f.positives+' positivos'],[f.valid,'válidos · '+f.validPos+' positivos'],[w.personas,'evaluados · '+w.con_sincope+' positivos']])+
- '<p>Se excluyeron '+f.missing+' casos positivos sin instante localizable y '+f.noisy+' registros con ruido. '+(f.early===1?'En otro caso, el episodio ocurrió antes de poder evaluar la primera ventana (segundo 480).':'Casos sin ventana evaluable desde el segundo 480: '+f.early+'.')+'</p>'+
- '<h3>Cómo se hizo la comparación</h3><p>El Excel indica si hubo síncope. Estimamos el instante con las señales. Cada 10 s se genera una ventana. Las cinco particiones mantienen juntas las ventanas de cada persona y repetimos el proceso tres veces.</p>'+
- '<small>'+num(w.ventanas)+' ventanas de análisis. El papel de la presión en la estimación del instante obliga a interpretar D con cautela.</small>'+buttons(3):'<p>Esta copia contiene resultados previos a la corrección. Consulta la serie ml_v2 para preparar la defensa.</p>',
- '',
- '<p class="box"><b>La demo actual se abre aparte.</b> El mundo no conecta el reloj ni envía avisos. El simulador se abre en otra pestaña de este mismo sitio.</p>'+
- '<ol><li>En la demo, identifica la fuente de Andrea. Puedes usar una grabación si el reloj no está disponible.</li><li>Activa el sonido y deja desmarcada la casilla de llamadas y SMS reales para ensayar.</li><li>Pulsa «Modo presentación». Lucía está de pie en el metro. Se suceden el aviso personal, la llamada simulada y la cuenta atrás.</li><li>Tras la locución de nivel 3, Andrea ayuda a Lucía. Espera al cierre y vuelve a esta pestaña para continuar al Faro.</li></ol>'+
- '<a class="button gold" target="_blank" rel="noopener noreferrer" href="./index.html">Abrir el simulador ↗</a>'+
- '<small>El tiempo de ensayo sigue contando mientras la demo está abierta. El guion del simulador tiene su propia pausa.</small>',
- data?'<h3>El motor v0 de la demo</h3><p>Resultados históricos de nivel 1 con al menos 30 s de antelación. El motor conserva el entrenamiento anterior a la corrección del estudio.</p>'+
- stats([[num(100*d.sim,1)+' %','de '+d.simN+' episodios simulados avisados'],[num(100*d.tilt,1)+' %','de '+d.tiltN+' positivos de la cohorte antigua avisados']])+
- '<p>Avisos falsos de nivel 1 por hora en registros sanos del estudio anterior: '+num(d.fa,3)+'. El Observatorio compara otros modelos sobre una muestra diferente.</p>'+
- '<p class="box"><b>Cierre sugerido</b><br>«Hemos probado cómo coordinar los avisos. Ahora debemos comprobar si podemos anticipar episodios reales con suficiente margen y pocas falsas alarmas».</p>'+
- '<small>Prototipo educativo sin validación clínica. Fuente histórica · web/js/model_v0.json · '+data.hashes['web/js/model_v0.json']+'</small>'+buttons(0):''
- ];
- show(s.title,scenes[i]);
+const heading=(kicker,title)=>`<div class="kicker">${kicker}</div><h3>${title}</h3>`;
+const output='<div id="response" aria-live="polite"></div>';
+function explain(title,body){
+  $('#response').innerHTML=`<h4>${title}</h4><p>${body}</p>`;
 }
 
-$('#close').onclick=()=>dlg.close();
-$('#details').onclick=e=>{
- const option=e.target.closest('[data-profile]');
- if(option){selectProfile(+option.dataset.profile);return}
- const b=e.target.closest('[data-go]');
- if(b){dlg.close();go(+b.dataset.go)}
-};
-return {open:openStop, show, reset(){horizon=120;limit=2;profile=1}};
+function plaza(root){
+  root.innerHTML=spread(plazaArt(),heading('En la plaza','¿Quién ayudaría a Lucía en el metro?')+
+    `<p>Dos personas coinciden en el andén. Una empieza a encontrarse mal. La otra todavía no lo sabe.</p>`+
+    buttons(['Lucía','Andrea','PulseKin'])+output);
+  const chapters=[
+    ['La pasajera','Lucía es un personaje ficticio. La simulación genera su pulso y su episodio de síncope mientras espera el tren.'],
+    ['La persona que está cerca','Andrea lleva un reloj y puede acudir en su ayuda. Su pulso puede venir del dispositivo, de una grabación o de la demo.'],
+    ['Del pulso al aviso','¿Podemos detectar un cambio a tiempo? ¿Y cómo pedimos ayuda si Lucía no responde? Vamos a probar las dos ideas.']
+  ];
+  choose(i=>{
+    $('.picture').dataset.person=i;
+    explain(...chapters[i]);
+  });
+}
+
+function workshop(root){
+  root.innerHTML=spread(`<div class="watchStage">
+    <div id="model"><span>Preparando el reloj…</span></div>
+    <div class="sample">Arrastra para girar · pulso simulado</div>
+    <div id="sensorLabel" hidden>Sensor óptico · pulso</div>
+    <button id="flip" hidden>↻ Ver sensor</button></div>`,
+    heading('Reloj de Andrea','Del reloj al modelo')+
+    `<label class="sr" for="device">Dispositivo de Andrea</label><select id="device">${WATCHES.map(w=>
+      `<option value="${w.id}">${w.short}</option>`).join('')}</select>
+    <p id="connection"></p>
+    <h4>Perfiles del estudio</h4>`+buttons(['A','B','C','D'])+output+
+    '<small>Las señales se reconstruyen en laboratorio. Cambiar de reloj aquí solo cambia la ilustración y la guía de conexión.</small>');
+  let viewer,active=true;
+  const device=$('#device');
+  function select(){
+    const w=WATCHES[device.selectedIndex];
+    const info={
+      miband4:'La Mi Band 4 usa su propia clave. La demo puede recibir pulso y pasos.',
+      garmin:'Activa la transmisión de frecuencia cardiaca. El simulador recibe el pulso por Bluetooth.',
+      generic:'El simulador admite una banda de pecho o un reloj que transmita el pulso por Bluetooth estándar.'
+    };
+    $('#connection').textContent=info[w.id]||'Para recibir el pulso, el reloj debe emitirlo mediante una app compatible con el servicio Bluetooth de frecuencia cardiaca.';
+    viewer?.set(w.id);
+  }
+  device.onchange=select;
+  select();
+  const profiles=[
+    ['Pulso','Frecuencia cardiaca, cambios recientes y diferencias frente al reposo.'],
+    ['A + forma de la onda','Añadimos variabilidad entre latidos, forma de la onda de pulso y respiración estimada.'],
+    ['B + electrocardiograma','Medimos el tiempo del pico R del ECG al inicio de la onda de pulso.'],
+    ['C + presión continua','Referencia de laboratorio. La presión también interviene al estimar el instante del episodio.']
+  ];
+  choose(i=>explain(...profiles[i]));
+  import('./watch.js').then(({mount})=>{
+    if(!active)return;
+    viewer=mount($('#model'),$('#flip'),$('#sensorLabel'));
+    select();
+  }).catch(()=>{
+    if(active)$('#model').innerHTML='<p>Vista 3D no disponible. Puedes explorar los dispositivos y perfiles.</p>';
+  });
+  return ()=>{active=false;viewer?.dispose()};
+}
+
+function lab(root,{flow:f,watch:w}){
+  const stages=[
+    [f.total,f.positives,'Pruebas de partida','Klemenc y Bosnić corrigieron la cohorte tras la consulta del equipo. El Excel indica quién tuvo un síncope durante la prueba en mesa basculante.'],
+    [f.valid,f.validPos,'Control de calidad',`Excluimos ${f.missing} positivos sin un instante localizable y ${f.noisy} registros con ruido. Estimamos el momento del episodio a partir de las señales.`],
+    [w.personas,w.con_sincope,'Primera ventana',`Empezamos a los 480 s y avanzamos cada 10 s. ${f.early===1?'Un episodio ocurrió antes de la primera ventana evaluable.':f.early+' registros quedaron sin ventanas evaluables.'}`],
+    [w.ventanas,null,'Validación por persona','En cada partición, todas las ventanas de una persona quedan juntas. Usamos cinco grupos y tres repeticiones para evaluar con personas distintas de las de entrenamiento.']
+  ];
+  root.innerHTML=spread(`<div class="cohort"><div id="total"></div><div id="matrix"></div><div id="legend"></div></div>`,
+    heading('Mesa basculante','De personas a ventanas')+
+    '<p>Sigue cada paso de la muestra corregida.</p>'+
+    buttons(stages.map(([n])=>number(n)))+output+
+    '<button class="blue" id="stepLab"></button>');
+  const matrix=$('#matrix');
+  const cols=Math.ceil(Math.sqrt(f.total*1.65));
+  matrix.style.setProperty('--cols',cols);
+  function stage(i){
+    const [n,pos,title,body]=stages[i];
+    $('#total').innerHTML=`<strong>${number(n)}</strong> ${i===3?'ventanas':'personas'}`;
+    if(i<3){
+      if(!matrix.querySelector('i'))matrix.innerHTML='<i></i>'.repeat(f.total);
+      [...matrix.children].forEach((el,j)=>{
+        el.className=j<f.positives?(j<pos?'positive':'out'):(j-f.positives<n-pos?'negative':'out');
+      });
+      $('#legend').innerHTML=`<span><i class="positive"></i>${pos} con síncope</span><span><i class="negative"></i>${n-pos} sin síncope</span>${f.total-n?`<span><i class="out"></i>${f.total-n} fuera</span>`:''}`;
+    }else{
+      matrix.innerHTML=`<div class="folds">${Array.from({length:5},(_,k)=>`<div><b>Grupo ${k+1}</b>${Array.from({length:5},(_,j)=>`<span class="${k===j?'held':''}"></span>`).join('')}</div>`).join('')}</div>`;
+      $('#legend').innerHTML='<span><i class="negative"></i>Entrenamiento</span><span><i class="positive"></i>Evaluación</span><span>Esquema de 1 repetición</span>';
+    }
+    explain(title,body);
+    $('#stepLab').textContent=i===3?'↺ Repetir proceso':stages[i+1][2]+' →';
+    $('#stepLab').onclick=()=>$('[data-choice="'+((i+1)%4)+'"]').click();
+  }
+  choose(stage);
+}
+
+function metro(root,launch){
+  root.innerHTML=spread(metroArt(),heading('Andén 05 · Simulación','El tren está llegando')+
+    '<p>Lucía lleva un rato de pie. Hace calor y el reloj detecta un cambio de pulso.</p>'+
+    buttons(['Nivel 1','Nivel 2','Nivel 3'])+output+
+    `<button id="board" class="gold">▶ Entrar al simulador</button>
+    <small>Comprueba la fuente de Andrea, el sonido y la opción de ayuda. Para ensayar, deja desmarcada la opción de llamadas reales y pulsa «Modo presentación».</small>
+    <a class="separate" target="_blank" rel="noopener noreferrer" href="./index.html">Abrir en otra pestaña ↗</a>`);
+  const steps=[
+    ['Aviso personal','El reloj avisa a Lucía en voz baja. Está pendiente del tren y sigue esperando.'],
+    ['Llamada a la familia','Al aumentar el riesgo, PulseKin activa el aviso al contacto familiar.'],
+    ['Ayuda en el andén','Tras la caída y la cuenta atrás, se oye la petición de ayuda. Andrea acude y la familia recibe otro aviso.']
+  ];
+  choose(i=>explain(...steps[i]));
+  $('#board').onclick=launch;
+}
+
+function faro(root,{demo:d,hashes}){
+  root.innerHTML=spread(faroArt(),heading('Fin del recorrido','¿Qué hemos demostrado?')+
+    '<p>La demo enseña cómo coordinar los avisos. La capacidad de anticipar episodios reales sigue en estudio.</p>'+
+    buttons(['Demo v0','Límites','Futuro'])+output+
+    '<small>Prototipo educativo sin validación clínica. Motor histórico v0 · '+hashes['web/js/model_v0.json']+'</small>');
+  choose(i=>{
+    if(i===0){
+      $('#response').innerHTML=`<div class="pair"><div><strong>${number(100*d.sim,1)} %</strong>${d.simN} episodios simulados</div><div><strong>${number(100*d.tilt,1)} %</strong>${d.tiltN} positivos del estudio anterior</div></div>
+        <p>Porcentaje de episodios con aviso de nivel 1 al menos 30 s antes.</p>`;
+    }else if(i===1){
+      explain('Dos evaluaciones distintas',`El motor v0 registró ${number(d.fa,3)} falsas alarmas/h en registros sanos del estudio anterior. El Observatorio evalúa otros modelos sobre la cohorte corregida.`);
+    }else{
+      explain('Próxima prueba','Evaluar el sistema con datos de relojes en la vida diaria y medir cuántos avisos llegan a tiempo y cuántos interrumpen sin motivo.');
+    }
+  });
+}
+
+export function panels(data,stops,go,{overview,enter,leave}){
+  const dlg=$('#modal'),root=$('#details'),obs=observatory(data);
+  let cleanup;
+  function clear(){
+    cleanup?.();cleanup=null;
+    root.replaceChildren();
+    dlg.className='';
+    delete dlg.dataset.room;
+  }
+  function show(name,body){
+    clear();
+    $('#modalName').textContent=name;
+    root.innerHTML=body;
+    if(!dlg.open)dlg.showModal();
+    dlg.scrollTop=0;
+  }
+  function open(i){
+    const s=stops[i];
+    if(!data&&[2,3,5].includes(i)){
+      show(s.title,'<p>Faltan los resultados verificados. Puedes continuar el recorrido.</p><button class="blue" data-go="4">Ir al Metro →</button>');return;
+    }
+    clear();
+    enter(s);
+    dlg.className='room';
+    dlg.dataset.room=i;
+    $('#modalName').textContent=s.title;
+    $('#ordinal').textContent='0'+(i+1);
+    $('#slot').textContent=s.slot;
+    $('#progress').innerHTML=stops.map((stop,j)=>`<i class="${j<=i?'passed':''}"></i>`).join('');
+    $('#continue').textContent=i===5?'Vista general  ↗':stops[i+1].title+'  →';
+    $('#continue').onclick=()=>{dlg.close();i===5?overview():go(i+1)};
+    const openMetro=()=>metro(root,()=>{
+      dlg.classList.add('boarding');
+      root.innerHTML='<iframe title="Simulador de PulseKin" src="./index.html" allow="bluetooth"></iframe>';
+      $('#return').focus();
+      $('#return').onclick=()=>{
+        dlg.classList.remove('boarding');
+        openMetro();
+        $('#board').focus();
+      };
+    });
+    cleanup=[()=>plaza(root),()=>workshop(root),()=>lab(root,data),()=>obs.open(root),openMetro,()=>faro(root,data)][i]();
+    dlg.showModal();
+    root.scrollTop=0;
+  }
+  $('#close').onclick=()=>dlg.close();
+  $('#back').onclick=()=>dlg.close();
+  dlg.addEventListener('close',()=>{
+    if(dlg.open)return;
+    if(dlg.classList.contains('room'))leave();
+    clear();
+  });
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('[data-go]');
+    if(b){dlg.close();go(+b.dataset.go)}
+  });
+  return {open,show,reset:obs.reset};
 }

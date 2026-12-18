@@ -56,6 +56,11 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
     bearing=s.yaw+.21;pitch=.57;span=Math.max(32,26/aspect);zoom=1;
     dirty=true;
   }
+  function enter(s){
+    aim.set(s.x,s.i===5?9:4,s.z);
+    bearing=s.yaw;pitch=.28;span=Math.max(12,14/aspect);zoom=1;
+    dirty=true;
+  }
   function follow(){
     bearing=0;pitch=.79;span=Math.max(34,30/aspect);zoom=1;dirty=true;
   }
@@ -91,13 +96,14 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
   let last=0,painted=0;
   function frame(t){
     const dt=Math.min(mode()==='travel'?.16:.06,(t-last)/1000);last=t;
-    if(document.hidden||modal.open)return;
+    if(document.hidden||modal.open&&!modal.classList.contains('room'))return;
     const driving=mode()==='drive'||mode()==='travel';
     if(driving){
       step(dt,level.barriers);
       if(mode()!=='stop')aim.set(bus.x,1,bus.z-2.6);
     }
     const error=eye.distanceTo(aim)+Math.abs(azimuth-bearing)+Math.abs(tilt-pitch)+Math.abs(distance-span*zoom);
+    if(modal.open&&!dirty&&error<.025)return;
     const moved=level.bus.position.x!==bus.x||level.bus.position.z!==bus.z||level.bus.rotation.y!==bus.angle;
     if(!dirty&&!moved&&dusk===evening&&error<.0005&&(reduced.matches||t-painted<65))return;
     painted=t;
@@ -129,5 +135,5 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
     renderer.render(scene,camera);
   }
   renderer.setAnimationLoop(frame);
-  return {focus,follow,route,lines,overview:()=>{overview();dirty=true},zoom:magnify};
+  return {focus,enter,follow,route,lines,overview:()=>{overview();dirty=true},zoom:magnify};
 }

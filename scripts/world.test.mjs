@@ -6,6 +6,8 @@ import {stops,parks} from '../web/js/world/route.js';
 import {network} from '../web/js/world/travel.js';
 import {buildIsland} from '../web/js/world/island.js';
 import {lights} from '../web/js/world/dusk.js';
+import {readFileSync} from 'node:fs';
+import {compatible} from '../web/js/world/observatory.js';
 
 // Only the lettering on the buildings needs a canvas. Geometry comes from Three.js.
 function build(scene){
@@ -52,4 +54,28 @@ test('El anochecer se puede deshacer',()=>{
     assert.equal(level.water.uniforms.dusk.value,amount);
     assert.equal(level.windows.emissiveIntensity,amount);
   }
+});
+
+const readData=name=>JSON.parse(readFileSync(new URL('../web/data/'+name+'.json',import.meta.url),'utf8'));
+test('Las 12 curvas concuerdan con los resultados y solo contienen agregados',()=>{
+  const data=readData('resultados'),roc=readData('roc');
+  assert.deepEqual(Object.keys(roc).sort(),['curves','schema','sourceHash']);
+  assert.equal(Object.keys(roc.curves).length,12);
+  assert(compatible(roc,data));
+  for(const curve of Object.values(roc.curves)){
+    assert.deepEqual(Object.keys(curve).sort(),['auc','tpr']);
+  }
+});
+
+test('El Observatorio oculta curvas ausentes, de otro informe o incoherentes',()=>{
+  const data=readData('resultados'),roc=readData('roc');
+  assert(!compatible(null,data));
+  assert(!compatible({...roc,sourceHash:'otro'},data));
+  const line=roc.curves['120/B'];
+  line.tpr[100]=2;
+  assert(!compatible(roc,data));
+  line.tpr=Array.from({length:201},(_,i)=>i/200);
+  assert(!compatible(roc,data));
+  delete roc.curves['120/B'];
+  assert(!compatible(roc,data));
 });

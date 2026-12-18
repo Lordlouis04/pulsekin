@@ -2,21 +2,32 @@
 
 En la rama `pulsekin-world`, desde la carpeta CapstoneProject y con Node instalado, ejecutar `node scripts/serve.mjs 8000`. Abrir [el mundo local](http://127.0.0.1:8000/mundo.html). Los módulos ES y el JSON necesitan un servidor HTTP. Las dependencias de Three.js ya están en el proyecto.
 
-La raíz y [el simulador](http://127.0.0.1:8000/index.html) siguen disponibles de forma independiente. La parada Metro abre el simulador en otra pestaña del mismo sitio. La sesión de exposición sigue avanzando en la primera pestaña. Volver a ella para el cierre. El servidor local no ejecuta las funciones de Twilio. Ensayar con la modalidad simulada.
+La raíz y [el simulador](http://127.0.0.1:8000/index.html) siguen disponibles de forma independiente. La parada Metro carga esa misma página dentro del mundo al pulsar **Entrar al simulador**. **Volver al andén** cierra la instancia y su conexión con el reloj. El cronómetro de la exposición sigue avanzando. Si se necesita dejar el reloj conectado durante el recorrido, usar el enlace a otra pestaña y conservar solo una instancia activa. El servidor local no ejecuta las funciones de Twilio. Ensayar con la modalidad simulada.
 
 ## Ensayar
 
-1. Pulsar **Ensayar 15 min**. El cronómetro indica tiempo transcurrido. Pausar o continuar con el mismo botón. La cruz finaliza el ensayo.
+1. Pulsar **Ensayar 15 min**. El cronómetro indica tiempo transcurrido. Pausar o continuar con el mismo botón, también dentro de las fichas. La cruz de cada ficha vuelve a la parada. La cruz junto al cronómetro en la isla finaliza el ensayo.
 2. Elegir destino con las flechas, los números 1 a 6 o el mapa (M). El minibús recorre las calles y el minimapa indica en amarillo el camino restante. **Saltar viaje** lleva a la parada y E abre la ficha directamente. Esc cierra una ficha o recupera el plano de la isla. Con movimiento reducido o lejos de la carretera, el viaje es inmediato.
 3. En el Observatorio, pulsar cada perfil en la gráfica o su nombre en la tabla. Comparar los avisos útiles y la antelación a igual horizonte y límite de falsas alarmas. El acceso **Resultados ML** abre la comparativa directamente. Los datos corresponden a señales reconstruidas a partir del tilt test corregido. El Faro explica por separado las cifras históricas del motor v0 de la demo.
 4. Explorar con WASD, espacio para frenar y arrastre para girar la cámara. También hay controles táctiles. La lista del mapa está disponible aunque falle WebGL.
 5. Para el cierre, pulsar la luna y viajar al Faro con 6. El sol recupera el día. El cambio de iluminación es opcional.
 
-Después de cambiar edificios o carreteras, ejecutar `node --test scripts/world.test.mjs` para comprobar los 30 trayectos, la duración prevista del guion y el cambio de luz.
+### Guion interactivo
+
+| Minutos | Parada | Acción para la defensa |
+|---|---|---|
+| 00:00–01:30 | Plaza | Pulsar Lucía, Andrea y PulseKin para presentar el problema y los dos papeles del simulador. |
+| 01:30–03:15 | Taller | Girar el reloj, mostrar el sensor y comparar los perfiles A y B. Los seis dispositivos se leen del catálogo del simulador. Los modelos 3D son ilustrativos y la esfera usa un ejemplo fijo. La selección solo afecta al Taller. |
+| 03:15–05:45 | Laboratorio | Avanzar con el botón azul desde la cohorte corregida hasta la validación. Los círculos son recuentos agregados. Cada columna de la última matriz representa una partición. |
+| 05:45–09:00 | Observatorio | Comparar B y C a 2 min, seleccionar Curvas ROC, alternar a Tabla y ajustar las falsas alarmas. Abrir Método si hay preguntas. |
+| 09:00–13:00 | Metro | Explorar los tres niveles, entrar, comprobar la fuente de Andrea, el sonido y la opción de ayuda, dejar desactivadas las llamadas reales y usar Modo presentación. El cronómetro y la pausa del simulador son independientes. Volver al andén después del cierre. |
+| 13:00–15:00 | Faro | Contrastar los avisos simulados e históricos, explicar las limitaciones y terminar en Vista general. |
+
+Ejecutar `node --test scripts/world.test.mjs` para comprobar los 30 trayectos, la duración prevista, la iluminación y la coherencia de las curvas.
 
 ## Cambiar las cifras de la defensa
 
-La aplicación solo lee `web/data/resultados.json`. Una copia del repositorio con este archivo funciona sin el dataset. Para regenerarlo desde una ejecución revisada se necesitan los archivos locales de la misma versión del experimento:
+La aplicación lee los agregados de `web/data/resultados.json` y las curvas opcionales de `web/data/roc.json`. El navegador funciona sin el dataset. Para regenerar los resultados hacen falta los archivos locales de la misma versión del experimento.
 
 - `ml_v2/reports/watch_v1.json` y `ml_v2/data/processed/tilt/_labels.csv` para el estudio corregido.
 - `web/js/model_v0.json` para la ficha histórica del simulador.
@@ -29,6 +40,17 @@ python scripts/export_world.py --comprobar
 git diff -- web/data/resultados.json
 ```
 
-El exportador usa la biblioteca estándar de Python. Comprueba los perfiles, intervalos y recuentos antes de sustituir la copia. Recargar el navegador para leer los datos. Si cambia el protocolo de etiquetado, la frecuencia de ventanas o el motor v0, revisar expresamente el exportador y los textos. No se vuelve a entrenar ni se cambian umbrales con este proceso.
+El exportador usa la biblioteca estándar de Python. Comprueba los perfiles, intervalos y recuentos antes de sustituir la copia. Recargar el navegador para leer los datos. Si cambia el protocolo de etiquetado, la frecuencia de ventanas o el motor v0, revisar expresamente el exportador y los textos. Este primer paso conserva el entrenamiento y los umbrales.
+
+### Regenerar las curvas ROC
+
+Cuando cambia el informe, el Observatorio mantiene los intervalos y la tabla y oculta las curvas desactualizadas. Para recuperarlas, usar la caché de características generada localmente por la misma ejecución de `ml_v2/watch_experiment.py`. Utilizar únicamente archivos pickle propios y de confianza. Si se cambian los hiperparámetros, variables o particiones del experimento, actualizar también el cálculo en `scripts/export_roc.py`.
+
+```powershell
+.venv\Scripts\python.exe scripts/export_roc.py
+node --test scripts/world.test.mjs
+```
+
+El segundo paso tarda varios minutos. Repite el ajuste de los clasificadores por partición con las mismas semillas. Comprueba la muestra y los doce AUROC redondeados a tres decimales. Solo guarda 201 sensibilidades agregadas por curva en una cuadrícula de tasas de falsos positivos del 0 al 100 % y la referencia al informe. Los AUROC mostrados proceden del cálculo completo. Este proceso conserva intacto el motor del simulador.
 
 Mantener privados los datos individuales, cachés, claves y registros de ejecución. Comprobar el listado de archivos preparados antes de hacer commit. La rama de desarrollo no necesita publicar cambios en main.

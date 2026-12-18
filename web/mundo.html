@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Isla del Pulso · PulseKin</title>
 <link rel="stylesheet" href="./css/world.css">
+<link rel="stylesheet" href="./css/rooms.css">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -52,8 +53,20 @@
  <div id="speed" hidden><b>0</b> km/h</div>
 </main>
 <dialog id="modal" aria-labelledby="modalName">
- <div class="head"><h2 id="modalName"></h2><button id="close" aria-label="Cerrar">×</button></div>
+ <div class="head">
+  <button class="blue" id="return">← Volver al andén</button>
+  <span id="ordinal" aria-hidden="true"></span>
+  <h2 id="modalName"></h2>
+  <span id="slot"></span>
+  <button id="roomTime" hidden></button>
+  <button id="close" aria-label="Cerrar">×</button>
+ </div>
  <div id="details"></div>
+ <footer>
+  <button id="back">← Isla</button>
+  <div id="progress" aria-hidden="true"></div>
+  <button id="continue" class="gold"></button>
+ </footer>
 </dialog>
 <script type="module" src="./js/world/main.js"></script>
 </body>
