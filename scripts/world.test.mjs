@@ -7,7 +7,7 @@ import {network} from '../web/js/world/travel.js';
 import {buildIsland} from '../web/js/world/island.js';
 import {lights} from '../web/js/world/dusk.js';
 import {readFileSync} from 'node:fs';
-import {compatible} from '../web/js/world/observatory.js';
+import {compatible,comparison,detailWidth} from '../web/js/world/observatory.js';
 import {mapView,tracking,streetView,threshold,lensRig,blend,ease} from '../web/js/world/camera.js';
 import {createInterior} from '../web/js/world/interiors.js';
 
@@ -142,8 +142,77 @@ test('Las 12 curvas concuerdan con los resultados y solo contienen agregados',()
   assert.equal(Object.keys(roc.curves).length,12);
   assert(compatible(roc,data));
   for(const curve of Object.values(roc.curves)){
-    assert.deepEqual(Object.keys(curve).sort(),['auc','tpr']);
+    assert.deepEqual(Object.keys(curve).sort(),['auc','points','tpr']);
+    assert.deepEqual(Object.keys(curve.points),['1','2','4']);
+    for(const point of Object.values(curve.points))assert.deepEqual(Object.keys(point).sort(),['cut','fpr','tpr']);
   }
+});
+
+test('Los 36 umbrales cambian los avisos y el punto ROC sin alterar el área',()=>{
+  const data=readData('resultados'),{curves}=readData('roc');
+  for(const h of [60,120,300]){
+    const groups=[1,2,4].map(limit=>comparison(data,curves,h,limit));
+    for(const [i,key] of Array.from('ABCD').entries()){
+      const id=h+'/'+key;
+      const series=groups.map(g=>g[i]);
+      assert.equal(new Set(series.map(r=>r.auc)).size,1);
+      for(const [j,limit] of [1,2,4].entries()){
+        const {point,alarm,auc}=series[j];
+        assert.equal(auc,curves[id].auc);
+        assert.deepEqual(point,curves[id].points[limit]);
+        assert.deepEqual(alarm,data.watch.rows[id][limit]);
+        assert(alarm.fa<=limit);
+        if(j>0){
+          const previous=series[j-1];
+          assert(point.cut<=previous.point.cut);
+          assert(point.fpr>=previous.point.fpr&&point.tpr>=previous.point.tpr);
+          assert(alarm.sens>=previous.alarm.sens);
+        }
+      }
+    }
+  }
+});
+
+test('La escala de detalle incluye todos los puntos y se adapta a informes nuevos',()=>{
+  const {curves}=readData('roc');
+  for(const h of [60,120,300]){
+    const lines=Array.from('ABCD',k=>curves[h+'/'+k]);
+    const width=detailWidth(lines);
+    for(const line of lines)for(const p of Object.values(line.points))assert(p.fpr<=width);
+    for(const line of lines)for(const p of Object.values(line.points))p.fpr=0.11;
+    assert.equal(detailWidth(lines),0.2);
+    lines[3].points[4].fpr=0.912;
+    assert.equal(detailWidth(lines),1);
+  }
+});
+
+test('Con curvas antiguas o puntos incoherentes siguen disponibles las cifras de avisos',()=>{
+  const data=readData('resultados'),roc=readData('roc');
+  assert(!compatible({...roc,schema:1},data));
+  const points=roc.curves['120/B'].points;
+  for(const bad of [{cut:null},{fpr:2},{tpr:-1},{tpr:1,fpr:0},{cut:0}]){
+    const saved=points[2];
+    points[2]={...saved,...bad};
+    assert(!compatible(roc,data));
+    points[2]=saved;
+  }
+  delete points[2];
+  assert(!compatible(roc,data));
+  const fallback=comparison(data,undefined,120,4)[1];
+  assert.equal(fallback.point,undefined);
+  assert.equal(fallback.alarm.sens,data.watch.rows['120/B'][4].sens);
+});
+
+test('El minibús recibe las sombras sin invalidar las de la isla',()=>{
+  let parts=0,instances=0;
+  level.bus.traverse(obj=>{
+    if(!obj.isMesh)return;
+    ++parts;
+    if(obj.isInstancedMesh)instances+=obj.count;
+    assert.equal(obj.castShadow,false);
+  });
+  assert(instances>=15);
+  assert(parts<=14);
 });
 
 test('El Observatorio oculta curvas ausentes, de otro informe o incoherentes',()=>{

@@ -27,6 +27,7 @@ export function buildIsland(scene) {
     draw();
     moving=null;
   }
+  const coachwork=[];
   let frame=new T.Matrix4(), target=null;
   function local(x,y,z,angle,fn){
     const prev=frame;
@@ -37,8 +38,9 @@ export function buildIsland(scene) {
     pivot.position.set(x,y,z);pivot.rotation.set(rx,ry,rz);pivot.scale.set(w,h,d);pivot.updateMatrix();
     const m=frame.clone().multiply(pivot.matrix);
     if(target){
+      if(target===bus&&g===cube){coachwork.push([m,new T.Color(c)]);return}
       const o=new T.Mesh(g,new T.MeshStandardMaterial({color:c,flatShading:true}));
-      o.applyMatrix4(m);o.castShadow=o.receiveShadow=true;target.add(o);
+      o.applyMatrix4(m);o.receiveShadow=true;target.add(o);
     }else{
       const material=c==='#ffdf60'?bulbs:c==='#ff374d'?heart:c===sky||c===glass?windows:matte;
       if(moving){moving(g,c,material,m);return}
@@ -441,6 +443,18 @@ export function buildIsland(scene) {
     box(white,s*.65,.94,1.76,.36,.25,.08);box('#ff2f2c',s*.6,.9,-1.78,.26,.24,.1);
   }
   box(navy,0,.52,1.79,1.92,.17,.16);
+  const body=new T.InstancedMesh(cube,matte,coachwork.length);
+  coachwork.forEach(([matrix,color],i)=>{body.setMatrixAt(i,matrix);body.setColorAt(i,color)});
+  body.receiveShadow=true;
+  bus.add(body);
+  // Like the other vehicles, only receive the baked island shadows. A soft
+  // contact patch follows the wheels without invalidating the whole sun map.
+  const contact=new T.Mesh(new T.CircleGeometry(1,24),
+    new T.MeshBasicMaterial({color:'#16203a',opacity:.36,transparent:true,depthWrite:false}));
+  contact.rotation.x=-PI/2;contact.scale.set(1.38,2.1,1);
+  contact.position.set(.13,-.008,-.1);
+  contact.raycast=()=>{};
+  bus.add(contact);
   const wheels=[];
   for(const x of [-.89,.89])for(const z of [-1.1,1.1]){
     const tire=new T.Group();tire.position.set(x,.44,z);bus.add(tire);target=tire;

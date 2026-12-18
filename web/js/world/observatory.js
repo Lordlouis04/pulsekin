@@ -3,59 +3,100 @@ const colors=['#8263c2','#007574','#d54536','#365ca8'];
 const keys='ABCD';
 const fmt=(n,d=3)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const $=s=>document.querySelector(s);
+const limits=[1,2,4];
+const percent=n=>fmt(n*100,1)+' %';
+const unit=n=>Number.isFinite(n)&&n>=0&&n<=1;
+
+export function comparison(data,curves,h,limit){
+  return Array.from(keys,k=>{
+    const id=h+'/'+k,row=data.watch.rows[id];
+    return {...row,alarm:row[limit],point:curves?.[id]?.points[limit]};
+  });
+}
 
 // Never draw a curve for a changed report, even when rounded areas happen to match.
 export function compatible(roc,data){
-  if(roc?.schema!==1||!data?.hashes?.[data.source]||roc.sourceHash!==data.hashes[data.source])return false;
+  if(roc?.schema!==2||!data?.hashes?.[data.source]||roc.sourceHash!==data.hashes[data.source])return false;
   return Object.entries(data.watch.rows).every(([key,row])=>{
     const line=roc.curves?.[key],a=line?.tpr;
     if(line?.auc!==row.auc||!Array.isArray(a)||a.length!==201||a.at(-1)!==1)return false;
     if(!a.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=1&&(!i||a[i-1]<=v)))return false;
+    let prev;
+    for(const limit of limits){
+      const p=line.points?.[limit];
+      if(!p||![p.cut,p.fpr,p.tpr].every(unit))return false;
+      if(prev&&(p.cut>prev.cut||p.fpr<prev.fpr||p.tpr<prev.tpr))return false;
+      // Allow vertical steps at a grid boundary. The curve samples retain
+      // the highest sensitivity at or below each false-positive rate.
+      const lo=Math.ceil((p.fpr-.000001)*200)-1,hi=Math.min(200,Math.ceil((p.fpr+.000001)*200));
+      if((lo>=0&&a[lo]>p.tpr+.00001)||p.tpr>a[hi]+.00001)return false;
+      prev=p;
+    }
     const lower=a.slice(0,-1).reduce((sum,v)=>sum+v,0)/200;
     return row.auc>=lower-.00051 && row.auc<=lower+.00551;
   });
 }
 
-function rocChart(lines,selected){
-  const axes=[0,.25,.5,.75,1].map((v,i)=>{
-    const x=52+414*v,y=200-v*182,n=fmt(v,i%2?2:i===2?1:0);
+// Keep a common scale across all limits and profiles of this horizon.
+export function detailWidth(lines){
+  const max=Math.max(...lines.flatMap(line=>limits.map(l=>line.points[l].fpr)));
+  return Math.min(1,Math.max(1,Math.ceil(max*10))/10);
+}
+const tick=value=>fmt(100*value,Math.round(1000*value)%10?1:0)+'%';
+function rocChart(lines,selected,point,zoom){
+  const width=detailWidth(lines),end=zoom?width:1;
+  const axes=[0,.25,.5,.75,1].map(v=>{
+    const x=52+414*v,y=200-v*182;
     return `<path stroke="#b8cbc8" d="M${x} 18V200M52 ${y}H466"/>
-      <text x="${x}" y="218" text-anchor="middle">${n}</text><text x="44" y="${y+4}" text-anchor="end">${n}</text>`;
+      <text x="${x}" y="218" text-anchor="middle">${tick(v*end)}</text><text x="44" y="${y+4}" text-anchor="end">${tick(v)}</text>`;
   }).join('');
   const paths=[0,1,2,3].sort((a,b)=>(a===selected)-(b===selected)).map(i=>{
-    const points=lines[i].map((n,j)=>(52+j*2.07).toFixed(2)+','+(200-182*n).toFixed(2)).join(' ');
+    // Include all three exact points, even between two of the 201 grid samples.
+    const samples=lines[i].tpr.slice(0,Math.round(200*end)+1).map((tpr,j)=>({fpr:j/200,tpr}));
+    samples.push(...Object.values(lines[i].points));
+    samples.sort((a,b)=>a.fpr-b.fpr||a.tpr-b.tpr);
+    const points=samples.map(p=>(52+p.fpr*414/end).toFixed(2)+','+(200-182*p.tpr).toFixed(2)).join(' ');
     return `<polyline points="52,200 ${points}" stroke="${colors[i]}" stroke-width="${i===selected?3.7:2}" opacity="${i===selected?1:.48}"/>`;
   }).join('');
-  return `<svg class="roc" role="img" aria-label="Curvas ROC por ventana. Perfil ${keys[selected]} resaltado" viewBox="0 0 490 245">
+  const x=52+414*point.fpr/end,y=200-182*point.tpr;
+  const info='Falsos positivos '+percent(point.fpr)+' · Sensibilidad '+percent(point.tpr);
+  return `<svg class="roc" role="img" aria-label="Curvas ROC por ventana hasta ${tick(end)} de falsos positivos. Perfil ${keys[selected]}. ${info}" viewBox="-12 0 508 245">
     <g class="axisLabels">${axes}<text x="259" y="238" text-anchor="middle">Tasa de falsos positivos</text>
-      <text transform="translate(12 109) rotate(-90)" text-anchor="middle">Sensibilidad</text></g>
-    <path d="M52 200L466 18" stroke="#718591" stroke-width="1.4" stroke-dasharray="5 6"/>${paths}</svg>`;
+      <text transform="translate(-1 109) rotate(-90)" text-anchor="middle">Sensibilidad</text></g>
+    <path d="M52 200L466 ${200-182*end}" stroke="#718591" stroke-width="1.4" stroke-dasharray="5 6"/>${paths}
+    <g class="operating" transform="translate(${x} ${y})">
+      <path d="M${52-x} 0H0V${200-y}" stroke="#162843" stroke-dasharray="3 4" stroke-width="1.8"/>
+      <circle r="10" fill="white"/><circle r="7" stroke-width="3" stroke="#18253f" fill="#ffce5e"/>
+    </g></svg><div class="curve-foot"><div class="point-label">${info}</div>
+    ${width<1?`<button id="zoom-roc" aria-pressed="${zoom}" title="Cambiar la escala de falsos positivos">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M6 10h8${zoom?'':'M10 6v8'}"/></svg>
+    ${zoom?'Ver todo':'0–'+tick(width)}</button>`:''}</div>`;
 }
 
 export function observatory(data){
-  let h=120,limit=2,profile=1,view='intervals',curves,waitingForRoc=false;
+  let h=120,limit=2,profile=1,view='intervals',curves,waitingForRoc=false,zoom=false;
   if(data)fetch('./data/roc.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(roc=>{
     if(!compatible(roc,data))return;
     curves=roc.curves;
+    if($('#rocView'))$('#rocView').hidden=false;
     if(waitingForRoc){
       waitingForRoc=false;view='roc';
       if($('#rocView'))draw();
-    }
-    if($('#rocView'))$('#rocView').hidden=false;
+    }else if($('#rocView'))readout();
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
-  const rows=()=>Array.from(keys,k=>data.watch.rows[h+'/'+k]);
+  const rows=()=>comparison(data,curves,h,limit);
   function readout(){
-    const row=rows()[profile],alarm=row[limit];
+    const row=rows()[profile],{alarm,point}=row;
     const metrics=[
-      [fmt(row.auc),'AUROC'],
-      [fmt(alarm.sens*100,1)+' %','Episodios avisados'],
+      point?[fmt(point.cut),'Umbral de aviso']:[fmt(row.auc),'AUROC'],
+      [percent(alarm.sens),'Episodios avisados'],
       [fmt(alarm.fa,2),'Falsas alarmas/h'],
       [alarm.lead===null?'—':fmt(alarm.lead,1)+' s','Antelación mediana']
     ];
-    $('#readout').innerHTML='<b>Perfil '+keys[profile]+'</b>'+metrics.map(([val,label])=>
+    $('#readout').innerHTML='<b>Perfil '+keys[profile]+'<span>Límite '+limit+'/h</span></b>'+metrics.map(([val,label])=>
       `<div><strong>${val}</strong>${label}</div>`).join('');
     for(const b of document.querySelectorAll('[data-profile]'))b.setAttribute('aria-pressed',String(+b.dataset.profile===profile));
-    if(view==='roc')$('#curve').innerHTML=rocChart(Array.from(keys,k=>curves[h+'/'+k].tpr),profile);
+    if(view==='roc')$('#curve').innerHTML=rocChart(Array.from(keys,k=>curves[h+'/'+k]),profile,point,zoom);
   }
   function draw(){
     const rr=rows();
@@ -66,24 +107,27 @@ export function observatory(data){
       plot.innerHTML=`<div class="scroll" tabindex="0" role="region" aria-label="Tabla de resultados">
       <table><thead><tr><th>Perfil acumulativo</th><th>Variables</th><th>AUROC</th><th>IC 95 %</th><th>Falsas/h</th><th>Avisados</th><th>Mediana</th></tr></thead>
       <tbody>${rr.map((r,i)=>{
-        const a=r[limit];
+        const a=r.alarm;
         return `<tr><th scope="row"><button class="rowLabel" data-profile="${i}">${keys[i]} · ${profiles[i]}</button></th>
-          <td>${r.n}</td><td>${fmt(r.auc)}</td><td>${r.ic.map(x=>fmt(x)).join(' – ')}</td>
-          <td>${fmt(a.fa,2)}</td><td><strong>${fmt(a.sens*100,1)} %</strong></td><td>${a.lead===null?'—':fmt(a.lead,1)+' s'}</td></tr>`;
+          <td data-field="Variables">${r.n}</td><td data-field="AUROC">${fmt(r.auc)}</td><td data-field="IC 95 %">${r.ic.map(x=>fmt(x)).join(' – ')}</td>
+          <td data-field="Falsas/h">${fmt(a.fa,2)}</td><td data-field="Avisados"><strong>${percent(a.sens)}</strong></td><td data-field="Mediana">${a.lead===null?'—':fmt(a.lead,1)+' s'}</td></tr>`;
       }).join('')}</tbody></table></div>`;
     }else{
-      const names=rr.map(({auc,ic},i)=>`<button class="series" data-profile="${i}" style="--series:${colors[i]}">
+      const names=rr.map(({auc,ic,alarm},i)=>`<button class="series" data-profile="${i}" style="--series:${colors[i]}">
         <span class="letter">${keys[i]}</span><span>${profiles[i]}</span>
         ${view==='intervals'?`<span class="range" aria-hidden="true"><i style="left:${100*ic[0]}%;width:${100*(ic[1]-ic[0])}%"></i>
         <b style="left:${100*auc}%"></b></span>`:''}
-        <strong>${fmt(auc)}</strong><span class="sr"> AUROC, intervalo de confianza del 95 % de ${ic.map(x=>fmt(x)).join(' a ')}</span></button>`).join('');
-      plot.innerHTML=view==='roc'?`<div id="curve"></div><div class="rocLegend"><b>Perfil · AUROC</b>${names}</div>`:
-        names+'<div class="axis" aria-hidden="true"><span>0</span><span>0,5 · azar</span><span>1</span></div>';
+        <strong class="auc">${fmt(auc)}</strong><span class="sr"> AUROC, intervalo de confianza del 95 % de ${ic.map(x=>fmt(x)).join(' a ')}</span>
+        <span class="coverage" aria-hidden="true"><i style="width:${100*alarm.sens}%"></i></span>
+        <strong class="covered">${percent(alarm.sens)}<span class="sr"> de episodios avisados</span></strong></button>`).join('');
+      const head=`<div class="metric-head"><span>Perfil</span><span>AUROC${view==='intervals'?' · IC 95 %':''}</span><span>Avisados · ≤ ${limit}/h</span></div>`;
+      plot.innerHTML=view==='roc'?`<div id="curve"></div><div class="rocLegend">${head}${names}</div>`:
+        head+names+'<div class="scales" aria-hidden="true"><span>0<i>0,5 · azar</i>1</span><span>0 %<i>50 %</i>100 %</span></div>';
     }
-    const note={intervals:'Punto e intervalo de confianza del 95 % para el AUROC por ventana.',
-      table:'Avisos entre 30 y 300 s antes del episodio. La mediana solo incluye los episodios avisados.',
-      roc:'Curvas por ventana con predicciones fuera del entrenamiento. La diagonal indica el azar.'};
-    $('#plotNote').textContent=note[view]+' D incluye presión continua como referencia.';
+    const note={intervals:'El AUROC resume todos los umbrales. El límite de falsas alarmas cambia el umbral y la proporción de episodios avisados.',
+      table:'El AUROC se mantiene al cambiar el límite. La mediana solo incluye episodios con aviso entre 30 y 300 s antes.',
+      roc:'El punto amarillo marca el umbral elegido. Al cambiar el límite se mueve el punto sobre la misma curva ROC.'};
+    $('#plotNote').textContent=note[view];
     readout();
   }
   function open(root){
@@ -94,7 +138,8 @@ export function observatory(data){
       <div class="modes">
         <div class="choices"><button data-view="intervals">AUROC</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button></div>
         <div class="filters"><label>Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
-        <label>Máx. falsas alarmas/h <select id="limit"><option>1</option><option>2</option><option>4</option></select></label></div>
+        <div id="limit" role="group" aria-label="Máximo de falsas alarmas por hora">Máx. falsas alarmas/h
+          ${limits.map(n=>`<button data-limit="${n}" aria-pressed="${n===limit}">${n}</button>`).join('')}</div></div>
       </div>
       <div id="plot"></div>
       <div id="readout" role="status" aria-atomic="true"></div>
@@ -102,13 +147,31 @@ export function observatory(data){
       <details class="method"><summary>Método y fuente de los datos</summary>
       <p>Perfiles acumulativos reconstruidos con señales de mesa basculante. Cada persona queda en un solo grupo por partición. Los intervalos se estiman remuestreando personas. La presión también interviene al localizar el episodio.</p>
       <p>El horizonte define qué ventanas aprende a distinguir el modelo. El límite de falsas alarmas cambia el umbral de aviso y mantiene el AUROC. Se cuenta un aviso útil entre 30 y 300 s antes del episodio. Las falsas alarmas se cuentan fuera de esos cinco minutos.</p>
-      <p>La gráfica ROC resume la sensibilidad alcanzada en 201 puntos. El AUROC se calcula con todas las predicciones. Si cambia el informe, las curvas solo aparecen al recalcularlas.</p>
+      <p>El perfil D incluye presión continua como referencia. Las curvas resumen 201 puntos por perfil. El AUROC y el punto elegido se calculan con las predicciones por ventana fuera del entrenamiento.</p>
+      <p>El eje horizontal mide la proporción de ventanas negativas que supera el umbral. Para contar alarmas por hora se exigen dos ventanas seguidas y se cuenta el inicio de cada alarma. Son unidades distintas.</p>
       <small>Fuente · ${data.source} · ${data.hashes[data.source]} · Resultados exploratorios. El simulador utiliza otro modelo.</small></details>
     </section>`;
-    $('#horizon').value=String(h);$('#limit').value=String(limit);
+    $('#horizon').value=String(h);
     $('#horizon').onchange=e=>{h=+e.target.value;draw()};
-    $('#limit').onchange=e=>{limit=+e.target.value;if(view==='table')draw();else readout()};
+    $('#limit').onclick=e=>{
+      const b=e.target.closest('[data-limit]');
+      if(!b||limit===+b.dataset.limit)return;
+      limit=+b.dataset.limit;
+      for(const item of $('#limit').querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===b));
+      if(view==='table'){draw();return}
+      const rr=rows();
+      $('#plot .metric-head span:last-child').textContent='Avisados · ≤ '+limit+'/h';
+      $('#plot').querySelectorAll('.series').forEach((item,i)=>{
+        const {sens}=rr[i].alarm;
+        item.querySelector('.coverage i').style.width=100*sens+'%';
+        item.querySelector('.covered').firstChild.data=percent(sens);
+      });
+      readout();
+    };
     $('.dashboard').onclick=e=>{
+      if(e.target.closest('#zoom-roc')){
+        zoom=!zoom;readout();$('#zoom-roc')?.focus({preventScroll:true});return;
+      }
       const profileButton=e.target.closest('[data-profile]'),mode=e.target.closest('[data-view]');
       if(profileButton){profile=+profileButton.dataset.profile;readout()}
       if(mode){waitingForRoc=false;view=mode.dataset.view;draw()}
@@ -116,6 +179,7 @@ export function observatory(data){
     draw();
   }
   function restore(filters){
+    zoom=false;
     ({h,limit,profile,view}=filters);
     waitingForRoc=view==='roc'&&!curves;
     if(waitingForRoc)view='intervals';

@@ -14,8 +14,11 @@ const pad=s=>String(s.i+1).padStart(2,'0');
 const vector=(c,pts)=>{
  c.beginPath();pts.forEach(([x,z])=>c.lineTo(x,z));c.closePath();
 };
-function drawMap(el,big=false){
- const c=el.getContext('2d'),n=el.width;
+const mapTiles=new Map();
+function mapBase(n){
+ const tile=document.createElement('canvas');
+ tile.width=tile.height=n;
+ const c=tile.getContext('2d');
  c.setTransform(n/108,0,0,n/108,n/2,n/2);
  c.fillStyle='#56cddd';c.fillRect(-54,-54,108,108);
  c.lineJoin=c.lineCap='round';
@@ -23,6 +26,15 @@ function drawMap(el,big=false){
  const [ring,avenue]=engine?.lines??[road,boulevard];
  vector(c,ring);c.moveTo(...avenue[0]);avenue.slice(1).forEach(p=>c.lineTo(...p));
  c.lineWidth=4;c.strokeStyle='#f8eabd';c.stroke();c.lineWidth=2;c.strokeStyle='#58526a';c.stroke();
+ mapTiles.set(n,tile);
+ return tile;
+}
+function drawMap(el,big=false){
+ const c=el.getContext('2d'),n=el.width;
+ c.resetTransform();
+ c.drawImage(mapTiles.get(n)??mapBase(n),0,0);
+ c.setTransform(n/108,0,0,n/108,n/2,n/2);
+ c.lineJoin=c.lineCap='round';
  if(trip){
   c.beginPath();c.moveTo(bus.x,bus.z);
   const u=trip.t**2*(3-2*trip.t);
@@ -33,12 +45,10 @@ function drawMap(el,big=false){
  }
  for(const s of stops){
   const active=index===s.i;
-  c.beginPath();c.arc(s.x,s.z,big?4.7:3.25,0,Math.PI*2);
+  c.beginPath();c.arc(s.x,s.z,big?4.7:4,0,Math.PI*2);
   c.fillStyle=active?'#ffcd56':'#fff6df';c.fill();c.strokeStyle='#14283f';c.lineWidth=1.2;c.stroke();
-  if(big){
-   c.fillStyle='#162643';c.font='bold 6px sans-serif';c.textAlign='center';c.textBaseline='middle';
-   c.fillText(s.i+1,s.x,s.z+.3);
-  }
+  c.fillStyle='#162643';c.font='bold 6px sans-serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillText(s.i+1,s.x,s.z+.3);
  }
  c.translate(bus.x,bus.z);c.rotate(-bus.angle);
  vector(c,[[0,5],[-3.4,-3],[0,-1.9],[3.4,-3]]);

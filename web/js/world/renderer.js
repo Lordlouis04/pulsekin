@@ -6,8 +6,26 @@ import {lights} from './dusk.js';
 import {mapView,closingView,streetView,threshold,tracking,blend,ease,lensRig,skyDome} from './camera.js';
 import {createInterior} from './interiors.js';
 
+// Optional local display, using the frames actually submitted to WebGL.
+function monitor(host){
+  if(!new URLSearchParams(location.search).has('rendimiento'))return;
+  const meter=document.createElement('output');
+  meter.style.cssText='position:absolute;top:82px;left:16px;background:#10213bed;color:white;padding:8px 12px;border-radius:12px;font:13px monospace;pointer-events:none';
+  host.after(meter);
+  let start,frames,calls,shadows,previous;
+  return (t,mode,stats,refresh)=>{
+    if(previous!==mode||!start){
+      start=t;frames=calls=shadows=0;previous=mode;
+    }
+    if(mode!=='travel')return;
+    frames++;calls+=stats.calls;shadows+=Number(refresh);
+    if(t-start>=200)meter.textContent='Viaje · '+((frames-1)*1000/(t-start)).toFixed(1)+' fps · '+Math.round(calls/frames)+' dibujos/fotograma · '+shadows+' actualizaciones de sombras';
+  };
+}
+
 export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
   const host=document.querySelector('#view');
+  const measure=monitor(host);
   const scene=new T.Scene(),lens=lensRig();
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio));
@@ -128,6 +146,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
   canvas.onlostpointercapture=()=>{drag=null};
   fit();
   renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.needsUpdate=true;
   let last=0,painted=0,seconds=0,paused=reduced.matches;
   function setPaused(value){paused=value;dirty=true}
   reduced.addEventListener('change',()=>setPaused(reduced.matches));
@@ -170,7 +189,9 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
     lighting(seconds,dusk);
     level.water.uniforms.time.value=seconds;
     if(!modal.open||dirty)level.animateIsland(seconds,bus);
-    if(moved||dirty)renderer.shadowMap.needsUpdate=true;
+    // The sun direction and the island casters are static. Only the lighting
+    // colour changes at dusk. The interiors own their own lights and maps.
+    if(!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
     dirty=false;
     level.bus.position.set(bus.x,.08,bus.z);level.bus.rotation.y=bus.angle;
     level.wheels.forEach(w=>w.rotation.x+=bus.speed*dt/.45);
@@ -195,7 +216,9 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
       v.project(camera);
       pins[i].style.transform='translate('+Math.round((1+v.x)*width/2)+'px,'+Math.round((1-v.y)*height/2)+'px)';
     });
+    const refresh=renderer.shadowMap.needsUpdate;
     renderer.render(scene,camera);
+    measure?.(t,mode(),renderer.info.render,refresh);
   }
   const desk=document.querySelector('#desk');
   renderer.setAnimationLoop(frame);

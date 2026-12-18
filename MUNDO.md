@@ -58,7 +58,15 @@ La tecla **P** y el menú **?** permiten pausar o reanudar el ambiente sin alter
 
 Los peatones y el tráfico son decorativos. Los coches cambian su posición lateral al pasar junto al minibús. La conducción manual no simula choques con ellos. El latido de la fuente y el reloj del Taller son animaciones independientes de las señales de los participantes.
 
+Para comprobar el portátil de clase, abrir [la medición local](http://127.0.0.1:8000/?rendimiento) y pulsar **4** y después **6**, esperando a llegar en cada viaje. El indicador recoge fotogramas por segundo, llamadas de dibujo por fotograma y actualizaciones del mapa de sombras durante el último trayecto. Volver a la portada normal para presentar.
+
 Ejecutar `node --test scripts/world.test.mjs scripts/metro.test.mjs scripts/defense.test.mjs` para comprobar los 30 trayectos, el tráfico, la pausa, el cronometraje, la iluminación, las curvas, la actualización del guion y el regreso desde el Metro. El comando `node scripts/sim_check.mjs metro_calor --ml` permite revisar la secuencia de niveles con el motor de la demo.
+
+## Enseñar el efecto de las falsas alarmas
+
+1. Abrir **Resultados ML** y mantener B a 2 minutos. Cambiar entre **1**, **2** y **4** falsas alarmas por hora. La columna de barras compara qué porcentaje de episodios recibió un aviso con cada límite. El recuadro inferior distingue el máximo elegido de la frecuencia observada.
+2. Abrir **Curvas ROC** y repetir el cambio. El punto amarillo muestra la sensibilidad y la tasa de falsos positivos por ventana al aplicar el umbral del informe. La lupa amplía el tramo del eje horizontal que contiene los umbrales de los cuatro perfiles. **Ver todo** recupera la escala completa. El AUROC resume todos los umbrales de ese modelo y se mantiene fijo. Cambiar de perfil o de horizonte para comparar modelos.
+3. Abrir **Tabla** para consultar todos los perfiles. Las falsas alarmas por hora cuentan inicios de alarma tras dos ventanas seguidas por encima del umbral. El eje horizontal de la curva usa la fracción de ventanas negativas clasificadas como positivas. El porcentaje de episodios avisados utiliza una ventana de 30 a 300 s antes del episodio.
 
 ## Cambiar las cifras de la defensa
 
@@ -86,6 +94,6 @@ Cuando cambia el informe, el Observatorio mantiene los intervalos y la tabla y o
 node --test scripts/world.test.mjs
 ```
 
-El segundo paso tarda varios minutos. Repite el ajuste de los clasificadores por partición con las mismas semillas. Comprueba la muestra y los doce AUROC redondeados a tres decimales. Solo guarda 201 sensibilidades agregadas por curva en una cuadrícula de tasas de falsos positivos del 0 al 100 % y la referencia al informe. Los AUROC mostrados proceden del cálculo completo. Este proceso conserva intacto el motor del simulador.
+El exportador tarda varios minutos. Repite el ajuste de los clasificadores por partición con las mismas semillas. Comprueba la muestra, los doce AUROC y las cifras de avisos del informe para los 36 umbrales. El archivo `roc.json` incluye 201 sensibilidades agregadas por curva, el AUROC y los tres puntos de cada perfil y horizonte, además de la referencia al informe. Cada punto contiene el umbral y las tasas de falsos y verdaderos positivos calculadas sobre todas las ventanas. Si las curvas faltan o están desactualizadas, se mantienen los resultados de la tabla y las barras. Este proceso conserva intacto el motor del simulador.
 
 Mantener privados los datos individuales, cachés, claves y registros de ejecución. Comprobar el listado de archivos preparados antes de hacer commit. La rama de desarrollo no necesita publicar cambios en main.

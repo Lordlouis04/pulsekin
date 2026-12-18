@@ -10,7 +10,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import roc_auc_score, roc_curve
 from sklearn.model_selection import StratifiedGroupKFold
 
-from export_world import REPO, TARGET, build, check
+from export_world import REPO, TARGET, build, check, number
 
 ROOT = REPO / "ml_v2/data/processed"
 OUT = TARGET.with_name("roc.json")
@@ -30,6 +30,43 @@ def predictions(x, y, labels, groups):
     return scores.mean(axis=0)
 
 
+def operating_points(p, y, times, groups, report, row):
+    """Apply the reported score cutoffs to individual windows for the ROC.
+
+    Check against the two-window episode rule separately. Its alarms/hour
+    and coverage are not the two coordinates on a window-level ROC.
+    """
+    cuts = np.flatnonzero(groups[1:] != groups[:-1]) + 1
+    outside = times > 300
+    hours = outside.sum() * 10 / 3600
+    points = {}
+    for limit in (1, 2, 4):
+        threshold = number(report[f"alarma_{limit}fa_h"]["umbral"])
+        hit = p >= threshold
+        active = hit & np.r_[False, hit[:-1]]
+        active[cuts] = False
+        starts = active & ~np.r_[False, active[:-1]]
+        leads = []
+        for ts, events in zip(np.split(times, cuts), np.split(active, cuts)):
+            eligible = (ts >= 30) & (ts <= 300)
+            # Reproduce watch_v1's boundary convention for a first eligible window.
+            if len(events) > 1:
+                events[0] = events[1]
+            alarms = ts[eligible & events]
+            if len(alarms):
+                leads.append(alarms[0])
+        target = row[str(limit)]
+        npos = len(np.unique(groups[np.isfinite(times)]))
+        check(round(float((starts & outside).sum() / hours), 2) == target["fa"]
+              and round(len(leads) / npos, 3) == target["sens"]
+              and (float(np.median(leads)) if leads else None) == target["lead"],
+              f"El umbral de {limit}/h no reproduce el informe. Revisar la caché.")
+        points[str(limit)] = dict(cut=round(threshold, 6),
+                                  fpr=round(float(hit[y == 0].mean()), 6),
+                                  tpr=round(float(hit[y == 1].mean()), 6))
+    return points
+
+
 def generate(summary):
     # Only use a trusted cache created locally by our own experiment.
     df = pd.read_pickle(ROOT / "tilt_beats/_features_watch_v1.pkl")
@@ -44,6 +81,8 @@ def generate(summary):
     check(np.allclose(times, np.where(patients, df.id.map(ends) - df["T"], np.inf)),
           "Cambió el instante de algún episodio")
     result = {}
+    report = json.loads((REPO / summary["source"]).read_bytes())
+    records = {f"{r['horizonte_s']}/{r['set']}": r for r in report["resultados"]}
     grid = np.linspace(0, 1, 201)
     for key, row in summary["watch"]["rows"].items():
         h, profile = key.split("/")
@@ -57,9 +96,10 @@ def generate(summary):
         fpr, tpr, _ = roc_curve(y, p, drop_intermediate=False)
         # At each FPR budget retain the largest attained sensitivity within it.
         values = tpr[np.searchsorted(fpr, grid, side="right") - 1]
-        result[key] = dict(auc=area, tpr=values.round(5).tolist())
+        points = operating_points(p, y, times, groups, records[key], row)
+        result[key] = dict(auc=area, tpr=values.round(5).tolist(), points=points)
         print(key, area, flush=True)
-    return dict(schema=1, sourceHash=summary["hashes"][summary["source"]], curves=result)
+    return dict(schema=2, sourceHash=summary["hashes"][summary["source"]], curves=result)
 
 
 if __name__ == "__main__":
