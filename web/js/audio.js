@@ -82,13 +82,17 @@ export async function setAmbient(place) {
   if (old) { old.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.5); setTimeout(() => old.src.stop(), 1600); }
 }
 
+let musicGeneration = 0;
 export async function playMusic(id, gain = 1, loop = true) {
   stopMusic();
   if (!state.enabled) return;
+  const generation = musicGeneration;
   const b = await buffer(`music/${id}.mp3`);
+  if (generation !== musicGeneration) return;
   if (b) { music = play(b, buses.music, {gain: 0, loop}); music.g.gain.linearRampToValueAtTime(gain, ctx.currentTime + 2); }
 }
 export function stopMusic() {
+  musicGeneration++;
   if (music && ctx) { const m = music; m.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.5); setTimeout(() => m.src.stop(), 1600); }
   music = null;
 }
@@ -116,11 +120,12 @@ export function voice(id, {place = null, lang = state.lang, phone = false, loud 
     onStart?.(voiceText(id, place, lang));
     if (!state.enabled || !file) { await sleep(2500); return; }
     const b = await buffer(file);
-    if (!b) return;
+    if (!b || g !== gen) return;
     buses.amb.gain.setTargetAtTime(0.1, ctx.currentTime, 0.2);
     const node = play(b, buses.voice, {gain: loud ? 1.6 : phone ? 0.9 : 0.75, through: phone ? phoneFilter() : null});
     voiceNow = node;
     await new Promise(r => { node.src.onended = r; });
+    if (g !== gen) return;
     voiceNow = null;
     buses.amb.gain.setTargetAtTime(0.35, ctx.currentTime, 0.5);
   });
@@ -129,6 +134,8 @@ export function voice(id, {place = null, lang = state.lang, phone = false, loud 
 export function stopVoices() {
   gen++;
   if (voiceNow) try { voiceNow.src.stop(); } catch {}
+  voiceNow = null;
+  if (ctx) buses.amb.gain.setTargetAtTime(0.35, ctx.currentTime, 0.2);
   voiceChain = Promise.resolve();
 }
 export const speaking = () => !!voiceNow;

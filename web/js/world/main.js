@@ -1,5 +1,6 @@
 import {stops,road,boulevard,parks,shore,clock} from './route.js';
 import {panels} from './panels.js';
+import {readTicket,saveTicket,elapsedAt} from './transfer.js';
 
 const $=s=>document.querySelector(s), modal=$('#modal');
 const keys=new Set(), pins=[], radar=$('#radar');
@@ -116,12 +117,50 @@ const data=await fetch('./data/resultados.json',{cache:'no-cache'}).then(r=>r.js
  return d;
 }).catch(e=>{console.warn(e);return null});
 const ui=panels(data,stops,go,{
- overview,
+ overview,board,
  enter:(s,direct)=>engine?.enter(s,direct),
  look:(...args)=>engine?.look(...args),
  canLook:()=>!!engine,
  leave:()=>{if(mode==='stop')engine?.focus(stops[index])}
 });
+function board(){
+ const ticket={
+   version:1,stop:4,mode:$('#reset').hidden?'free':'timed',
+   running:since!==null,elapsed:elapsed+(since===null?0:performance.now()-since),
+   savedAt:Date.now(),filters:ui.filters(),instant:document.documentElement.classList.contains('instant'),
+   night:$('#dusk').getAttribute('aria-pressed')==='true',paused:engine?.paused===true
+ };
+ if(!saveTicket(ticket)){
+   $('#board').nextElementSibling.textContent='El navegador no ha podido guardar el ensayo. Abre otra pestaña para conservar el tiempo y los filtros aquí.';
+   $('#board').parentElement.querySelector('.separate').focus();
+   return;
+ }
+ $('#board').disabled=true;
+ history.replaceState(null,'','./?volver=metro');
+ location.assign('./simulador.html?desde=metro');
+}
+function returnToMetro(){
+ if(new URLSearchParams(location.search).get('volver')!=='metro')return;
+ const ticket=readTicket(true);
+ history.replaceState(null,'','./');
+ if(ticket){
+   ui.restore(ticket.filters);
+   document.documentElement.classList.toggle('instant',ticket.instant);
+   cameraMode();
+   if(ticket.night)$('#dusk').click();
+   engine?.setPaused(reduced.matches||ticket.paused);
+   if(ticket.mode==='timed'){
+     elapsed=elapsedAt(ticket);
+     since=ticket.running?performance.now():null;
+     $('#reset').hidden=false;
+     tick();
+   }
+ }
+ if(modal.open)modal.close();
+ go(4,true,true);
+ ui.open(4,true);
+ $('#continue').focus({preventScroll:true});
+}
 for(const s of stops){
  const b=document.createElement('button');b.className='pin';
  b.innerHTML='<b>'+(s.i+1)+'</b>'+s.short;
@@ -256,3 +295,8 @@ try{
  update();atlas();
 }
 $('#loading').hidden=true;
+returnToMetro();
+// A back-forward cache restore brings back the old dialog and its clock.
+window.addEventListener('pageshow',e=>{
+ if(e.persisted&&new URLSearchParams(location.search).get('volver')==='metro')location.reload();
+});

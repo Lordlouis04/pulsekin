@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulseKin · Demo</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/metro.css">
+  <script>
+    const originMode = new URLSearchParams(location.search).get("desde");
+    if (originMode === "metro" || originMode === "ensayo") document.documentElement.classList.add("practice");
+  </script>
+  <script src="js/theme.js"></script>
+  <script type="importmap">
+    {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/"}}
+  </script>
+</head>
+<body>
+  <header>
+    <a id="to-island" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-7 7 7 7M4 12h16"/></svg><span data-i18n="to_island">Volver a la isla</span></a>
+    <div id="metro-title" class="practice-only"><b>M</b> <span data-i18n="platform"></span></div>
+    <h1>Pulse<span>Kin</span></h1>
+    <span class="tag" data-i18n="tagline"></span>
+    <div class="spacer"></div>
+    <button id="speech-clock" hidden></button>
+    <div class="seg"><button data-lang="es">ES</button><button data-lang="en">EN</button></div>
+    <button id="app-toggle" class="pill" data-i18n="app_view"></button>
+    <button id="theme" class="pill icon"></button>
+    <button id="sound" class="pill"></button>
+  </header>
+  <main>
+    <section id="scene">
+      <div id="banner" class="banner"><div class="b-title"></div><div class="b-text"></div></div>
+      <div id="caption"></div>
+      <div id="phone" class="phone">
+        <div class="ph-top"><span class="ph-icon">📞</span><div><div class="ph-caller"></div><div class="ph-status"></div></div></div>
+        <div class="ph-text"></div>
+      </div>
+      <div id="sms" class="sms"></div>
+      <div id="countdown">
+        <div class="cd-box">
+          <div class="cd-title" data-i18n="cd_title"></div>
+          <div id="cd-num"></div>
+          <div class="cd-sub" data-i18n="cd_sub"></div>
+          <button id="cd-cancel" data-i18n="cd_cancel"></button>
+        </div>
+      </div>
+    </section>
+    <section id="appview">
+      <div class="seg ap-who"><button data-who="lucia">Lucía</button><button data-who="andrea">Andrea</button></div>
+      <div class="ap-phone">
+        <div class="ap-bar-top"><span class="ap-time"></span><span class="ap-notch"></span><span>PulseKin</span></div>
+        <div class="ap-screen"></div>
+      </div>
+    </section>
+    <aside id="panel">
+      <div id="metro-tabs" class="practice-only">
+        <button id="show-monitor" aria-pressed="true" data-i18n="monitor"></button>
+        <button id="show-settings" aria-pressed="false" data-i18n="settings"></button>
+      </div>
+      <div class="cards">
+        <div class="card andrea">
+          <div class="name" data-i18n="andrea_card"></div>
+          <div class="hr"><span id="hr-andrea">--</span> <small data-i18n="bpm"></small></div>
+          <div class="src"><span id="andrea-src"></span></div>
+        </div>
+        <div class="card lucia">
+          <div class="name" data-i18n="lucia_card"></div>
+          <div class="hr"><span id="hr-lucia">--</span> <small data-i18n="bpm"></small> <span id="sbp-lucia" class="sbp" title="tensión simulada"></span></div>
+          <div id="lvl-badge" class="lvl-badge lvl0"></div>
+          <div class="p-row"><span data-i18n="risk"></span> p <div class="p-track"><i id="p-bar"></i></div><b id="p-val">0.00</b></div>
+        </div>
+      </div>
+
+      <button id="setup-watch" class="practice-only"><span data-i18n="setup_watch"></span><span aria-hidden="true">→</span></button>
+      <details id="band-box" class="band-box">
+        <summary><span id="band-title"></span> <span id="band-state" class="muted"></span></summary>
+        <label class="pin key-row"><span data-i18n="watch_model"></span>
+          <select id="band-model"></select></label>
+        <label class="pin key-row"><span id="band-key-label"></span>
+          <input id="band-key" type="password" autocomplete="off" spellcheck="false" placeholder="0x + 32 hex" maxlength="40"></label>
+        <p id="band-model-help" class="muted model-help"></p>
+        <div class="band-btns">
+          <button id="band-connect" class="mini primary" data-i18n="connect_band"></button>
+          <button id="band-disconnect" class="mini" data-i18n="disconnect_band" disabled></button>
+          <button id="band-vibrate" class="mini" data-i18n="vibrate" disabled></button>
+        </div>
+        <div class="band-live"><span class="heart">❤</span> <b id="band-hr">--</b> <small data-i18n="bpm"></small>
+          <span id="band-age" class="muted"></span></div>
+        <div id="band-msg" class="band-msg"></div>
+        <div class="row-between">
+          <label class="pin"><span data-i18n="mark"></span>
+            <select id="band-mark">
+              <option value="sentada">sentada</option><option value="tumbada">tumbada</option>
+              <option value="levantarse">levantarse</option><option value="de_pie" selected>de pie</option>
+              <option value="caminando">caminando</option><option value="escaleras">escaleras</option>
+              <option value="recuperando">recuperando</option></select></label>
+          <button id="band-rec" class="mini" data-i18n="rec_start"></button></div>
+        <div class="row-between"><label class="mini file"><span data-i18n="load_rec"></span><input id="band-file" type="file" accept=".csv" hidden></label>
+          <button id="band-demo" class="mini" data-i18n="use_demo"></button></div>
+        <p class="muted" data-i18n="band_help"></p>
+      </details>
+
+      <h3 data-i18n="chart"></h3>
+      <div id="empty-pulse" class="practice-only" data-i18n="wait_pulse"></div>
+      <canvas id="chart"></canvas>
+      <div id="truth-txt" class="truth"></div>
+
+      <div class="row-between">
+        <label class="chk"><input type="checkbox" id="truth"> <span data-i18n="truth"></span></label>
+        <label class="speed"><span data-i18n="speed"></span>
+          <select id="speed"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
+      </div>
+
+      <section id="episode" class="practice-only">
+        <div class="route-label"><b data-i18n="episode"></b><span id="episode-phase" role="status"></span></div>
+        <ol>
+          <li><b>1</b><span data-i18n="step_one"></span></li>
+          <li><b>2</b><span data-i18n="step_two"></span></li>
+          <li><b>3</b><span data-i18n="step_three"></span></li>
+          <li><b>✓</b><span data-i18n="step_end"></span></li>
+        </ol>
+        <p data-i18n="simulated_only"></p>
+      </section>
+      <div class="present-row">
+        <button id="present" class="primary" data-i18n="present"></button>
+        <button id="pause" data-i18n="pause"></button>
+        <button id="reset" data-i18n="reset"></button>
+      </div>
+
+      <h3 data-i18n="place"></h3>
+      <div class="grid4">
+        <button data-place="casa" data-i18n="casa"></button><button data-place="upv" data-i18n="upv"></button>
+        <button data-place="metro" data-i18n="metro"></button><button data-place="calle" data-i18n="calle"></button>
+      </div>
+
+      <h3 data-i18n="triggers"></h3>
+      <div class="grid2">
+        <button data-act="stand" data-i18n="b_stand"></button><button data-act="blood" data-i18n="b_blood"></button>
+        <button data-toggle="heat" data-i18n="b_heat"></button><button data-toggle="fasting" data-i18n="b_fasting"></button>
+      </div>
+      <h3 data-i18n="activity"></h3>
+      <div class="grid2">
+        <button data-activity="rest" data-i18n="b_rest"></button><button data-activity="walk" data-i18n="b_walk"></button>
+        <button data-activity="stairs" data-i18n="b_stairs"></button><button data-activity="exercise" data-i18n="b_exercise"></button>
+      </div>
+      <h3 data-i18n="counter"></h3>
+      <div class="grid2">
+        <button data-act="sit" data-i18n="b_sit"></button><button data-act="lie" data-i18n="b_lie"></button>
+        <button data-act="drink" data-i18n="b_drink"></button><button id="respond" data-i18n="b_respond"></button>
+      </div>
+      <label class="chk helper-chk"><input type="checkbox" id="andrea-helps" checked> <span data-i18n="andrea_helps"></span></label>
+
+      <h3 id="why-title"></h3>
+      <div class="row-between"><select id="engine" title="motor de riesgo"><option value="ml" data-i18n="engine_ml"></option><option value="rules" data-i18n="engine_rules"></option></select>
+        <span id="engine-info" class="muted"></span></div>
+      <div id="why"></div>
+
+      <h3 data-i18n="alerts"></h3>
+      <label class="chk"><input type="checkbox" autocomplete="off" id="real-calls"> <span data-i18n="real_calls"></span></label>
+      <div class="row-between"><label class="pin"><span data-i18n="pin"></span> <input id="pin" type="password" autocomplete="off" size="8"></label>
+        <span id="api-status" class="muted"></span></div>
+
+      <h3 data-i18n="report"></h3>
+      <div class="report-box">
+        <div class="report-row">
+          <label class="pin"><span data-i18n="report_who"></span>
+            <select id="report-who"><option value="lucia">Lucía</option><option value="andrea">Andrea</option></select></label>
+          <label class="pin"><span data-i18n="report_days"></span>
+            <select id="report-days"><option value="1">1</option><option value="7" selected>7</option><option value="14">14</option><option value="30">30</option><option value="90">90</option></select>
+            <span data-i18n="report_days_unit"></span></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="report-demo" checked> <span data-i18n="report_demo"></span></label>
+        <button id="report-btn" class="primary" data-i18n="report_btn"></button>
+        <p class="muted" data-i18n="report_help"></p>
+      </div>
+
+      <h3 data-i18n="log"></h3>
+      <ol id="log"></ol>
+
+      <p class="foot"><a href="audio/escuchar.html" data-i18n="audio_lib"></a> · <span class="muted">* tensión solo simulada</span></p>
+    </aside>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

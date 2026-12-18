@@ -44,6 +44,64 @@ function bench(x, mat, seatY = 0.42) {   // banco detrás de cada avatar para la
   return g;
 }
 
+// The island train is seen from platform height during the presentation.
+// Keep the space between both avatars clear for Andrea's existing animation.
+function platform(g,ax){
+  const navy=M(0x1d324f),blue=M(0x2d6198),cream=M(0xffefd0),red=M(0xf45340);
+  const brass=M(0xfdb83e),glass=M(0x477f97,{metalness:.18,roughness:.36});
+  const glow=new THREE.MeshBasicMaterial({color:0xfff0cc});
+  const part=(...args)=>g.add(box(...args));
+  const tileMap=tiles("#bcc7d2","#95a7b6",6);
+  tileMap.repeat.set(4,1);
+  part(22,.04,5.6,M(0xffffff,{map:tileMap}),0,-.02,.52);
+  part(22,.015,.175,brass,0,.009,-1.96);
+  part(22,.02,.08,navy,0,.011,-1.79);
+  part(22,.1,3.8,navy,0,-.47,-4.18);
+  part(22,4,.1,navy,0,1.8,-5.5);
+  part(22,.24,10,navy,0,3.74,-.3);
+  for(let i=-3;i<=3;i++){
+    const x=3.12*i;
+    part(3.1,2.77,1.52,cream,x,1.37,-3.95);
+    part(3.11,.26,1.61,red,x,.62,-3.96);
+    part(3.12,.21,1.63,blue,x,.08,-3.96);
+    part(3.08,.12,1.64,red,x,2.56,-3.95);
+    part(2.58,.04,.16,glow,x,3.59,-1.42);
+    if(i%2===0){
+      for(const s of [-1,1]){
+        part(.84,2.24,.14,navy,x+s*.437,1.19,-3.13);
+        part(.64,.99,.08,glass,x+s*.437,1.6,-3.029);
+        part(.033,2.14,.08,brass,x+s*.071,1.19,-3.03);
+      }
+    }else{
+      part(2.86,1.33,.12,navy,x,1.61,-3.13);
+      for(const s of [-1,1]){
+        part(1.32,1.15,.09,glass,x+s*.696,1.61,-3.04);
+        const shine=box(.12,1.2,.025,M(0x8bc4ce),x+s*.696-.28,1.61,-2.98);
+        shine.rotation.z=-.33;g.add(shine);
+      }
+    }
+  }
+  for(const s of [-1,1]){
+    const x=s*2.56;
+    part(.42,3.7,.47,cream,x,1.8,-1.21);
+    part(.44,.55,.49,red,x,1.65,-1.21);
+    part(.46,.29,.51,navy,x,.14,-1.21);
+    part(.044,.69,.052,navy,s*1.14,3.26,-1.93);
+  }
+  const sign=canvasTex(768,120,(c,w,h)=>{
+    c.fillStyle="#192c49";c.fillRect(0,0,w,h);
+    c.fillStyle="#e84e3c";c.fillRect(10,10,118,100);
+    c.font="900 72px Segoe UI, sans-serif";c.fillStyle="#fff6e3";
+    c.fillText("05",27,86);c.fillText("Isla del Pulso",155,86);
+    c.fillStyle="#ffcf60";c.fillText("→",655,83);
+  });
+  part(3.22,.55,.14,navy,0,2.68,-1.93);
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(3.16,.5),new THREE.MeshBasicMaterial({map:sign}));
+  board.position.set(0,2.68,-1.851);g.add(board);
+  for(const x of ax)g.add(bench(x,blue));
+  return {sky:0x9acadd,fog:[0xb7d2e8,10,24],hemi:[0xfff9ec,0xb9c4da,1.74],sun:[0xfff1de,1.87]};
+}
+
 const BUILD = {
   casa(g, ax) {
     g.add(box(14, 0.02, 9, M(0xa0764c, {map: canvasTex(256, 256, (c, w, h) => {
@@ -110,9 +168,13 @@ export const PLACES = Object.keys(BUILD);
 export const BACKDROPS = new Set([]);
 
 // Construye el lugar dentro de `group` (vacío) y ajusta cielo, niebla y luces.
-export function buildPlace(name, {group, scene, hemi, sun, avatarX}) {
+export function buildPlace(name, {group, scene, hemi, sun, avatarX, practice}) {
+  const materials=new Set();
+  group.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material)}});
+  for(const material of materials){material.map?.dispose();material.dispose()}
   group.clear();
-  const look = BUILD[name](group, avatarX);
+  const build=practice&&name==="metro"?platform:BUILD[name];
+  const look = build(group, avatarX);
   scene.background = new THREE.Color(look.sky);
   scene.fog = new THREE.Fog(...look.fog);
   hemi.color.setHex(look.hemi[0]); hemi.groundColor.setHex(look.hemi[1]); hemi.intensity = look.hemi[2];

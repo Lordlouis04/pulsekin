@@ -1,6 +1,6 @@
 /* Stop interiors share the island's paper, ink and button language. */
 @font-face{font-family:PulseMono;src:url(../vendor/fonts/space-mono-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
-#ordinal,#slot,#modal footer,#return{display:none}
+#ordinal,#slot,#modal footer{display:none}
 #modalName{margin-right:auto}
 #modal.room{
  --accent:#ff8364;--panel-height:clamp(418px,57svh,522px);
@@ -79,13 +79,6 @@
 .folds span{height:27px;border-radius:4px}
 #stepLab{font-size:14px}
 .separate{font-size:14px;color:#245364;font-weight:700}
-.room.boarding{width:100vw!important;max-width:100vw!important;height:100dvh;max-height:100dvh!important;border:0;border-radius:0;box-shadow:none}
-.room.boarding #details{flex:1;overflow:hidden}
-.room.boarding #details iframe{width:100%;height:100%;border:0;display:block}
-#modal.boarding :is(footer,#ordinal,#close){display:none}
-#modal.boarding #return{display:inline-flex;min-height:32px;padding:6px 12px;font-size:14px;box-shadow:none}
-.boarding .head{padding:5px 12px}
-.boarding .head h2{font-size:16px}
 .pair{display:flex;gap:16px;margin-bottom:12px}
 .pair div{flex:1;font-size:14px}
 .pair strong{display:block;font:700 clamp(24px,2.1vw,30px)/1.3 PulseMono,monospace}
@@ -151,7 +144,7 @@
  .kicker{font-size:11px}
  #response{min-height:0}
  .room footer button{font-size:13px;padding:7px 11px;min-height:34px}
- #progress,.boarding #modalName{display:none}
+ #progress{display:none}
  .room #back{padding-inline:3px}
  .cohort{padding:15px 9%;gap:12px}
  #matrix{width:min(100%,29svh);margin:auto}

@@ -10,11 +10,12 @@ const $ = s => document.querySelector(s);
 export class Alerts {
   constructor(app) {
     this.app = app;
+    this.episode = 0;
     this.banner = $("#banner"); this.cd = $("#countdown"); this.phone = $("#phone"); this.logEl = $("#log");
     this.alarmLoop = false;
     $("#cd-cancel").addEventListener("click", () => app.cancelCountdown());
   }
-  get real() { return $("#real-calls").checked && $("#pin").value.trim().length > 0; }
+  get real() { return !this.app.practice && $("#real-calls").checked && $("#pin").value.trim().length > 0; }
 
   log(text, cls = "") {
     const li = document.createElement("li");
@@ -33,6 +34,7 @@ export class Alerts {
   handle(events) { for (const e of events) this.on(e); }
 
   on(e) {
+    const episode = this.episode;
     const app = this.app, place = app.place;
     switch (e.type) {
       case "level":
@@ -57,7 +59,7 @@ export class Alerts {
         break;
       case "improving":
         this.showBanner(0, t("improving"), audio.voiceText("n1_mejora"));
-        audio.voice("n1_mejora").then(() => { if (app.engine.level === 0) this.hideBanner(); });
+        audio.voice("n1_mejora").then(() => { if (episode === this.episode && app.engine.level === 0) this.hideBanner(); });
         break;
       case "countdown":
         this.log(t("cd_title"), "l3");
@@ -67,6 +69,7 @@ export class Alerts {
         audio.voice("n3_cuenta_atras");
         break;
       case "cancel":
+        app.metro?.("cancel");
         this.cd.classList.remove("show");
         this.log(`${t("cd_cancel")} (${e.why})`);
         audio.stopVoices();
@@ -80,32 +83,39 @@ export class Alerts {
         this.notifyCaregiverFaint(place);
         break;
       case "recovered":
+        app.metro?.("recovered");
+        app.onTestigosSpoken?.();
         this.alarmLoop = false;
         audio.stopVoices();
         this.log(t("recovered"), "ok");
         this.showBanner(1, t("recovered"), audio.voiceText("cierre_testigos"));
-        audio.voice("cierre_testigos", {loud: true}).then(() => this.simPhone("cierre_cuidador", null, "ok"));
+        audio.voice("cierre_testigos", {loud: true}).then(() => {
+          if (episode === this.episode) this.simPhone("cierre_cuidador", null, "ok");
+        });
         break;
     }
   }
 
   // nivel 3: alarma + mensaje en alto en bucle hasta que responda
   async startAlarm() {
+    const episode = this.episode;
     this.alarmLoop = true;
     await audio.sfx("alarma_n3");
     await sleep(1500);
-    while (this.alarmLoop) {
+    while (this.alarmLoop && episode === this.episode) {
       await audio.voice("n3_testigos", {loud: true});
+      if (!this.alarmLoop || episode !== this.episode) break;
       this.app.onTestigosSpoken?.();
-      if (!this.alarmLoop) break;
       await sleep(3000);
     }
   }
 
   // cuidador en nivel 3: SMS real (gasta menos que una llamada) o aviso simulado
   async notifyCaregiverFaint(place) {
+    const episode = this.episode;
     if (this.real) {
       const r = await this.api({kind: "sms", level: 3, place});
+      if (episode !== this.episode) return;
       if (r.ok) this.log(`${t("sms_real")} → ${r.to}`, "ok");
       else { this.log(`SMS ✗ ${r.error}. → ${t("phone_real")}`, "l3"); this.call(3, place); }
     } else {
@@ -115,13 +125,15 @@ export class Alerts {
   }
 
   async call(level, place) {
+    const episode = this.episode;
     const id = level === 2 ? "n2_llamada" : "n3_llamada_cuidador";
     if (this.real) {
       const r = await this.api({kind: "call", level, place});
+      if (episode !== this.episode) return;
       if (r.ok) {
         this.log(`📞 ${t("phone_real")} → ${r.to}`, "ok");
         this.phoneCard(t("phone_real"), audio.voiceText(id, place));
-        setTimeout(() => this.phone.classList.remove("show"), 15000);
+        setTimeout(() => { if (episode === this.episode) this.phone.classList.remove("show"); }, 15000);
         return;
       }
       this.log(`📞 ✗ ${r.error} → ${t("phone_sim")}`, "l3");
@@ -137,29 +149,34 @@ export class Alerts {
     this.phone.querySelector(".ph-text").textContent = text || "";
   }
   async simPhone(id, place, cls) {
+    const episode = this.episode;
     this.phoneCard(`${t("phone_in")} · ${t("phone_sim")}`, "", `ringing ${cls}`);
     await audio.sfx("telefono_suena");
     await sleep(audio.state.enabled ? 2600 : 800);
+    if (episode !== this.episode) return;
     this.phone.classList.remove("ringing");
     // el mensaje de la llamada NO suena por el ordenador (lo oye la familia en su móvil): solo se muestra el texto,
     // el tiempo justo para leerlo
     const txt = audio.voiceText(id, place);
     this.phone.querySelector(".ph-text").textContent = txt;
     await sleep(Math.min(14000, Math.max(5000, txt.split(/\s+/).length * 230)));
+    if (episode !== this.episode) return;
     this.phone.querySelector(".ph-status").textContent = t("ended");
-    setTimeout(() => this.phone.classList.remove("show"), 2500);
+    setTimeout(() => { if (episode === this.episode) this.phone.classList.remove("show"); }, 2500);
   }
   smsBubble(place) {
+    const episode = this.episode;
     const txt = getLang() === "es"
       ? `PulseKin: Lucía se ha desmayado ${this.app.placeText(place)}. Su reloj está pidiendo ayuda a quien está cerca.`
       : `PulseKin: Lucía has fainted ${this.app.placeText(place)}. Her watch is asking people nearby for help.`;
     const el = $("#sms");
     el.textContent = "💬 " + txt;
     el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 9000);
+    setTimeout(() => { if (episode === this.episode) el.classList.remove("show"); }, 9000);
   }
 
   async api(body) {
+    if (this.app.practice) return {ok: false, error: "Ensayo"};
     try {
       const r = await fetch("api/alert", {method: "POST", headers: {"content-type": "application/json"},
         body: JSON.stringify({...body, lang: getLang(), pin: $("#pin").value.trim()})});
@@ -168,6 +185,7 @@ export class Alerts {
   }
 
   reset() {
+    this.episode++;
     this.alarmLoop = false;
     audio.stopVoices();
     this.hideBanner();

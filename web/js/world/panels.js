@@ -122,8 +122,8 @@ function metro(root,launch){
     '<p>Lucía lleva un rato de pie. Hace calor y el reloj detecta un cambio de pulso.</p>'+
     buttons(['Nivel 1','Nivel 2','Nivel 3'])+output+
     `<button id="board" class="gold">▶ Entrar al simulador</button>
-    <small>Comprueba la fuente de Andrea, el sonido y la opción de ayuda. Para ensayar, deja desmarcada la opción de llamadas reales y pulsa «Modo presentación».</small>
-    <a class="separate" target="_blank" rel="noopener noreferrer" href="./index.html">Abrir en otra pestaña ↗</a>`);
+    <small>El ensayo empieza en pausa. Llamadas y SMS simulados. Al volver se conservan el tiempo y los filtros.</small>
+    <a class="separate" target="_blank" rel="noopener noreferrer" href="./simulador.html?desde=ensayo">Preparar en otra pestaña ↗</a>`);
   const steps=[
     ['Aviso personal','El reloj avisa a Lucía en voz baja. Está pendiente del tren y sigue esperando.'],
     ['Llamada a la familia','Al aumentar el riesgo, PulseKin activa el aviso al contacto familiar.'],
@@ -150,7 +150,7 @@ function faro(root,{demo:d,hashes}){
   });
 }
 
-export function panels(data,stops,go,{overview,enter,leave,canLook,look}){
+export function panels(data,stops,go,{overview,enter,leave,canLook,look,board}){
   const dlg=$('#modal'),root=$('#details'),obs=observatory(data);
   const scene=$('#panorama'),surface=$('#look'),explore=$('#explore');
   function fullScene(on){
@@ -177,7 +177,7 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look}){
   surface.onlostpointercapture=()=>{prev=null};
   surface.onwheel=e=>{e.preventDefault();look(0,0,Math.exp(e.deltaY*.001))};
   dlg.addEventListener('keydown',e=>{
-    if(explore.hidden||dlg.classList.contains('boarding')||e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,textarea,select'))return;
+    if(explore.hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,textarea,select'))return;
     if(e.key.toLowerCase()==='v'&&!e.repeat){
       e.preventDefault();fullScene(scene.hidden);
     }else if(!scene.hidden){
@@ -224,16 +224,7 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look}){
     $('#progress').innerHTML=stops.map((stop,j)=>`<i class="${j<=i?'passed':''}"></i>`).join('');
     $('#continue').textContent=i===5?'Vista general  ↗':stops[i+1].title+'  →';
     $('#continue').onclick=()=>{dlg.close();i===5?overview():go(i+1)};
-    const openMetro=()=>metro(root,()=>{
-      dlg.classList.add('boarding');
-      root.innerHTML='<iframe title="Simulador de PulseKin" src="./index.html" allow="bluetooth"></iframe>';
-      $('#return').focus();
-      $('#return').onclick=()=>{
-        dlg.classList.remove('boarding');
-        openMetro();
-        $('#board').focus();
-      };
-    });
+    const openMetro=()=>metro(root,board);
     cleanup=[()=>plaza(root),()=>workshop(root),()=>lab(root,data),()=>obs.open(root),openMetro,()=>faro(root,data)][i]();
     dlg.showModal();
     if(exploring&&!explore.hidden)fullScene(true);
@@ -250,5 +241,5 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look}){
     const b=e.target.closest('[data-go]');
     if(b){dlg.close();go(+b.dataset.go)}
   });
-  return {open,show,reset:obs.reset};
+  return {open,show,reset:obs.reset,filters:obs.filters,restore:obs.restore};
 }

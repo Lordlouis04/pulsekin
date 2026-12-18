@@ -1,8 +1,8 @@
 # Isla del Pulso · versión de desarrollo
 
-En la rama `pulsekin-world`, desde la carpeta CapstoneProject y con Node instalado, ejecutar `node scripts/serve.mjs 8000`. Abrir [el mundo local](http://127.0.0.1:8000/mundo.html). Los módulos ES y el JSON necesitan un servidor HTTP. Las dependencias de Three.js ya están en el proyecto.
+En la rama `pulsekin-world`, desde la carpeta CapstoneProject y con Node instalado, ejecutar `node scripts/serve.mjs 8000`. Abrir [la isla](http://127.0.0.1:8000/). La dirección anterior `mundo.html` redirige a la portada. Los módulos ES y el JSON necesitan un servidor HTTP. Three.js ya está en el proyecto.
 
-La raíz y [el simulador](http://127.0.0.1:8000/index.html) siguen disponibles de forma independiente. La parada Metro carga esa misma página dentro del mundo al pulsar **Entrar al simulador**. **Volver al andén** cierra la instancia y su conexión con el reloj. El cronómetro de la exposición sigue avanzando. Si se necesita dejar el reloj conectado durante el recorrido, usar el enlace a otra pestaña y conservar solo una instancia activa. El servidor local no ejecuta las funciones de Twilio. Ensayar con la modalidad simulada.
+La isla abre el ensayo del Metro bajo demanda. El [simulador independiente](http://127.0.0.1:8000/simulador.html) conserva los controles originales, incluida la activación manual de Twilio donde esté configurado. Los enlaces anteriores con `?app` o `?avatares=genericos` llevan al simulador. El servidor local solo sirve archivos estáticos. Estos cambios pertenecen a la rama de desarrollo.
 
 ## Ensayar
 
@@ -11,6 +11,15 @@ La raíz y [el simulador](http://127.0.0.1:8000/index.html) siguen disponibles d
 3. En el Observatorio, pulsar cada perfil en la gráfica o su nombre en la tabla. Comparar los avisos útiles y la antelación a igual horizonte y límite de falsas alarmas. El acceso **Resultados ML** abre la comparativa directamente. Los datos corresponden a señales reconstruidas a partir del tilt test corregido. El Faro explica por separado las cifras históricas del motor v0 de la demo.
 4. Explorar con WASD, espacio para frenar y arrastre para girar la cámara. También hay controles táctiles. La lista del mapa está disponible aunque falle WebGL.
 5. Para el cierre, pulsar la luna y viajar al Faro con 6. El sol recupera el día. El cambio de iluminación es opcional.
+
+### Ensayo del Metro
+
+1. Pulsar **5**, **E** y **Entrar al simulador**. El andén se abre en pausa en la misma pestaña. Tanto esta entrada como **Preparar en otra pestaña** usan llamadas y SMS simulados. El ensayo no lee el PIN ni consulta la API de alertas.
+2. Comprobar la fuente de Andrea en **Monitor**. En **Reloj o grabación de Andrea** se puede elegir dispositivo o cargar un CSV. Si se pierden las lecturas durante más de 15 segundos se usa la grabación disponible o la demo, incluso en pausa. **Controles** permite comprobar la ayuda de Andrea y el motor elegido.
+3. Pulsar **Modo presentación** para activar el sonido y reproducir el guion. La secuencia de avisos sigue los eventos del simulador. **Pausa** controla el episodio. El cronómetro de la cabecera mide la exposición y se pausa por separado.
+4. Guardar cualquier grabación activa y pulsar **Volver a la isla**. Se detienen el audio y el episodio, se solicita la desconexión del reloj y se abre la ficha del Metro. Pulsar **Faro →** para continuar. La vuelta recupera el cronómetro, los filtros del Observatorio y las preferencias de la isla. El estado de regreso se lee una vez, caduca a las tres horas y excluye lecturas y credenciales.
+
+Para dejar Bluetooth preparado desde el principio, usar **Preparar en otra pestaña** y regresar a la pestaña original al terminar. Mantener un solo simulador activo. En este caso el cronómetro permanece en la isla.
 
 ### Cámara y escenas
 
@@ -30,7 +39,7 @@ Los personajes, las señales de los monitores y las esferas son ilustraciones. L
 | 01:30–03:15 | Taller | Girar el reloj, mostrar el sensor y comparar los perfiles A y B. Los seis dispositivos se leen del catálogo del simulador. Los modelos 3D son ilustrativos y la esfera usa un ejemplo fijo. La selección solo afecta al Taller. |
 | 03:15–05:45 | Laboratorio | Avanzar con el botón azul desde la cohorte corregida hasta la validación. Los círculos son recuentos agregados. Cada columna de la última matriz representa una partición. |
 | 05:45–09:00 | Observatorio | Comparar B y C a 2 min, seleccionar Curvas ROC, alternar a Tabla y ajustar las falsas alarmas. Abrir Método si hay preguntas. |
-| 09:00–13:00 | Metro | Explorar los tres niveles, entrar, comprobar la fuente de Andrea, el sonido y la opción de ayuda, dejar desactivadas las llamadas reales y usar Modo presentación. El cronómetro y la pausa del simulador son independientes. Volver al andén después del cierre. |
+| 09:00–13:00 | Metro | Explorar los tres niveles, entrar, comprobar la fuente de Andrea y la opción de ayuda. Pulsar Modo presentación. Tras la recuperación, volver a la isla y avanzar al Faro. |
 | 13:00–15:00 | Faro | Contrastar los avisos simulados e históricos, explicar las limitaciones y terminar en Vista general. |
 
 ### Movimiento de la isla
@@ -39,7 +48,7 @@ La tecla **P** y el menú **?** permiten pausar o reanudar el ambiente sin alter
 
 Los peatones y el tráfico son decorativos. Los coches cambian su posición lateral al pasar junto al minibús. La conducción manual no simula choques con ellos. El latido de la fuente y el reloj del Taller son animaciones independientes de las señales de los participantes.
 
-Ejecutar `node --test scripts/world.test.mjs` para comprobar los 30 trayectos, el tráfico junto a las seis paradas, la pausa, la duración prevista, la iluminación y la coherencia de las curvas.
+Ejecutar `node --test scripts/world.test.mjs scripts/metro.test.mjs` para comprobar los 30 trayectos, el tráfico, la pausa, la duración prevista, la iluminación, las curvas y el regreso desde el Metro. El comando `node scripts/sim_check.mjs metro_calor --ml` permite revisar la secuencia de niveles con el motor de la demo.
 
 ## Cambiar las cifras de la defensa
 

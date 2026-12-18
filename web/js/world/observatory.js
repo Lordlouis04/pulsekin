@@ -33,10 +33,14 @@ function rocChart(lines,selected){
 }
 
 export function observatory(data){
-  let h=120,limit=2,profile=1,view='intervals',curves;
+  let h=120,limit=2,profile=1,view='intervals',curves,waitingForRoc=false;
   if(data)fetch('./data/roc.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(roc=>{
     if(!compatible(roc,data))return;
     curves=roc.curves;
+    if(waitingForRoc){
+      waitingForRoc=false;view='roc';
+      if($('#rocView'))draw();
+    }
     if($('#rocView'))$('#rocView').hidden=false;
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
   const rows=()=>Array.from(keys,k=>data.watch.rows[h+'/'+k]);
@@ -107,9 +111,15 @@ export function observatory(data){
     $('.dashboard').onclick=e=>{
       const profileButton=e.target.closest('[data-profile]'),mode=e.target.closest('[data-view]');
       if(profileButton){profile=+profileButton.dataset.profile;readout()}
-      if(mode){view=mode.dataset.view;draw()}
+      if(mode){waitingForRoc=false;view=mode.dataset.view;draw()}
     };
     draw();
   }
-  return {open, reset(){h=120;limit=2;profile=1;view='intervals'}};
+  function restore(filters){
+    ({h,limit,profile,view}=filters);
+    waitingForRoc=view==='roc'&&!curves;
+    if(waitingForRoc)view='intervals';
+  }
+  return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view}),
+    reset:()=>restore({h:120,limit:2,profile:1,view:'intervals'})};
 }

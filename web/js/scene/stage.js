@@ -9,11 +9,11 @@ export const AX = {andrea: -1.4, lucia: 1.1};
 // Avatares realistas (Avaturn, .glb en T-pose). Si un archivo falta o falla, se queda el muñeco genérico.
 export const MODELS = {andrea: "models3d/andrea.glb", lucia: "models3d/lucia.glb"};
 
-export function createStage(host) {
+export function createStage(host, {practice=false}={}) {
   const renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   host.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -49,12 +49,19 @@ export function createStage(host) {
     labels[k] = {el, av};
   }
 
-  function setPlace(name) { buildPlace(name, {group: placeGroup, scene, hemi, sun, avatarX: [AX.andrea, AX.lucia]}); }
+  let place;
+  function setPlace(name) {
+    if(name===place)return;
+    place=name;
+    buildPlace(name, {group: placeGroup, scene, hemi, sun, avatarX: [AX.andrea, AX.lucia], practice});
+  }
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     renderer.setSize(w, h);
     camera.aspect = w / h;
+    // Fit both standing figures and Lucía's full length after the fall.
+    camera.fov = Math.max(38, THREE.MathUtils.radToDeg(2*Math.atan(.445/camera.aspect)));
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(host);
@@ -68,7 +75,9 @@ export function createStage(host) {
     for (const {el, av} of Object.values(labels)) {
       v.copy(av.headPosition()); v.y += 0.38;
       v.project(camera);
-      el.style.transform = `translate(-50%, -100%) translate(${(v.x + 1) / 2 * w}px, ${(1 - v.y) / 2 * h}px)`;
+      const pad=el.offsetWidth/2+5;
+      const x=THREE.MathUtils.clamp((v.x+1)*w/2,pad,w-pad);
+      el.style.transform = `translate(-50%, -100%) translate(${x}px, ${(1 - v.y) / 2 * h}px)`;
       el.style.display = v.z < 1 ? "" : "none";
     }
   }

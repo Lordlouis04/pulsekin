@@ -23,9 +23,11 @@ export class LiveChart {
     this.canvas.width = w * r; this.canvas.height = h * r;
     this.g.setTransform(r, 0, 0, r, 0, 0);
     this.w = w; this.h = h;
+    if (this.last && w && h) this.draw(this.last.rows, this.last.labels);
   }
   // rows: [{t, a, l, p, p2, lvl}] ordenadas por t
   draw(rows, labels = {a: "Andrea", l: "Lucía", p: "riesgo p"}) {
+    this.last = {rows, labels};
     const {g, w, h, span} = this;
     g.clearRect(0, 0, w, h);
     const C = palette();

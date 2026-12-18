@@ -3,12 +3,10 @@
 // desmayo (Andrea corre a su lado) → cuenta atrás → nivel 3 (voz a testigos) → Andrea la tumba con las piernas en
 // alto → se recupera.
 import * as audio from "./audio.js";
-import {getLang} from "./i18n.js";
+import {getLang, t} from "./i18n.js";
 import {sleep} from "./clock.js";
 
 const CAP = {
-  intro: {es: "Andrea (izquierda) es el gemelo digital: muestra su pulso real. Lucía (derecha) es nuestra cobaya virtual.",
-          en: "Andrea (left) is the digital twin: she shows her real heart rate. Lucía (right) is our virtual test subject."},
   standing: {es: "Lucía lleva un rato de pie en el andén del metro. Hace calor…",
              en: "Lucía has been standing on the metro platform for a while. It's hot…"},
   l1: {es: "Nivel 1 · el reloj nota el cambio de pulso y avisa a Lucía en voz baja.",
@@ -33,17 +31,23 @@ const CAP = {
 
 export class Presentation {
   constructor(app) { this.app = app; this.run = 0; this.el = document.querySelector("#caption"); }
-  get active() { return this.run > 0 && this.token === this.run; }
+  get active() { return this.run > 0; }
+
+  refreshIntro() {
+    if (this.active && this.current === "intro") this.el.textContent = t("intro_" + this.app.andrea.mode);
+  }
 
   caption(key) {
-    this.el.textContent = CAP[key][getLang()];
+    this.current = key;
+    if (key === "intro") this.refreshIntro();
+    else this.el.textContent = CAP[key][getLang()];
     this.el.classList.add("show");
   }
   // userStop: el presentador ha pulsado "Parar" → se corta todo en el acto (voces, música, guion) y la
   // simulación queda en pausa donde está; se puede reanudar a mano o reiniciar.
   stop({userStop = false} = {}) {
     const wasRunning = this.run > 0;
-    this.token = -1; this.run = 0;
+    this.token = null; this.run = 0; this.current = null;
     this.el.classList.remove("show");
     audio.stopMusic();
     const release = this.app.onTestigosSpoken; this.app.onTestigosSpoken = null; release?.();
@@ -56,13 +60,18 @@ export class Presentation {
   }
 
   async start() {
-    const app = this.app, token = this.token = ++this.run;
+    const app = this.app, token = this.token = Symbol();
+    this.run = 1;
     const alive = () => this.token === token;
-    const wait = s => sleep(s * 1000);    // no corre mientras la demo está en pausa
+    const wait = async s => {
+      await sleep(s * 1000);
+      if (!alive()) throw "stop";
+    };
     const until = async cond => { while (alive() && !cond()) await wait(0.2); };
     const step = async fn => { if (!alive()) throw "stop"; await fn(); };
 
     app.setPaused(false);
+    app.metro?.("start");
     app.onPresentation(true);
     try {
       await step(async () => {
@@ -86,13 +95,18 @@ export class Presentation {
         app.setSpeed(4); await until(() => app.fallen);
       });
       await step(async () => { this.caption("fall"); app.setSpeed(2); await until(() => app.engine.countdown); });
-      await step(async () => { app.setSpeed(1); this.caption("cd"); await until(() => app.engine.level === 3); });
+      await step(async () => {
+        app.setSpeed(1); this.caption("cd");
+        await until(() => !app.engine.countdown);
+        if (app.engine.level !== 3) throw "stop";
+      });
       await step(async () => {
         this.caption("l3");
         await new Promise(r => { app.onTestigosSpoken = r; });   // espera a que termine la primera locución
-        app.onTestigosSpoken = null;
+        if (alive()) app.onTestigosSpoken = null;
       });
       await step(async () => {
+        if (app.engine.level !== 3) return;
         this.caption("help");
         app.helper.requestHelp();                 // Andrea (ya arrodillada a su lado) la tumba y le sube las piernas
         const t0 = performance.now();

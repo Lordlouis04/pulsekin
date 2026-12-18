@@ -79,7 +79,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
   function enter(s,direct){
     const instant=direct||fast();
     inside?.stage.dispose();
-    const stage=createInterior(s.i,dusk);
+    const stage=createInterior(s.i,evening);
     stop=s;
     cut(threshold(s,aspect),instant?0:690);
     inside={stage,start:performance.now(),instant,dirty:true};

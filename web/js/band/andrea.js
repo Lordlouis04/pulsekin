@@ -55,6 +55,9 @@ export class AndreaSource {
   get connected() { return !!this.band?.connected; }
   // segundos desde la última lectura de pulso (null si aún no ha llegado ninguna)
   get hrAge() { return this.live.at ? (performance.now() - this.live.at) / 1000 : null; }
+  checkSignal() {
+    if (this.mode === "band" && performance.now() - this.live.at > STALE_MS) this.fallback();
+  }
   fallback() { this.mode = this.replay ? "replay" : "demo"; this.changed(); }
 
   // ---------- grabación ----------
@@ -83,8 +86,7 @@ export class AndreaSource {
 
   // ---------- un segundo simulado ----------
   step(dt = 1) {
-    const now = performance.now();
-    if (this.mode === "band" && now - this.live.at > STALE_MS) this.fallback();
+    this.checkSignal();
 
     let hr, motion = 0.02, mark = this.mark;
     if (this.mode === "band") {

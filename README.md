@@ -5,7 +5,7 @@ Proyecto Capstone, Samsung Innovation Campus 2026B (UPV). El README de coordinac
 padre (`../README.md`, `../PLAN.md`).
 
 ## Estructura
-- `web/` — lo que publica Cloudflare Pages: demo (`index.html`, `js/`, `css/`), audios (`audio/`), librerías locales (`vendor/`).
+- `web/` — la isla (`index.html`, `js/world/`), el simulador (`simulador.html`), estilos (`css/`), audios (`audio/`) y librerías locales (`vendor/`).
   - `js/sim/physio.js` simulador fisiológico · `js/features.js` características · `js/levels.js` motor de niveles
     (estos tres son la **fuente única**: los usa la web y Node) · `js/scene/` Three.js · `js/alerts.js` avisos ·
     `js/presentation.js` modo presentación · `js/audio.js` · `js/chart.js` · `js/i18n.js`.
@@ -17,6 +17,8 @@ padre (`../README.md`, `../PLAN.md`).
 ```bash
 node scripts/serve.mjs                 # http://localhost:8000 (Ctrl+C para parar)
 ```
+
+En `pulsekin-world`, [la portada local](http://localhost:8000/) abre la Isla del Pulso. Pulsa **5 → E → Entrar al simulador** para ensayar con llamadas y SMS simulados. Consulta [MUNDO.md](MUNDO.md) para el recorrido de 15 minutos, los controles y la actualización de resultados ML. El [simulador independiente](http://localhost:8000/simulador.html) conserva el acceso directo.
 
 No uses `python -m http.server`: con Python 3.14 en Windows corta la descarga de `vendor/three/three.module.js` y la
 escena no carga. En local, `/api/alert` no existe (los avisos quedan simulados).
@@ -80,7 +82,7 @@ La contraseña se pide oculta (no la pongas con `-p`, quedaría en el historial)
 - **No desvincules la pulsera en Zepp Life ni la resetees**: la clave cambia y habría que repetirlo.
 - La clave no va al repo ni al chat: se pega en el panel de la web y se queda guardada en ese navegador.
 
-**2. Conectar:** Chrome o Edge con Bluetooth, en https://pulsekin-35w.pages.dev o en `http://localhost:8000` (Web
+**2. Conectar** en Chrome o Edge con Bluetooth, en https://pulsekin-35w.pages.dev o en `http://localhost:8000/simulador.html` (Web
 Bluetooth exige https o localhost) → panel "Mi Band 4 de Andrea" → pega la clave (32 hex, con o sin `0x`; se guarda
 solo en el `localStorage` de ese navegador) → **cierra Zepp Life en el móvil de Andrea (forzar detención) o apaga su
 Bluetooth** → "Conectar pulsera" y elige la pulsera en la ventana del navegador. Se ve el pulso en directo y "hace X s";

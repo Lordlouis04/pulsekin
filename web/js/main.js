@@ -17,14 +17,16 @@ import {Presentation} from "./presentation.js";
 import {clock, setPaused} from "./clock.js";
 import {HealthLog, openReport} from "./report.js";
 import {AppView} from "./appview.js";
+import {practice, mountMetro} from "./metro.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
 const app = {
-  place: localStorage.getItem("pk_place") || "metro",
+  place: practice ? "metro" : localStorage.getItem("pk_place") || "metro",
+  practice,
   speed: 1, fallen: false, history: [], truthOn: false, manifest: null,
-  stage: createStage($("#scene")),
+  stage: createStage($("#scene"), {practice}),
   chart: new LiveChart($("#chart"), {t1: T1, t2: T2}),
   engine: new LevelEngine(),
   health: new HealthLog(),   // historial por días (pulso y episodios) para el informe médico
@@ -47,8 +49,12 @@ app.setPaused = on => {
   $("#pause").classList.toggle("on", clock.paused);
   $("#scene").classList.toggle("paused", clock.paused);
   $("#scene").dataset.paused = "⏸ " + t("paused");
+  app.metro?.();
 };
-app.reset = () => { app.alerts?.reset(); newSubjects(); app.helper?.reset(); updatePanel(); };
+app.reset = () => {
+  app.alerts?.reset(); newSubjects(); app.helper?.reset();
+  app.metro?.("reset"); app.chart.draw([]); updatePanel();
+};
 app.setSpeed = x => { app.speed = x; $("#speed").value = String(x); };
 app.act = fn => { fn(app.lucia); handleSimEvents(); updatePanel(); };
 app.urgent = () => { if (!app.pres.active && app.speed > 1) app.setSpeed(1); };
@@ -61,12 +67,14 @@ app.respond = () => {
 app.placeText = p => ({casa: {es: "en casa", en: "at home"}, upv: {es: "en la UPV", en: "at the UPV"},
   metro: {es: "en el andén del metro", en: "on the metro platform"}, calle: {es: "en la calle", en: "in the street"}})[p][getLang()];
 app.setPlace = p => {
-  app.place = p; localStorage.setItem("pk_place", p);
+  app.place = p;
+  if (!practice) localStorage.setItem("pk_place", p);
   app.stage.setPlace(p);
   audio.setAmbient(p);
   for (const b of $$("[data-place]")) b.classList.toggle("on", b.dataset.place === p);
 };
 app.onLevel = e => {
+  if (e.prev === 0 && e.level > 0) app.metro?.("new");
   updatePanel();
   if (e.level >= 1 && e.level > e.prev)
     app.health.event({who: "lucia", kind: "level", level: e.level, reason: e.reason, place: app.place, hr: app.lucia.out.hr});
@@ -140,6 +148,7 @@ function updatePanel() {
   app.stage.labels.lucia.el.innerHTML = `<b>Lucía</b> ${o.hr} ${t("bpm")}<span class="dot lvl${lvl}"></span>`;
   app.stage.labels.andrea.el.innerHTML = `<b>Andrea</b> ${a.hr} ${t("bpm")}`;
   app.view?.render();
+  app.metro?.();
 }
 
 // ---------------- reloj de Andrea (Mi Band 4, Galaxy Watch, Apple Watch, Pixel Watch, Garmin…) ----------------
@@ -170,7 +179,15 @@ function updateBand() {
 }
 // Pulso en directo y aviso de "sin lecturas": va con su propio reloj (también con la simulación en pausa).
 function updateBandLive() {
+  app.andrea.checkSignal();
   const A = app.andrea, age = A.hrAge, on = A.connected;
+  app.pres.refreshIntro();
+  if (clock.paused) {
+    // The device clock continues while the simulated episode is paused.
+    const hr = A.mode === "band" ? A.live.hr : A.mode === "replay" ? A.replay.rows[A.replay.i].hr : A.sim.out.hr;
+    $("#hr-andrea").textContent = hr ?? "--";
+    app.stage.labels.andrea.el.innerHTML = `<b>Andrea</b> ${hr ?? "--"} ${t("bpm")}`;
+  }
   const fallbackSrc = A.mode === "replay" ? `${t("src_replay")}: ${A.replay.name}` : t(on ? "src_demo_short" : "src_demo");
   $("#andrea-src").textContent = A.mode === "band" ? `${t("src_band", A.watch?.short || "Mi Band 4")}${A.extra?.battery ? ` · 🔋${A.extra.battery}%` : ""}`
     : on ? `${t("src_band_stale")} → ${fallbackSrc}` : fallbackSrc;
@@ -303,7 +320,7 @@ $("#andrea-helps").addEventListener("change", e => {
   if (!e.target.checked) app.helper.reset();
 });
 $("#speed").addEventListener("change", e => app.setSpeed(+e.target.value));
-$("#reset").addEventListener("click", () => { app.pres.stop(); app.reset(); app.setPaused(false); });
+$("#reset").addEventListener("click", () => { app.pres.stop(); app.reset(); app.setSpeed(1); app.setPaused(practice); });
 $("#pause").addEventListener("click", () => app.setPaused(!clock.paused));
 document.addEventListener("keydown", e => {         // barra espaciadora = pausa (si no se está escribiendo)
   if (e.code === "Space" && !e.target.closest("input, select, textarea, button")) { e.preventDefault(); app.setPaused(!clock.paused); }
@@ -328,7 +345,7 @@ function toggleSound() {
   $("#sound").classList.toggle("on", audio.state.enabled);
 }
 $("#sound").addEventListener("click", toggleSound);
-$("#app-toggle").addEventListener("click", () => { app.view.toggle(); localStorage.setItem("pk_app_view", app.view.on ? "1" : ""); });
+$("#app-toggle").addEventListener("click", () => { app.view.toggle(); if (!practice) localStorage.setItem("pk_app_view", app.view.on ? "1" : ""); });
 
 for (const b of $$("[data-lang]")) b.addEventListener("click", () => {
   setLang(b.dataset.lang); audio.state.lang = b.dataset.lang; audio.preloadAll(b.dataset.lang);
@@ -342,12 +359,17 @@ for (const b of $$("[data-lang]")) b.addEventListener("click", () => {
 });
 $("#engine").addEventListener("change", e => { localStorage.setItem("pk_engine", e.target.value); app.setEngine(e.target.value); });
 
-// PIN y modo real se recuerdan solo en este navegador
-$("#pin").value = localStorage.getItem("pk_pin") || "";
-$("#pin").addEventListener("change", e => localStorage.setItem("pk_pin", e.target.value.trim()));
-fetch("api/alert").then(r => r.json()).then(j => {
-  $("#api-status").textContent = j.ready ? "Twilio ✓" : `Twilio ✗ (${(j.missing || []).join(", ")})`;
-}).catch(() => { $("#api-status").textContent = "Twilio: API no disponible aquí (solo en Cloudflare)"; });
+// La entrada de ensayo nunca carga el PIN ni consulta Twilio.
+$("#real-calls").checked = false;
+if (practice) {
+  $("#real-calls").disabled = $("#pin").disabled = true;
+} else {
+  $("#pin").value = localStorage.getItem("pk_pin") || "";
+  $("#pin").addEventListener("change", e => localStorage.setItem("pk_pin", e.target.value.trim()));
+  fetch("api/alert").then(r => r.json()).then(j => {
+    $("#api-status").textContent = j.ready ? "Twilio ✓" : `Twilio ✗ (${(j.missing || []).join(", ")})`;
+  }).catch(() => { $("#api-status").textContent = "Twilio: API no disponible aquí (solo en Cloudflare)"; });
+}
 
 // ---------------- arranque ----------------
 setLang(getLang()); audio.state.lang = getLang();
@@ -355,7 +377,8 @@ for (const x of $$("[data-lang]")) x.classList.toggle("on", x.dataset.lang === g
 applyI18n();
 $("#sound").textContent = t("sound_off");
 app.setPlace(app.place);
-app.setPaused(false);
+app.setPaused(practice);
+mountMetro(app);
 // Avatares realistas: ?avatares=genericos en la URL fuerza los muñecos (plan B si el PC de clase va lento)
 if (new URLSearchParams(location.search).get("avatares") !== "genericos") app.stage.loadModels((who, ok, err) => {
   if (!ok) console.info(`Avatar ${who}: muñeco genérico (${err?.message || "modelo no válido"})`);
@@ -364,6 +387,6 @@ audio.loadManifest().then(m => { app.manifest = m; });
 app.setEngine("rules");
 loadModel().then(m => { app.ml = m; app.setEngine(localStorage.getItem("pk_engine") || "ml"); })
   .catch(e => app.alerts.log(`Modelo ML no disponible: ${e.message}`, "l3"));
-if (localStorage.getItem("pk_app_view") || new URLSearchParams(location.search).has("app")) app.view.toggle(true);
+if ((!practice && localStorage.getItem("pk_app_view")) || new URLSearchParams(location.search).has("app")) app.view.toggle(true);
 updatePanel(); updateBand();
 window.pulsekin = app;   // para depurar desde la consola
