@@ -3,7 +3,7 @@ import {stops} from './route.js';
 import {buildIsland} from './island.js';
 import {network} from './travel.js';
 import {lights} from './dusk.js';
-import {mapView,streetView,threshold,tracking,blend,ease,lensRig,skyDome} from './camera.js';
+import {mapView,closingView,streetView,threshold,tracking,blend,ease,lensRig,skyDome} from './camera.js';
 import {createInterior} from './interiors.js';
 
 export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
@@ -54,7 +54,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
     renderer.setSize(width,height,false);
     host.parentElement.classList.toggle('compact',compact);
     if(inside)inside.dirty=true;
-    const shot=mode()==='overview'?mapView(aspect):mode()==='stop'&&stop?
+    const shot=mode()==='closing'?closingView(aspect):mode()==='overview'?mapView(aspect):mode()==='stop'&&stop?
       streetView(stop,aspect,compact):tracking(bus,aspect,mode()==='travel');
     cut(shot,0);
   }
@@ -68,6 +68,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
     cut(shot,ms);
   }
   function overview(){depart(mapView(aspect),1050);stop=null}
+  function closing(){depart(closingView(aspect),1480);stop=null}
   function focus(s){
     depart(streetView(s,aspect,compact),inside?680:920);
     stop=s;
@@ -136,7 +137,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
   function frame(t){
     const gap=Math.max(0,(t-last)/1000);
     const dt=Math.min(mode()==='travel' ? .16 : .06,gap);last=t;
-    if(document.hidden||modal.open&&!modal.classList.contains('room'))return;
+    if(document.hidden||desk.open||modal.open&&!modal.classList.contains('room'))return;
     if(inside){
       const ms=inside.instant||fast()?1220:Math.max(0,t-inside.start);
       if(ms>=610){
@@ -196,7 +197,8 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
     });
     renderer.render(scene,camera);
   }
+  const desk=document.querySelector('#desk');
   renderer.setAnimationLoop(frame);
-  return {focus,enter,look,follow,route,lines,overview,zoom:magnify,
+  return {focus,enter,look,follow,route,lines,overview,closing,zoom:magnify,
     setPaused,get paused(){return paused}};
 }

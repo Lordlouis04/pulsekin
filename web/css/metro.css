@@ -22,6 +22,8 @@
 #metro-title b{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:var(--edge);color:white;background:#2c60b6;font-size:22px}
 .practice #speech-clock{background:var(--signal);font-variant-numeric:tabular-nums}
 .practice #speech-clock[aria-pressed=true]{background:var(--accent)}
+.practice #speech-clock[data-phase=margin]{background:#ff935a}
+.practice #speech-clock[data-phase=limit]{background:#b9293d;color:#fff}
 .practice header .seg{flex:none}
 .practice:not([data-theme=dark]) header{background:#fff8e7}
 .practice main{height:calc(100dvh - 68px)}

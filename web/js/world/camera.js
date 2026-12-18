@@ -15,6 +15,11 @@ const designs=[
   [7.98,-.52,.19,25.8,.50,[0,11.58,1.34]]
 ];
 export const mapView=aspect=>({x:0,y:0,z:0,yaw:0,pitch:.88,span:Math.max(65,97/aspect),lens:0,cx:.5,cy:.5});
+export function closingView(aspect){
+  const narrow=aspect<1.16;
+  return {x:0,y:1,z:0,yaw:-.23,pitch:.63,span:narrow?Math.max(104,102/aspect):Math.max(59,147/aspect),
+    lens:.22,cx:narrow ? .5 : .664,cy:narrow ? .335 : .508};
+}
 export function streetView(s,aspect,compact){
   const [y,yaw,pitch,span,lens]=designs[s.i];
   const width=[13,14,14,18.75,16,15][s.i];

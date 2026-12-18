@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="./css/world.css">
 <link rel="stylesheet" href="./css/rooms.css">
 <link rel="stylesheet" href="./css/cinema.css">
+<link rel="stylesheet" href="./css/defense.css">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -20,6 +21,7 @@
 <symbol id="chart-icon" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9Z" fill="currentColor"/></symbol>
 <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
 </defs></svg>
 <main id="world">
  <div id="view"></div>
@@ -30,6 +32,7 @@
   <nav>
    <button id="guide" title="Mapa (M)" aria-label="Mapa"><svg><use href="#map-icon"/></svg><span>Mapa</span></button>
    <button id="results" title="Resultados ML" aria-label="Resultados ML"><svg><use href="#chart-icon"/></svg><span>Resultados ML</span></button>
+   <button id="script" title="Guion y tiempos (G)" aria-label="Guion y tiempos" hidden><svg><use href="#book"/></svg><span>Guion</span></button>
    <button id="start" class="gold"><svg><use href="#play"/></svg>Ensayar 15 min</button>
    <button hidden id="reset" aria-label="Terminar ensayo" title="Terminar ensayo">×</button>
    <button id="help" aria-label="Controles" title="Controles">?</button>
@@ -67,6 +70,16 @@
  </div>
  <div id="drive"><button data-dir="a" aria-label="Izquierda">◀</button><button data-dir="d" aria-label="Derecha">▶</button><button data-dir="s" aria-label="Marcha atrás">▼</button><button data-dir="w" aria-label="Avanzar">▲</button></div>
  <div id="speed" hidden><b>0</b> km/h</div>
+ <section id="outro" hidden aria-labelledby="outro-title">
+  <div>PulseKin &nbsp; · &nbsp; Isla del Pulso</div>
+  <h1 id="outro-title" tabindex="-1">¿Preguntas?</h1>
+  <p>Cuando Lucía dejó de responder, PulseKin pidió ayuda en el andén. El siguiente paso es comprobar si el aviso llega a tiempo en la vida diaria.</p>
+  <div class="outro-actions">
+   <button id="ask" class="gold">Preguntas del jurado</button>
+   <button id="review">Ver tiempos</button>
+   <button id="exit-outro">Volver al mapa</button>
+  </div>
+ </section>
 </main>
 <dialog id="modal" aria-labelledby="modalName">
  <div class="head">
@@ -90,8 +103,27 @@
  <footer>
   <button id="back">← Isla</button>
   <div id="progress" aria-hidden="true"></div>
+  <button id="roomGuide" hidden title="Guion y tiempos (G)" aria-label="Guion y tiempos"><svg><use href="#book"/></svg><span></span></button>
   <button id="continue" class="gold"></button>
  </footer>
+</dialog>
+<dialog id="desk" aria-labelledby="desk-title">
+ <div class="desk-top">
+  <div><small>PulseKin &nbsp; / &nbsp; Defensa</small><h2 id="desk-title">Guion del recorrido</h2></div>
+  <button id="desk-clock" hidden></button>
+  <button id="desk-close" aria-label="Cerrar guía">×</button>
+ </div>
+ <div class="desk-nav" role="group" aria-label="Preparar la defensa">
+  <button data-sheet="notes">Guion</button>
+  <button data-sheet="times">Tiempos</button>
+  <button data-sheet="questions">Preguntas</button>
+ </div>
+ <div id="sheet"></div>
+ <div class="desk-footer">
+  <strong id="budget"></strong>
+  <button id="to-outro" hidden>Volver al cierre</button>
+  <button id="desk-action" class="gold"></button>
+ </div>
 </dialog>
 <script type="module" src="./js/world/main.js"></script>
 </body>

@@ -2,9 +2,20 @@
 // Never persist the watch, readings, the simulator state or contact details here.
 const key='pulsekin.metro.v1';
 const maxAge=3*60*60*1000;
+// The browser may reuse the HTML of an older build on history navigation.
+// Keep each visit distinct. No simulation or watch data goes into this URL.
+export const returnUrl=()=>`./?volver=metro&viaje=${Date.now().toString(36)}`;
 
 export function elapsedAt(ticket,now=Date.now()){
   return ticket.elapsed+(ticket.running?Math.max(0,now-ticket.savedAt):0);
+}
+
+// Changing the talk clock in the simulator banks only the unpaused time.
+export function metroAt(ticket,now=Date.now()){
+  const elapsed=elapsedAt(ticket,now);
+  const splits=ticket.splits?.slice()??[0,0,0,0,0,0];
+  splits[4]+=elapsed-ticket.elapsed;
+  return {...ticket,splits,elapsed,savedAt:now};
 }
 
 export function parseTicket(raw,now=Date.now()){
@@ -12,12 +23,16 @@ export function parseTicket(raw,now=Date.now()){
     const t=JSON.parse(raw);
     if(t?.version!==1||t.stop!==4||!Number.isFinite(t.savedAt)||t.savedAt>now||
        now-t.savedAt>maxAge||!Number.isFinite(t.elapsed)||t.elapsed<0||t.elapsed>maxAge||
-       !['timed','free'].includes(t.mode)||typeof t.running!=='boolean'||
+       !['timed','free','review'].includes(t.mode)||typeof t.running!=='boolean'||
+       (t.mode==='review'&&(t.running||!t.splits))||
        (t.mode==='free'&&(t.running||t.elapsed!==0)))return null;
     const {h,limit,profile,view}=t.filters;
     if(![60,120,300].includes(h)||![1,2,4].includes(limit)||![0,1,2,3].includes(profile)||
        !['intervals','roc','table'].includes(view))return null;
+    if(t.splits!==undefined&&(!Array.isArray(t.splits)||t.splits.length!==6||
+      !t.splits.every(n=>Number.isFinite(n)&&n>=0)||t.splits.reduce((a,b)=>a+b,0)>t.elapsed+0.001))return null;
     return {version:1,stop:4,mode:t.mode,elapsed:t.elapsed,running:t.running,savedAt:t.savedAt,
+      ...(t.splits?{splits:t.splits}:{}),
       filters:{h,limit,profile,view},instant:t.instant===true,night:t.night===true,paused:t.paused===true};
   }catch{return null}
 }

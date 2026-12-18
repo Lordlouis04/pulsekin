@@ -1,6 +1,7 @@
 // The Metro reads the existing engine's events. Its clock only measures the talk.
 import {clock as format} from './world/route.js';
-import {readTicket,saveTicket,elapsedAt} from './world/transfer.js';
+import {readTicket,saveTicket,elapsedAt,metroAt,returnUrl} from './world/transfer.js';
+import {phase} from './world/timing.js';
 import {getLang,t} from './i18n.js';
 import {clock} from './clock.js';
 import * as audio from './audio.js';
@@ -15,16 +16,16 @@ function talkClock(){
   button.hidden=false;
   function paint(){
     const label=t(ticket.running?'stop_clock':'resume_clock');
-    const text=format(elapsedAt(ticket)/1000);
+    const elapsed=elapsedAt(ticket);
+    const text=format(elapsed/1000);
+    button.dataset.phase=phase(elapsed);
     button.textContent=(ticket.running?'Ⅱ ':'▶ ')+text;
     button.title=label;
     button.setAttribute('aria-label',label+' '+text);
     button.setAttribute('aria-pressed',String(!ticket.running));
   }
   button.onclick=()=>{
-    const now=Date.now();
-    ticket.elapsed=elapsedAt(ticket,now);
-    ticket.savedAt=now;
+    Object.assign(ticket,metroAt(ticket));
     ticket.running=!ticket.running;
     saveTicket(ticket);
     paint();
@@ -35,7 +36,7 @@ function talkClock(){
 
 export function mountMetro(app){
   const back=$('#to-island');
-  if(fromIsland)back.href='./?volver=metro';
+  if(fromIsland)back.href=returnUrl();
   let leaving=false;
   function leave(){
     if(leaving)return;

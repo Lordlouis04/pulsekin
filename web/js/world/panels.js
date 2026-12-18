@@ -150,7 +150,7 @@ function faro(root,{demo:d,hashes}){
   });
 }
 
-export function panels(data,stops,go,{overview,enter,leave,canLook,look,board}){
+export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,finalAction}){
   const dlg=$('#modal'),root=$('#details'),obs=observatory(data);
   const scene=$('#panorama'),surface=$('#look'),explore=$('#explore');
   function fullScene(on){
@@ -222,8 +222,9 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board}){
     $('#ordinal').textContent='0'+(i+1);
     $('#slot').textContent=s.slot;
     $('#progress').innerHTML=stops.map((stop,j)=>`<i class="${j<=i?'passed':''}"></i>`).join('');
-    $('#continue').textContent=i===5?'Vista general  ↗':stops[i+1].title+'  →';
-    $('#continue').onclick=()=>{dlg.close();i===5?overview():go(i+1)};
+    const finish=i===5&&finalAction();
+    $('#continue').textContent=finish?'Cerrar y pasar a preguntas →':i===5?'Vista general  ↗':stops[i+1].title+'  →';
+    $('#continue').onclick=()=>{dlg.close();if(finish)finish();else if(i===5)overview();else go(i+1)};
     const openMetro=()=>metro(root,board);
     cleanup=[()=>plaza(root),()=>workshop(root),()=>lab(root,data),()=>obs.open(root),openMetro,()=>faro(root,data)][i]();
     dlg.showModal();

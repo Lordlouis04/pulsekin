@@ -1,10 +1,11 @@
-import {stops,road,boulevard,parks,shore,clock} from './route.js';
+import {stops,road,boulevard,parks,shore} from './route.js';
 import {panels} from './panels.js';
-import {readTicket,saveTicket,elapsedAt} from './transfer.js';
+import {readTicket,saveTicket,metroAt,returnUrl} from './transfer.js';
+import {defense} from './defense.js';
 
 const $=s=>document.querySelector(s), modal=$('#modal');
 const keys=new Set(), pins=[], radar=$('#radar');
-let index=0,mode='overview',engine,elapsed=0,since=null,trip=null;
+let index=0,mode='overview',engine,trip=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const fastMode=()=>reduced.matches||document.documentElement.classList.contains('instant');
 const bus={x:0,z:8,angle:parks[0][2],speed:0};
@@ -45,6 +46,7 @@ function drawMap(el,big=false){
 }
 function go(i,park=true,instant=false){
  index=(i+6)%6;
+ talk.arrive(index);
  const s=stops[index];
  keys.clear();bus.speed=0;
  trip=park&&!instant&&!fastMode()?engine?.route(bus,index):null;
@@ -71,6 +73,7 @@ function overview(){
 function update(){
  const s=stops[index];
  $('#world').dataset.mode=mode;
+ $('#outro').hidden=mode!=='closing';
  $('#station').hidden=mode!=='stop';
  $('#peek').hidden=!engine;
  $('#trip').hidden=!trip;
@@ -116,8 +119,34 @@ const data=await fetch('./data/resultados.json',{cache:'no-cache'}).then(r=>r.js
  }
  return d;
 }).catch(e=>{console.warn(e);return null});
+const talk=defense(data,{
+ begin(){
+   if(modal.open)modal.close();
+   talk.start();ui.reset();go(0,true,true);
+ },
+ jump(i,focus){
+   if(modal.open&&modal.dataset.room===String(i)&&!focus){
+     if(modal.classList.contains('exploring'))$('#resume').click();
+     return;
+   }
+   if(modal.open)modal.close();
+   if(i===3&&focus){
+     const current=ui.filters();
+     ui.restore(focus==='ecg'?{...current,h:120,view:'intervals',profile:2}:{...current,view:'table'});
+   }
+   go(i,true,true);ui.open(i,true);
+   if(focus==='folds')$('#modal [data-choice="3"]')?.click();
+ },
+ finish(){
+   if(modal.open)modal.close();
+   trip=null;keys.clear();bus.speed=0;mode='closing';
+   engine?.closing();update();$('#outro-title').focus({preventScroll:true});
+ }
+});
+$('#exit-outro').onclick=()=>{overview();$('#script').focus({preventScroll:true})};
 const ui=panels(data,stops,go,{
  overview,board,
+ finalAction:()=>talk.run.active?talk.end:null,
  enter:(s,direct)=>engine?.enter(s,direct),
  look:(...args)=>engine?.look(...args),
  canLook:()=>!!engine,
@@ -125,8 +154,7 @@ const ui=panels(data,stops,go,{
 });
 function board(){
  const ticket={
-   version:1,stop:4,mode:$('#reset').hidden?'free':'timed',
-   running:since!==null,elapsed:elapsed+(since===null?0:performance.now()-since),
+   version:1,stop:4,...talk.ticket(),
    savedAt:Date.now(),filters:ui.filters(),instant:document.documentElement.classList.contains('instant'),
    night:$('#dusk').getAttribute('aria-pressed')==='true',paused:engine?.paused===true
  };
@@ -136,7 +164,7 @@ function board(){
    return;
  }
  $('#board').disabled=true;
- history.replaceState(null,'','./?volver=metro');
+ history.replaceState(null,'',returnUrl());
  location.assign('./simulador.html?desde=metro');
 }
 function returnToMetro(){
@@ -149,12 +177,7 @@ function returnToMetro(){
    cameraMode();
    if(ticket.night)$('#dusk').click();
    engine?.setPaused(reduced.matches||ticket.paused);
-   if(ticket.mode==='timed'){
-     elapsed=elapsedAt(ticket);
-     since=ticket.running?performance.now():null;
-     $('#reset').hidden=false;
-     tick();
-   }
+   if(ticket.mode!=='free')talk.start(metroAt(ticket));
  }
  if(modal.open)modal.close();
  go(4,true,true);
@@ -201,6 +224,7 @@ $('#help').onclick=()=>{
    toggle.onclick=()=>{engine.setPaused(!engine.paused);modal.close()};
    $('#details').append(' ',toggle);
  }
+ $('#details ol').insertAdjacentHTML('beforeend','<li><b>G</b> abre la guía, los tiempos y las preguntas. Durante el ensayo, <b>Av Pág</b> y <b>Re Pág</b> recorren las fichas. En el Faro, Av Pág cierra el pase.</li>');
 };
 modal.addEventListener('close',()=>keys.clear());
 modal.addEventListener('click',e=>{
@@ -208,34 +232,31 @@ modal.addEventListener('click',e=>{
  const rect=modal.getBoundingClientRect();
  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)modal.close();
 });
-function tick(){
- const t=(elapsed+(since===null?0:performance.now()-since))/1000;
- $('#start').textContent=(since===null?'▶ ':'Ⅱ ')+clock(t);
- $('#start').title=since===null?'Continuar ensayo':'Pausar ensayo';
- $('#roomTime').hidden=$('#reset').hidden;
- $('#roomTime').textContent=$('#start').textContent;
- $('#roomTime').title=$('#start').title;
-}
-$('#start').onclick=$('#roomTime').onclick=()=>{
- if(since===null){
-  if(elapsed===0){ui.reset();go(0,true,true)}
-  since=performance.now();
- }else{elapsed+=performance.now()-since;since=null}
- $('#reset').hidden=false;tick();
-};
-$('#reset').onclick=()=>{
- elapsed=0;since=null;$('#reset').hidden=$('#roomTime').hidden=true;
- $('#start').textContent='▶ Ensayar 15 min';$('#start').title='';resetDrive();
-};
-setInterval(()=>{if(since!==null)tick()},250);
 function drive(key){
  if(!engine)return;
  keys.add(key);
  if(mode!=='drive'){document.activeElement?.blur();trip=null;mode='drive';engine.follow();update()}
 }
 window.addEventListener('keydown',e=>{
- if(modal.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
  const k=e.key.toLowerCase();
+ const desk=$('#desk');
+ if(k==='g'){e.preventDefault();desk.open?desk.close():talk.show();return}
+ if(desk.open)return;
+ if(mode==='closing'){
+   if(k==='escape')$('#exit-outro').click();
+   return;
+ }
+ if(talk.run.active&&(k==='pagedown'||k==='pageup')&&(!modal.open||modal.classList.contains('room'))){
+   e.preventDefault();
+   if(k==='pagedown'&&!modal.open){openCurrent();return}
+   if(k==='pagedown'&&index===5){talk.end();return}
+   if(k==='pageup'&&index===0)return;
+   if(modal.open)modal.close();
+   go(index+(k==='pagedown'?1:-1),true,true);ui.open(index,true);
+   return;
+ }
+ if(modal.open)return;
  if(['w','a','s','d',' '].includes(k)){
    if(k===' '&&e.target.closest('button'))return;
    e.preventDefault();drive(k);

@@ -10,7 +10,17 @@ La isla abre el ensayo del Metro bajo demanda. El [simulador independiente](http
 2. Elegir destino con las flechas, los números 1 a 6 o el mapa (M). El minibús recorre las calles y el minimapa indica en amarillo el camino restante. **Saltar viaje** lleva a la parada y E abre la ficha directamente. Esc cierra una ficha o recupera el plano de la isla. Con movimiento reducido o lejos de la carretera, el viaje es inmediato.
 3. En el Observatorio, pulsar cada perfil en la gráfica o su nombre en la tabla. Comparar los avisos útiles y la antelación a igual horizonte y límite de falsas alarmas. El acceso **Resultados ML** abre la comparativa directamente. Los datos corresponden a señales reconstruidas a partir del tilt test corregido. El Faro explica por separado las cifras históricas del motor v0 de la demo.
 4. Explorar con WASD, espacio para frenar y arrastre para girar la cámara. También hay controles táctiles. La lista del mapa está disponible aunque falle WebGL.
-5. Para el cierre, pulsar la luna y viajar al Faro con 6. El sol recupera el día. El cambio de iluminación es opcional.
+5. Para el cierre, pulsar la luna y viajar al Faro con 6. El sol recupera el día. El cambio de iluminación es opcional. En la ficha, **Cerrar y pasar a preguntas** detiene el cronómetro y abre la panorámica final.
+
+### Guion, tiempos y preguntas
+
+En la isla y en las fichas, **G** abre y cierra la guía. Se puede consultar antes de iniciar el ensayo. El botón del libro la abre durante el recorrido. La guía aparece en la misma pantalla que ve el público.
+
+- **Guion** permite repasar las intervenciones y elegir una ficha. La selección de un capítulo solo muestra las notas. **Abrir** cambia de parada. La propuesta reparte las voces entre Luis y Andrea. Las notas del Laboratorio y del Observatorio toman los recuentos y los AUROC del informe cargado.
+- **Av Pág** abre la parada actual o avanza a la siguiente ficha durante un ensayo. **Re Pág** retrocede. Desde la ficha del Faro, **Av Pág** termina el pase. Los selectores y la página del simulador conservan sus propios controles.
+- **Tiempos** compara el tiempo por parada con el previsto. Se incluye el viaje en la parada de destino. El botón del libro en las fichas de escritorio muestra el turno y el tiempo restante del tramo. El signo **+** indica tiempo extra. El cronómetro general cambia de color a los 15 y a los 20 minutos. Ningún límite interrumpe el recorrido.
+- **Ver tiempos** abre el resumen final. Al pulsar **Nuevo ensayo** se guardan en la pestaña los seis tiempos del pase anterior para compararlos con el siguiente. Para conservar esta comparación, hacer ambos pases en la misma pestaña.
+- **Preguntas del jurado** abre siete respuestas con enlaces a las fichas. Para volver desde una ficha, pulsar **G** y **Volver al cierre**. El tiempo de preguntas queda fuera de la exposición.
 
 ### Ensayo del Metro
 
@@ -40,7 +50,7 @@ Los personajes, las señales de los monitores y las esferas son ilustraciones. L
 | 03:15–05:45 | Laboratorio | Avanzar con el botón azul desde la cohorte corregida hasta la validación. Los círculos son recuentos agregados. Cada columna de la última matriz representa una partición. |
 | 05:45–09:00 | Observatorio | Comparar B y C a 2 min, seleccionar Curvas ROC, alternar a Tabla y ajustar las falsas alarmas. Abrir Método si hay preguntas. |
 | 09:00–13:00 | Metro | Explorar los tres niveles, entrar, comprobar la fuente de Andrea y la opción de ayuda. Pulsar Modo presentación. Tras la recuperación, volver a la isla y avanzar al Faro. |
-| 13:00–15:00 | Faro | Contrastar los avisos simulados e históricos, explicar las limitaciones y terminar en Vista general. |
+| 13:00–15:00 | Faro | Contrastar los avisos simulados e históricos, explicar las limitaciones y cerrar el ensayo. Abrir la panorámica para preguntas. |
 
 ### Movimiento de la isla
 
@@ -48,7 +58,7 @@ La tecla **P** y el menú **?** permiten pausar o reanudar el ambiente sin alter
 
 Los peatones y el tráfico son decorativos. Los coches cambian su posición lateral al pasar junto al minibús. La conducción manual no simula choques con ellos. El latido de la fuente y el reloj del Taller son animaciones independientes de las señales de los participantes.
 
-Ejecutar `node --test scripts/world.test.mjs scripts/metro.test.mjs` para comprobar los 30 trayectos, el tráfico, la pausa, la duración prevista, la iluminación, las curvas y el regreso desde el Metro. El comando `node scripts/sim_check.mjs metro_calor --ml` permite revisar la secuencia de niveles con el motor de la demo.
+Ejecutar `node --test scripts/world.test.mjs scripts/metro.test.mjs scripts/defense.test.mjs` para comprobar los 30 trayectos, el tráfico, la pausa, el cronometraje, la iluminación, las curvas, la actualización del guion y el regreso desde el Metro. El comando `node scripts/sim_check.mjs metro_calor --ml` permite revisar la secuencia de niveles con el motor de la demo.
 
 ## Cambiar las cifras de la defensa
 
