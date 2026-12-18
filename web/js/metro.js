@@ -36,7 +36,8 @@ function talkClock(){
 
 export function mountMetro(app){
   const back=$('#to-island');
-  if(fromIsland)back.href=returnUrl();
+  if(location.hostname==='simulador.pulsekin-35w.pages.dev')back.href='https://pulsekin-35w.pages.dev/';
+  else if(fromIsland)back.href=returnUrl();
   let leaving=false;
   function leave(){
     if(leaving)return;

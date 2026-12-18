@@ -26,7 +26,25 @@ async function twilio(env, path, params) {
   return r.ok ? {ok: true, sid: out.sid, status: out.status} : {ok: false, error: out.message || `Twilio error ${r.status}`, code: out.code || null};
 }
 
+// Only the dedicated simulator alias uses the production endpoint. Production
+// keeps the PIN check, destination and credentials. Do not forward cookies.
+function simulator(request) {
+  return new URL(request.url).hostname === "simulador.pulsekin-35w.pages.dev";
+}
+function forward(request) {
+  if (request.method === "POST" && (request.headers.get("origin") !== new URL(request.url).origin ||
+      request.headers.get("content-type")?.split(";")[0] !== "application/json")) {
+    return json({ok: false, error: "Solicitud no permitida"}, 403);
+  }
+  return fetch("https://pulsekin-35w.pages.dev/api/alert", {
+    method: request.method, redirect: "error",
+    headers: {"content-type": "application/json"},
+    body: request.method === "POST" ? request.body : undefined,
+  });
+}
+
 export async function onRequestPost({request, env}) {
+  if (simulator(request)) return forward(request);
   const missing = KEYS.filter(k => !env[k]);
   if (missing.length) return json({ok: false, error: "Twilio sin configurar", missing}, 503);
   let b;
@@ -52,7 +70,8 @@ export async function onRequestPost({request, env}) {
   return json({ok: false, error: "Petición no válida"}, 400);
 }
 
-export async function onRequestGet({env}) {
+export async function onRequestGet({request, env}) {
+  if (simulator(request)) return forward(request);
   const missing = KEYS.filter(k => !env[k]);
   return json({ready: missing.length === 0, missing});
 }

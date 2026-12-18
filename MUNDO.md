@@ -24,6 +24,8 @@ En la isla y en las fichas, **G** abre y cierra la guía. Se puede consultar ant
 
 ### Ensayo del Metro
 
+En Cloudflare, la rama `main` sirve la isla en [PulseKin](https://pulsekin-35w.pages.dev/). La rama `simulador` sirve [el simulador con Twilio](https://simulador.pulsekin-35w.pages.dev/) en otra pestaña desde la estación 05. Mantener el alias al actualizar esa rama. Solo ese alias reenvía las solicitudes de alertas al servicio de producción, que verifica el PIN y conserva las credenciales. Para ensayar sin llamadas, usar el botón amarillo.
+
 1. Pulsar **5**, **E** y **Entrar al simulador**. El andén se abre en pausa en la misma pestaña. Tanto esta entrada como **Preparar en otra pestaña** usan llamadas y SMS simulados. El ensayo no lee el PIN ni consulta la API de alertas.
 2. Comprobar la fuente de Andrea en **Monitor**. En **Reloj o grabación de Andrea** se puede elegir dispositivo o cargar un CSV. Si se pierden las lecturas durante más de 15 segundos se usa la grabación disponible o la demo, incluso en pausa. **Controles** permite comprobar la ayuda de Andrea y el motor elegido.
 3. Pulsar **Modo presentación** para activar el sonido y reproducir el guion. La secuencia de avisos sigue los eventos del simulador. **Pausa** controla el episodio. El cronómetro de la cabecera mide la exposición y se pausa por separado.

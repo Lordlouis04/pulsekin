@@ -121,9 +121,11 @@ function metro(root,launch){
   root.innerHTML=spread(metroArt(),heading('Andén 05 · Simulación','El tren está llegando')+
     '<p>Lucía lleva un rato de pie. Hace calor y el reloj detecta un cambio de pulso.</p>'+
     buttons(['Nivel 1','Nivel 2','Nivel 3'])+output+
-    `<button id="board" class="gold">▶ Entrar al simulador</button>
+    `<button id="board" class="gold">▶ Entrar al simulador de ensayo</button>
     <small>El ensayo empieza en pausa. Llamadas y SMS simulados. Al volver se conservan el tiempo y los filtros.</small>
-    <a class="separate" target="_blank" rel="noopener noreferrer" href="./simulador.html?desde=ensayo">Preparar en otra pestaña ↗</a>`);
+    <a class="separate" target="_blank" rel="noopener noreferrer" href="./simulador.html?desde=ensayo">Preparar ensayo en otra pestaña ↗</a>
+    <a class="twilio-link" target="_blank" rel="noopener noreferrer" href="https://simulador.pulsekin-35w.pages.dev/">Abrir simulador con Twilio ↗</a>
+    <small>Las llamadas y SMS reales requieren activar la opción e introducir el PIN.</small>`);
   const steps=[
     ['Aviso personal','El reloj avisa a Lucía en voz baja. Está pendiente del tren y sigue esperando.'],
     ['Llamada a la familia','Al aumentar el riesgo, PulseKin activa el aviso al contacto familiar.'],

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
   const legacy=new URLSearchParams(location.search);
-  if(legacy.has('app')||legacy.get('avatares')==='genericos'){
+  if(location.hostname==='simulador.pulsekin-35w.pages.dev'||legacy.has('app')||legacy.get('avatares')==='genericos'){
     location.replace('./simulador.html'+location.search+location.hash);
   }
 </script>
