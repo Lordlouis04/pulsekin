@@ -331,9 +331,15 @@ try{
 $('#loading').hidden=true;
 returnToMetro();
 if(location.search==='?avisos=1'&&data)$('#results').click();
-if(location.search==='?filtros=1'&&data){
- ui.restore({...ui.filters(),view:'confirmation'});
+if(['?filtros=1','?dispersion=1'].includes(location.search)&&data){
+ ui.restore({...ui.filters(),view:location.search==='?filtros=1'?'confirmation':'scatter'});
  go(3,true,true);ui.open(3,true);
+}
+for(const [query,i] of [['cine',0],['codigo',2],['tiempos',4]]){
+ if(location.search==='?'+query+'=1'){
+   go(i,true,true);ui.open(i,true);
+   document.querySelector('#details [data-extra]')?.click();
+ }
 }
 // A back-forward cache restore brings back the old dialog and its clock.
 window.addEventListener('pageshow',e=>{

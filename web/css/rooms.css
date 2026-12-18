@@ -149,7 +149,7 @@
  .study-controls label,.study-controls [role=group]{width:100%}
  .study-controls select,.study-controls button:first-of-type{margin-left:auto}
  .dashboard .modes .choices:has([data-view=alerts]){display:grid;grid-template-columns:1fr 1fr}
- .dashboard .modes .choices [data-view=confirmation]{grid-column:1/-1}
+ .dashboard .modes .choices:has(#rocView[hidden]) [data-view=scatter]{grid-column:1/-1}
  .dashboard .modes .choices:has([data-view=alerts]) button{font-size:13px;min-height:34px;padding:5px}
 }
 .dashIntro,.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;justify-content:space-between}

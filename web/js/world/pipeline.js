@@ -1,0 +1,98 @@
+import {Subject,LUCIA} from '../sim/physio.js';
+import {FeatureWindow} from '../features.js';
+import {LevelEngine} from '../levels.js';
+import {loadModel} from '../model.js';
+
+const duration=450;
+const fmt=(x,n=1)=>x.toLocaleString('es-ES',{maximumFractionDigits:n});
+const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+const titles=['Seguimiento','Aviso personal','Aviso al contacto','Ayuda local'];
+
+export function replay({risk,spec:{t1,t2}},sit){
+  const person=new Subject(LUCIA,{seed:7}),signal=new FeatureWindow({baseline:LUCIA.hrBase});
+  const engine=new LevelEngine({t1,t2,risk});
+  person.setHeat(true);
+  const frames=[],steps=[];
+  for(let t=1;t<=duration;t++){
+    const o=person.step(1);
+    person.drain();
+    signal.push(o.t,o.hr,o.motion,o.upright);
+    const f=signal.compute(o.t);
+    const events=engine.update(o.t,f,o.motion);
+    for(const e of events)if(e.type==='level'){
+      if(sit&&!steps.length&&e.level===1)person.sit();
+      steps.push({t,level:e.level});
+    }
+    frames.push({hr:o.hr,mean:f.hr30,p:engine.p,p2:engine.p2,
+      countdown:!!engine.countdown,level:engine.level});
+  }
+  return {frames,steps};
+}
+
+const snippets=[
+  ['features.js','Cada segundo llega una muestra. Para suavizar las oscilaciones del pulso calculamos la media de los últimos 30 segundos disponibles.',
+   'signal.push(o.t, o.hr, o.motion, o.upright);\nconst f = signal.compute(o.t);'],
+  ['model.js','Dos conjuntos de árboles puntúan los horizontes de 180 y 60 segundos. Las puntuaciones cambian con la señal y se comparan con umbrales distintos.',
+   'const p = s1(vec(f)), p2 = s2(vec(f));'],
+  ['levels.js','El motor comprueba la persistencia del riesgo y vigila el movimiento por separado. Mueve el cursor hasta un cambio de nivel para ver qué ocurrió.',
+   'const events = engine.update(o.t, f, o.motion);']
+];
+export async function pipeline(host){
+  host.innerHTML='<p>Preparando el ejemplo de Lucía…</p>';
+  let model;
+  try{model=await loadModel()}catch{
+    host.textContent='El modelo de la demo no está disponible. Puedes volver a la muestra del estudio.';return;
+  }
+  if(!host.isConnected)return;
+  const cases=[replay(model,false),replay(model,true)];
+  const {t1,t2}=model.spec;
+  host.innerHTML=`<div class="exTitle"><h3>Del pulso al aviso</h3><div class="choices"><button data-case="0">Sigue de pie</button><button data-case="1">Se sienta al aviso</button></div></div>
+    <div class="trace">
+      <div class="traceTop"><span>Lucía · señal simulada (lpm)</span><output id="stamp"></output></div>
+      <svg viewBox="0 0 900 92" preserveAspectRatio="none" aria-hidden="true"><path stroke="#304963" d="M0 22H900M0 46H900M0 70H900"/>
+      <path id="wave" stroke="#75edce" stroke-width="2.4"/><path id="needle" stroke="#ffcb64" stroke-width="3"/></svg>
+      <input type="range" min="1" max="${duration}" aria-label="Segundo simulado">
+      <div id="events"></div></div>
+    <div class="circuit">${['Señal','Modelo v0','Decisión'].map((s,i)=>`<button data-chip="${i}"><small>0${i+1} / ${s}</small><strong></strong><span></span></button>`).join('')}</div>
+    <div class="codeTray"><div><b></b><pre></pre></div><p></p></div>
+    <small>Ejemplo reproducible · Semilla 7 · Motor del simulador · Sin llamadas ni datos personales. El Observatorio evalúa otros modelos.</small>`;
+  const $=s=>host.querySelector(s),range=$('input'),chips=[...host.querySelectorAll('[data-chip]')];
+  let selected=0;
+  function show(t){
+    const f=cases[selected].frames[t-1];
+    range.value=t;range.setAttribute('aria-valuetext',clock(t));
+    $('#stamp').textContent=clock(t)+' / '+clock(duration);
+    $('#needle').setAttribute('d','M'+(t-1)*900/(duration-1)+' 0v92');
+    const changes=cases[selected].steps.filter(e=>e.t<=t);
+    const values=[
+      [f.hr+' lpm','Media reciente · '+fmt(f.mean)+' lpm'],
+      [fmt(f.p,3)+' / '+fmt(f.p2,3),'Umbrales · '+fmt(t1)+' y '+fmt(t2,2)],
+      [f.countdown?'Cuenta atrás':'Nivel '+f.level,titles[f.level]+(changes.length?' desde '+clock(changes.at(-1).t):'')]
+    ];
+    chips.forEach((b,i)=>{
+      b.querySelector('strong').textContent=values[i][0];
+      b.querySelector('span').textContent=values[i][1];
+    });
+    for(const b of host.querySelectorAll('[data-sec]'))b.setAttribute('aria-pressed',String(t===+b.dataset.sec));
+  }
+  range.oninput=()=>show(+range.value);
+  function select(index){
+    selected=index;
+    for(const b of host.querySelectorAll('[data-case]'))b.setAttribute('aria-pressed',String(index===+b.dataset.case));
+    const {frames,steps}=cases[index];
+    $('#wave').setAttribute('d',frames.map((f,i)=>(i?'L':'M')+(i*900/(duration-1)).toFixed(2)+' '+(88-(f.hr-30)*.68)).join(''));
+    $('#events').innerHTML=steps.map(e=>`<button data-sec="${e.t}">${clock(e.t)} → N${e.level}</button>`).join('');
+    for(const b of host.querySelectorAll('[data-sec]'))b.onclick=()=>show(+b.dataset.sec);
+    show(+range.value);
+  }
+  for(const b of host.querySelectorAll('[data-case]'))b.onclick=()=>select(+b.dataset.case);
+  chips.forEach((button,i)=>button.onclick=()=>{
+    chips.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    const [file,text,code]=snippets[i];
+    $('.codeTray b').textContent=file;
+    $('.codeTray pre').textContent=code;
+    $('.codeTray p').textContent=text;
+  });
+  range.value=cases[0].steps.find(e=>e.level===2)?.t??180;
+  select(0);chips[0].click();
+}

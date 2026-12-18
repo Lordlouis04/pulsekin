@@ -1,3 +1,4 @@
+import {extra} from './exhibits.js';
 import {plazaArt,metroArt,faroArt} from './postcards.js';
 import {observatory} from './observatory.js';
 import {WATCHES} from '../band/watches.js';
@@ -26,7 +27,7 @@ function explain(title,body){
 
 function plaza(root){
   root.innerHTML=spread(plazaArt(),heading('En la plaza','¿Quién ayudaría a Lucía en el metro?')+
-    `<p>Dos personas coinciden en el andén. Una empieza a encontrarse mal. La otra todavía no lo sabe.</p>`+
+    `<p>El andén está casi vacío. Lucía se desploma. Cuando llega Andrea, nadie puede contarle qué ha pasado.</p>`+
     buttons(['Lucía','Andrea','PulseKin'])+output);
   const chapters=[
     ['La pasajera','Lucía es un personaje ficticio. La simulación genera su pulso y su episodio de síncope mientras espera el tren.'],
@@ -37,6 +38,7 @@ function plaza(root){
     $('.picture').dataset.person=i;
     explain(...chapters[i]);
   });
+  return extra(root,'cinema');
 }
 
 function workshop(root){
@@ -115,6 +117,7 @@ function lab(root,{flow:f,watch:w}){
     $('#stepLab').onclick=()=>$('[data-choice="'+((i+1)%4)+'"]').click();
   }
   choose(stage);
+  return extra(root,'pipeline');
 }
 
 function metro(root,launch){
@@ -133,6 +136,7 @@ function metro(root,launch){
   ];
   choose(i=>explain(...steps[i]));
   $('#board').onclick=launch;
+  return extra(root,'timing');
 }
 
 function faro(root,{demo:d,hashes}){
@@ -156,6 +160,7 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,fi
   const dlg=$('#modal'),root=$('#details'),obs=observatory(data);
   const scene=$('#panorama'),surface=$('#look'),explore=$('#explore');
   function fullScene(on){
+    if(on)root.querySelector('video')?.pause();
     dlg.classList.remove('entering');
     scene.hidden=!on;
     dlg.classList.toggle('exploring',on);

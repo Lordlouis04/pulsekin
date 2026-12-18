@@ -14,17 +14,17 @@ export function material(data){
   const metrics=data?`A 2 min, el AUROC de B es ${format(w.rows['120/B'].auc)} y el de C es ${format(w.rows['120/C'].auc)}. Para valorar la diferencia habría que comparar las predicciones emparejadas.`:'Revisa el informe actualizado antes de comparar los perfiles.';
   return {
     notes:[
-      ['Abre con la historia de Lucía. Está de pie en el metro y empieza a encontrarse mal. ¿Quién se daría cuenta si se desmayara?',
+      ['Abre el cine de la Plaza y reproduce los 19 segundos. ¿Cómo sabría Andrea qué ha pasado si no vio caer a Lucía?',
        'Presenta a Lucía como pasajera ficticia y a Andrea como la persona que puede ayudarla.',
        'Andrea, ¿qué información nos da tu reloj?'],
       ['Gira el reloj, enseña el sensor y compara A con B. A utiliza el pulso. B incorpora variabilidad, forma de onda y respiración.',
        'Separa el pulso que recibe la demo por Bluetooth de las señales reconstruidas para el estudio.',
        'Luis, ¿con qué datos probamos la idea?'],
-      [cohort,'Cuenta cómo los autores corrigieron la cohorte. La hoja indica quién tuvo un síncope. Estimamos cuándo ocurrió y separamos a las personas al validar.',
+      [cohort,'Explica la corrección y la separación por persona. En Explorar el código, compara las dos decisiones de Lucía a los 3:55. Aclara que es una simulación.',
        'Veamos qué cambia al añadir señales.'],
-      [metrics,'Muestra los intervalos y la tabla. Ajusta las falsas alarmas y señala cuántos episodios reciben aviso. Si vas justo de tiempo, omite la comparación a 5 min.',
+      [metrics,'En Dispersión, filtra las ventanas previas y explica qué representa cada punto. Vuelve a AUROC, ajusta las falsas alarmas y señala cuántos episodios reciben aviso.',
        '¿Qué pasa si Lucía ignora el primer aviso?'],
-      ['Andrea confirma la fuente del pulso y el sonido. Si a los 09:40 falta el reloj, usa una grabación o los datos de demo.',
+      ['En Tiempos, muestra la vía independiente de caída y aclara que los intervalos son experimentales. Andrea confirma la señal y el sonido. Si a los 09:40 falta el reloj, usa una grabación o la demo.',
        'Luis inicia el modo presentación. Deja hablar a las voces. Tras la caída, observa cuándo interviene Andrea. Reserva los últimos 50 s para volver.',
        '¿Qué hemos demostrado en el andén?'],
       ['Resume cómo se encadenan los avisos. El simulador usa el motor histórico v0. Los resultados del Observatorio corresponden a la cohorte corregida.',

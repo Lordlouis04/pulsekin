@@ -70,6 +70,24 @@ Ejecutar `node --test scripts/world.test.mjs scripts/metro.test.mjs scripts/defe
 2. Abrir **Curvas ROC** y repetir el cambio. El punto amarillo muestra la sensibilidad y la tasa de falsos positivos por ventana al aplicar el umbral del informe. La lupa amplía el tramo del eje horizontal que contiene los umbrales de los cuatro perfiles. **Ver todo** recupera la escala completa. El AUROC resume todos los umbrales de ese modelo y se mantiene fijo. Cambiar de perfil o de horizonte para comparar modelos.
 3. Abrir **Tabla** para consultar todos los perfiles. Las falsas alarmas por hora cuentan inicios de alarma tras dos ventanas seguidas por encima del umbral. El eje horizontal de la curva usa la fracción de ventanas negativas clasificadas como positivas. El porcentaje de episodios avisados utiliza una ventana de 30 a 300 s antes del episodio.
 
+## Material interactivo para la defensa
+
+Estos accesos directos funcionan también en el dominio desplegado. Ninguno inicia una llamada.
+
+- [Plaza · Cine](http://127.0.0.1:8000/?cine=1). Pulsar reproducir. El corto de 19 s utiliza los avatares de la demo y los audios del proyecto. Para sustituirlo, actualizar `web/video/lucia.mp4`, `anden.jpg` y los subtítulos `lucia.vtt`. Si cambia el montaje, ajustar duración y descripción en `exhibits.js` y guion en `defense.js`.
+- [Laboratorio · Explorar el código](http://127.0.0.1:8000/?codigo=1). Cambiar de escenario en 3:55. Los valores proceden de una ejecución local del motor v0 con semilla 7. Las tres tarjetas muestran fragmentos del ejemplo y del modelo. El ensayo no usa el reloj ni envía alertas.
+- [Observatorio · Dispersión](http://127.0.0.1:8000/?dispersion=1). B1, B2 y B5 son el perfil B a uno, dos y cinco minutos. Cambiar de horizonte conserva la posición de cada zona. Filtrar y seleccionar puntos con el ratón, un toque o las flechas. Los recuentos son de ventanas y una persona puede aportar muchas.
+- [Metro · Tiempos](http://127.0.0.1:8000/?tiempos=1). Las pestañas relacionan el comportamiento de `levels.js` con los estudios enlazados. Las ventanas se comprueban cada 5 s. Los intervalos son decisiones de diseño pendientes de validación. La caída sigue una vía independiente.
+
+Al cambiar la muestra, actualizar primero el informe y la caché privada de watch_v1 en el mismo experimento. Después de exportar resultados.json, ejecutar desde CapstoneProject:
+
+```powershell
+.venv\Scripts\python.exe -B scripts/export_scatter.py
+node --test scripts/*.test.mjs
+```
+
+El exportador requiere NumPy, pandas y scikit-learn. Solo se debe leer una caché pickle propia y de confianza. Comprueba el informe, la secuencia de ventanas y las etiquetas. Calcula t-SNE sin usar etiquetas, con imputación por mediana, estandarización, perplejidad 30, inicio PCA y semilla 17. El otro gráfico usa pares completos de pulso y amplitud relativos al reposo. Se exportan coordenadas de cuadrícula y recuentos por horizonte a `web/data/dispersion.json`. La interfaz descarta un archivo cuya huella de informe no coincide. La proyección es exploratoria y no se utiliza para entrenar ni evaluar modelos.
+
 ## Cambiar las cifras de la defensa
 
 La aplicación lee los agregados de `web/data/resultados.json` y las curvas opcionales de `web/data/roc.json`. El navegador funciona sin el dataset. Para regenerar los resultados hacen falta los archivos locales de la misma versión del experimento.

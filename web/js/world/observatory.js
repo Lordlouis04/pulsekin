@@ -1,3 +1,4 @@
+import {compatibleScatter,drawScatter} from './scatter.js';
 import {compatibleConfirmation,confirmationMarkup} from './confirmation.js';
 import {compatibleStudy,studyMarkup} from './alerts-study.js';
 const profiles=['Pulso','+ HRV, onda y respiración','+ ECG y tiempo de tránsito','+ Presión continua · ref.'];
@@ -79,6 +80,14 @@ export function observatory(data){
   let h=120,limit=2,profile=1,view='intervals',curves,waitingForRoc=false,zoom=false;
   let study=null,ready=false,confirmation=null,checked=false;
   const experiment={budget:4,repeated:false};
+  const cloud={kind:'tsne',h:60,only:false};
+  let scatter,loaded=false;
+  if(data)fetch('./data/dispersion.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
+    if(compatibleScatter(d,data))scatter=d;
+  }).catch(()=>{}).finally(()=>{
+    loaded=true;
+    if(view==='scatter'&&$('#study'))draw();
+  });
   const settings={policy:'change',profile:2,rate:4};
   if(data)fetch('./data/avisos.json',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(async text=>{
     const s=JSON.parse(text);
@@ -102,7 +111,7 @@ export function observatory(data){
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
   const rows=()=>comparison(data,curves,h,limit);
   function readout(){
-    if(view==='alerts'||view==='confirmation')return;
+    if(view==='alerts'||view==='confirmation'||view==='scatter')return;
     const row=rows()[profile],{alarm,point}=row;
     const metrics=[
       point?[fmt(point.cut),'Umbral de aviso']:[fmt(row.auc),'AUROC'],
@@ -119,10 +128,16 @@ export function observatory(data){
     const rr=rows();
     const plot=$('#plot');
     for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
-    const experimental=view==='alerts'||view==='confirmation';
+    const experimental=view==='alerts'||view==='confirmation'||view==='scatter';
     for(const node of document.querySelectorAll('.dashboard .filters,#plot,#readout,#plotNote,#legacyMethod'))node.hidden=experimental;
     $('#study').hidden=!experimental;
     $('.dashIntro h3').textContent=experimental?'¿Cuántos episodios avisamos?':'¿Qué aporta cada señal?';
+    if(view==='scatter'){
+      $('.dashIntro h3').textContent='¿Dónde se mezclan las señales?';
+      if(scatter)drawScatter($('#study'),scatter,data.watch,cloud);
+      else $('#study').textContent=loaded?'Falta la dispersión de este informe. Las demás vistas siguen disponibles.':'Cargando la dispersión…';
+      return;
+    }
     if(view==='confirmation'){
       $('.dashIntro h3').textContent='¿Cuántos avisos falsos evitamos?';
       $('#study').innerHTML=confirmation?confirmationMarkup(confirmation,experiment):
@@ -168,7 +183,7 @@ export function observatory(data){
       <div class="dashIntro"><h3>¿Qué aporta cada señal?</h3>
       <span>${w.personas} personas · ${w.con_sincope} con síncope · ${fmt(w.ventanas,0)} ventanas</span></div>
       <div class="modes">
-        <div class="choices"><button data-view="intervals">AUROC</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="alerts">Avisos v2</button><button data-view="confirmation">Filtros</button></div>
+        <div class="choices"><button data-view="intervals">AUROC</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="alerts">Avisos v2</button><button data-view="confirmation">Filtros</button><button data-view="scatter">Dispersión</button></div>
         <div class="filters"><label>Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
         <div id="limit" role="group" aria-label="Máximo de falsas alarmas por hora">Máx. falsas alarmas/h
           ${limits.map(n=>`<button data-limit="${n}" aria-pressed="${n===limit}">${n}</button>`).join('')}</div></div>
@@ -236,10 +251,11 @@ export function observatory(data){
   function restore(filters){
     zoom=false;
     ({h,limit,profile,view}=filters);
+    Object.assign(cloud,{kind:'tsne',h:60,only:false},filters.cloud);
     if(view==='confirmation')Object.assign(experiment,{budget:filters.budget??4,repeated:filters.repeated===true});
     waitingForRoc=view==='roc'&&!curves;
     if(waitingForRoc)view='intervals';
   }
-  return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view,...(view==='confirmation'?experiment:{})}),
+  return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view,...(view==='confirmation'?experiment:{}),...(view==='scatter'?{cloud:{...cloud}}:{})}),
     reset:()=>restore({h:120,limit:2,profile:1,view:'intervals'})};
 }
