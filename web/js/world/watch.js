@@ -51,7 +51,7 @@ function dial(narrow){
   return map;
 }
 
-function makeWatch(id){
+export function makeWatch(id){
   const [w,h,r,band,steel]=styles[id]||styles.generic;
   const g=new T.Group(),narrow=id==='miband4';
   const mat=(color,metalness=.1,roughness=.45)=>new T.MeshStandardMaterial({color,roughness,metalness});

@@ -1,0 +1,85 @@
+/* A street-level shot leaves space for the chapter on the left. */
+#view::before,#view::after{content:"";position:absolute;inset:0;pointer-events:none}
+#view::after{background:#14243b;opacity:var(--passage,0)}
+#cameraMode[aria-pressed=true]{background:#ffcf56}
+#view::before{opacity:0;background:linear-gradient(68deg,#0a1735ef 0%,#0d2139ad 24%,#11274700 55%),linear-gradient(0deg,#17243d6b,transparent 28%);transition:opacity .42s}
+#world[data-mode=stop]:not(:has(+.room[open])) #view::before{opacity:1}
+#world[data-mode=stop] :is(#mini,#drive){display:none}
+#world[data-mode=stop] #bottom{left:5vw;bottom:11svh;translate:none;text-align:left;width:min(39vw,620px)}
+#station{background:none;border:none;box-shadow:none;padding:0;min-width:0;max-width:none;pointer-events:none}
+#topic{color:#fffdf1;font-size:clamp(17px,1.52vw,24px);text-shadow:0 2px 6px #0e1e3b91;font-weight:600;line-height:1.28;margin-bottom:24px;text-wrap:balance}
+#topic h1{font-size:clamp(36px,4.65vw,82px);font-weight:900;letter-spacing:-.05em;line-height:1.02;margin:11px 0 16px}
+#world:not(.compact) #topic h1{max-width:7.5em}
+#world:has(#view[hidden]) #topic{color:var(--ink);text-shadow:none}
+#world:has(#view[hidden]) #topic small,#world:has(#view[hidden]) #topic small span{color:var(--ink)}
+#topic small{display:flex;align-items:center;gap:14px;color:#ffda75;font:700 clamp(13px,1.15vw,19px) PulseMono,monospace}
+#topic small::before{content:"";width:2.4em;background:currentColor;height:4px;border-radius:4px}
+#topic small span{color:white;letter-spacing:0;border-left:1px solid #fff9;padding-left:14px}
+#station .controls{justify-content:start}
+#station .controls button{min-height:48px;min-width:48px}
+#station #enter{flex:0 0 auto;font-size:clamp(15px,1.24vw,22px);padding:11px 18px}
+#peek{gap:5px;padding:8px 13px;background:#a2e3dc}
+#peek:hover{background:#cbfbf6}
+#modal.room::backdrop{background:#101a356b;backdrop-filter:blur(2px)}
+#explore{min-height:36px;font-size:14px;padding:5px 12px;background:var(--accent)}
+#explore:hover{background:#ffdc89}
+#modal.boarding #explore{display:none}
+#modal.exploring{height:100dvh;width:100vw;max-width:100vw;max-height:100dvh;background:none;border:0;border-radius:0;box-shadow:none}
+#modal.exploring::backdrop{background:transparent;backdrop-filter:none}
+#modal.exploring :is(.head,footer,#details){display:none}
+#look,#panorama{position:absolute;inset:0}
+#look{cursor:grab;touch-action:none;user-select:none;background:linear-gradient(0deg,#0b183ca6,transparent 22%)}
+#look:active{cursor:grabbing}
+#place{position:absolute;top:24px;left:24px;font-weight:850;font-size:21px;padding:6px 16px;background:var(--paper);border:var(--line);border-radius:16px;box-shadow:var(--shadow);pointer-events:none}
+.scene-controls{position:absolute;inset:auto 0 max(24px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:10px;pointer-events:none}
+.scene-controls span{font-size:15px;font-weight:700;color:white;text-shadow:0 1px 5px #111b35}
+.scene-controls div{display:flex;gap:10px}
+#near,#far{width:44px;font-size:21px;padding:0}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.instant) #world[data-mode=stop] #station{animation:chapter .55s .28s ease-out both}
+ html:not(.instant) #modal.entering:not(.exploring){animation:revealPanel .42s 1.12s cubic-bezier(.18,.8,.24,1) both}
+ html:not(.instant) #modal.entering:not(.exploring)::backdrop{animation:veil .38s 1.12s both}
+ #modal.entering .train{animation-play-state:paused}
+}
+.instant #view::before{transition:none}
+@keyframes chapter{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes revealPanel{from{opacity:0;transform:translateY(26px) scale(.96);pointer-events:none}to{opacity:1;transform:none;pointer-events:auto}}
+#world.compact #view::before{background:linear-gradient(0deg,#0b183bfa,#102243b5 23%,transparent 55%)}
+#world.compact[data-mode=stop] #bottom{left:4%;bottom:max(4svh,env(safe-area-inset-bottom));width:92%;text-align:center}
+.compact #topic{font-size:clamp(15px,2.4vh,20px);margin-bottom:15px}
+.compact #topic h1{font-size:clamp(28px,6.6vw,46px);margin:7px 0}
+.compact #topic small,.compact #station .controls{justify-content:center}
+.compact #topic small::before{display:none}
+.compact #station .controls button{min-height:42px;min-width:42px}
+.compact #station #enter{font-size:14px;padding:9px 10px}
+.compact[data-mode=stop] #tools{top:72px;bottom:auto}
+@media(max-width:940px){
+ #station .controls{gap:6px}
+ #station #enter{padding-inline:10px;font-size:14px}
+ #station .controls button{min-width:42px}
+}
+@media(max-width:850px){
+ #explore span{display:none}
+ #explore{padding:4px 8px}
+ .room .head{gap:7px;padding-inline:10px}
+}
+@media(max-width:580px){
+ .room .head h2{font-size:16px}
+ .room .head #ordinal{display:none}
+ #peek{padding-inline:10px}
+ #place{top:12px;left:12px;font-size:18px}
+ #world.compact[data-mode=stop] #tools button{height:34px;width:34px;min-height:34px}
+}
+@media(max-width:370px),(min-width:760px) and (max-width:935px){
+ #peek span{display:none}
+ #peek{padding-inline:8px}
+}
+@media(max-height:500px){
+ #topic{display:block;font-size:14px;margin-bottom:9px}
+ #topic h1,.compact #topic h1{font-size:28px;margin:6px 0}
+ #world[data-mode=stop] #bottom{bottom:6vh}
+ #station .controls button{min-height:38px;min-width:38px;height:38px}
+ #station #enter{font-size:14px;padding:7px}
+ #tools{gap:6px}
+ #tools button{width:34px;height:34px;min-height:34px}
+}

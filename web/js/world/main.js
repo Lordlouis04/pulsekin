@@ -5,6 +5,7 @@ const $=s=>document.querySelector(s), modal=$('#modal');
 const keys=new Set(), pins=[], radar=$('#radar');
 let index=0,mode='overview',engine,elapsed=0,since=null,trip=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const fastMode=()=>reduced.matches||document.documentElement.classList.contains('instant');
 const bus={x:0,z:8,angle:parks[0][2],speed:0};
 const originPose={...bus};
 const pad=s=>String(s.i+1).padStart(2,'0');
@@ -45,7 +46,7 @@ function go(i,park=true,instant=false){
  index=(i+6)%6;
  const s=stops[index];
  keys.clear();bus.speed=0;
- trip=park&&!instant&&!reduced.matches?engine?.route(bus,index):null;
+ trip=park&&!instant&&!fastMode()?engine?.route(bus,index):null;
  if(trip){
    trip.t=0;
    mode='travel';
@@ -68,11 +69,13 @@ function overview(){
 }
 function update(){
  const s=stops[index];
+ $('#world').dataset.mode=mode;
  $('#station').hidden=mode!=='stop';
+ $('#peek').hidden=!engine;
  $('#trip').hidden=!trip;
  $('#instructions').hidden=mode==='stop'||!!trip||!engine;
  $('#speed').hidden=mode!=='drive';
- $('#topic').innerHTML='<small>'+pad(s)+' / 06 · '+s.title+' · '+s.slot+'</small>'+s.question;
+ $('#topic').innerHTML='<small>'+pad(s)+' / 06 <span>'+s.slot+'</span></small><h1>'+s.title+'</h1><p>'+s.question+'</p>';
  $('#enter').textContent=s.action;
  pins.forEach((pin,j)=>{
    pin.setAttribute('aria-current',String(j===index));
@@ -95,10 +98,11 @@ function closest(x,z){
  const dist=s=>Math.hypot(s.x-x,s.z-z);
  return stops.reduce((a,b)=>dist(a)<dist(b)?a:b);
 }
-function openCurrent(){
+function openCurrent(explore=false){
  if(mode==='drive'&&Math.hypot(bus.x-stops[index].x,bus.z-stops[index].z)>12){atlas();return}
- if(mode!=='stop')go(index,mode!=='drive',true);
- ui.open(index);
+ const direct=mode!=='stop';
+ if(direct)go(index,mode!=='drive',true);
+ ui.open(index,direct,explore);
 }
 function resetDrive(){
  Object.assign(bus,originPose);index=0;overview();
@@ -113,7 +117,9 @@ const data=await fetch('./data/resultados.json',{cache:'no-cache'}).then(r=>r.js
 }).catch(e=>{console.warn(e);return null});
 const ui=panels(data,stops,go,{
  overview,
- enter:s=>engine?.enter(s),
+ enter:(s,direct)=>engine?.enter(s,direct),
+ look:(...args)=>engine?.look(...args),
+ canLook:()=>!!engine,
  leave:()=>{if(mode==='stop')engine?.focus(stops[index])}
 });
 for(const s of stops){
@@ -129,13 +135,27 @@ $('#plus').onclick=()=>engine?.zoom(.8);
 $('#minus').onclick=()=>engine?.zoom(1.25);
 $('#prev').onclick=()=>go(index-1);
 $('#next').onclick=()=>go(index+1);
-$('#enter').onclick=openCurrent;
+$('#enter').onclick=()=>openCurrent();
+$('#peek').onclick=()=>openCurrent(true);
 $('#skip').onclick=arrive;
-$('#results').onclick=()=>{go(3,true,true);ui.open(3)};
+$('#results').onclick=()=>{go(3,true,true);ui.open(3,true)};
+function cameraMode(){
+ const button=$('#cameraMode');
+ button.setAttribute('aria-pressed',String(fastMode()));
+ button.disabled=reduced.matches;
+ button.title=reduced.matches?'Movimiento reducido del sistema':fastMode()?'Activar viajes y transiciones (C)':'Saltar viajes y transiciones (C)';
+ if(fastMode()&&trip)arrive();
+}
+$('#cameraMode').onclick=()=>{
+ document.documentElement.classList.toggle('instant');cameraMode();
+};
+reduced.addEventListener('change',cameraMode);
+cameraMode();
 $('#help').onclick=()=>{
  ui.show('Explora la Isla del Pulso','<p>Haz clic en los edificios o las etiquetas para acercarte. Pulsa la acción central para abrir su contenido.</p><ol><li><b>W y S</b> aceleran y frenan. <b>A y D</b> giran el minibús. Usa espacio para frenar.</li><li>Arrastra para girar la cámara, usa la rueda para acercarla y pulsa <b>Esc</b> para ver la isla entera.</li><li><b>M</b> abre el minimapa. Las flechas o las teclas 1 a 6 cambian de destino. <b>E</b> abre la parada.</li><li><b>Ensayar</b> inicia una cuenta ascendente. Tú decides cuándo avanzar. La demo del Metro tiene su propia pausa.</li></ol><button id="recover" class="gold">Devolver el minibús a la plaza</button>');
  $('#recover').onclick=()=>{modal.close();resetDrive()};
  if(engine){
+   $('#details ol').insertAdjacentHTML('beforeend','<li><b>V</b> alterna entre la escena 3D y la ficha. <b>C</b> activa o desactiva los viajes y las transiciones desde la isla.</li>');
    const toggle=document.createElement('button');
    toggle.className='blue';
    toggle.textContent=engine.paused?'Reanudar ambiente (P)':'Pausar ambiente (P)';
@@ -181,6 +201,8 @@ window.addEventListener('keydown',e=>{
    if(k===' '&&e.target.closest('button'))return;
    e.preventDefault();drive(k);
  }else if(k==='e')openCurrent();
+ else if(k==='v'&&engine&&mode==='stop')openCurrent(true);
+ else if(k==='c'&&engine)$('#cameraMode').click();
  else if(k==='m')atlas();
  else if(k==='p'&&engine)engine.setPaused(!engine.paused);
  else if(k==='escape')overview();
@@ -196,7 +218,7 @@ for(const b of document.querySelectorAll('[data-dir]')){
 function step(dt,barriers){
  if(trip){
    trip.t=Math.min(1,trip.t+dt/trip.duration);
-   if(trip.t===1||reduced.matches){arrive();return}
+   if(trip.t===1||fastMode()){arrive();return}
    Object.assign(bus,trip.pose(trip.t));
    $('#track').style.transform='scaleX('+trip.t+')';
    drawMap(radar);
@@ -220,7 +242,8 @@ function step(dt,barriers){
 }
 try{
  const {boot}=await import('./renderer.js');
- engine=boot({bus,pins,go,step,modal,reduced,mode:()=>mode});
+ engine=boot({bus,pins,step,modal,reduced,mode:()=>mode,fast:fastMode,
+   go:i=>mode==='stop'&&index===i?openCurrent():go(i)});
  overview();
 }catch(error){
  console.error(error);

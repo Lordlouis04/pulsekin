@@ -12,6 +12,16 @@ La raíz y [el simulador](http://127.0.0.1:8000/index.html) siguen disponibles d
 4. Explorar con WASD, espacio para frenar y arrastre para girar la cámara. También hay controles táctiles. La lista del mapa está disponible aunque falle WebGL.
 5. Para el cierre, pulsar la luna y viajar al Faro con 6. El sol recupera el día. El cambio de iluminación es opcional.
 
+### Cámara y escenas
+
+Cada parada tiene un plano de llegada y una escena 3D propia. Al llegar, pulsar **E**, el edificio o el botón amarillo para abrir la ficha. Para enseñar primero el espacio, utilizar **V** o el botón del ojo **3D**. Dentro de la ficha, **Escena 3D** conserva las selecciones actuales.
+
+- Arrastrar o usar las flechas para girar. Usar la rueda o los botones **+** y **−** para ajustar el zoom. **V** o **Esc** vuelve a la ficha. Otro **Esc** vuelve a la calle.
+- Desde la isla, **C** o el botón de avance rápido activa los viajes instantáneos hasta que se desactive o se recargue la página. El navegador también respeta el movimiento reducido del sistema. **E** durante el trayecto y **Resultados ML** permiten acceder directamente al contenido.
+- El cronómetro continúa mientras se explora. El paso a la siguiente parada siempre es manual. En el Metro, el simulador se carga únicamente al pulsar **Entrar al simulador**.
+
+Los personajes, las señales de los monitores y las esferas son ilustraciones. Los datos del Observatorio siguen en los archivos de resultados. La cámara se configura en `web/js/world/camera.js` y los decorados se construyen en `web/js/world/interiors.js`.
+
 ### Guion interactivo
 
 | Minutos | Parada | Acción para la defensa |

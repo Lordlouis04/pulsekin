@@ -20,7 +20,7 @@ function joint(parent,x=0,y=0,z=0){
 // Small moving objects use contact shadows, so the island's shadow map stays cached.
 export function cast(scene){
   const root=new T.Group(),updates=[],batches=new Map();
-  const vehicles=[],walkers=[];
+  const vehicles=[],walkers=[],targets=[];
   function attach(node,geo,color,material=matte){
     if(!batches.has(geo))batches.set(geo,new Map());
     const variants=batches.get(geo);
@@ -38,14 +38,21 @@ export function cast(scene){
   const shadow=(p,y,x,z)=>part(p,disc,'#102038',0,y,0,x,1,z,shade);
 
   // Reuse a landmark's local frame even when the building faces away from the camera.
-  function pivot(frame,x,y,z,update){
+  function pivot(frame,x,y,z,update,landmark){
     const mount=joint(root);
     const origin=frame.clone().multiply(new T.Matrix4().makeTranslation(x,y,z));
     origin.decompose(mount.position,mount.quaternion,mount.scale);
     const inverse=origin.invert();
     updates.push((time,bus)=>update(mount,time,bus));
     return (geometry,color,material,matrix)=>{
-      const node=joint(mount);
+      // These joints live outside the rendered scene. Pick their current
+      // positions without raycasting every pedestrian and vehicle instance.
+      const node=landmark?new T.Mesh(geometry,material):new T.Object3D();
+      mount.add(node);
+      if(landmark){
+        node.userData.landmark=landmark;
+        targets.push(node);
+      }
       matrix.premultiply(inverse).decompose(node.position,node.quaternion,node.scale);
       attach(node,geometry,color,material);
     };
@@ -73,7 +80,7 @@ export function cast(scene){
         mesh.instanceMatrix.needsUpdate=true;
       }
     }
-    return {animateIsland,vehicles,walkers};
+    return {animateIsland,vehicles,walkers,targets};
   }
 
   function resident(parent,index,size){

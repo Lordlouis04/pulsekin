@@ -8,7 +8,6 @@
  overflow:hidden;
 }
 #modal.room[open]{display:flex;flex-direction:column}
-#modal.room::backdrop{background:#101a35a1;backdrop-filter:blur(7px)}
 #world:has(+.room[open]) :is(header,#tools,#drive,#bottom,#mini,#speed){visibility:hidden}
 #modal[data-room="1"]{--accent:#8dcbc5}
 #modal[data-room="2"]{--accent:#5cd0be}
@@ -169,8 +168,6 @@
  #details .story small{font-size:13px}
 }
 @media(prefers-reduced-motion:no-preference){
- .room[open]:not(.boarding){animation:unfold .52s cubic-bezier(.18,.8,.24,1) both}
- .room[open]::backdrop{animation:veil .4s ease both}
  .clouds{animation:breeze 12s ease-in-out infinite alternate}
  .beating{animation:pulse 1.65s ease-in-out infinite}
  .lucia{animation:breathe 3s ease-in-out infinite alternate}
@@ -180,7 +177,6 @@
  .beam{transform-origin:185px 142px;animation:sweep 6s ease-in-out infinite alternate}
  #response>*{animation:veil .28s ease both}
 }
-@keyframes unfold{0%,16%{opacity:0;transform:translateY(16px) scale(.91)}100%{opacity:1;transform:none}}
 @keyframes veil{from{opacity:0}to{opacity:1}}
 @keyframes pulse{0%,42%,100%{transform:scale(1)}12%,27%{transform:scale(1.09)}20%{transform:scale(1.02)}}
 @keyframes breathe{from{transform:translateY(-3px)}to{transform:translateY(3px)}}

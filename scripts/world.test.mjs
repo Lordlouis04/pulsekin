@@ -8,6 +8,8 @@ import {buildIsland} from '../web/js/world/island.js';
 import {lights} from '../web/js/world/dusk.js';
 import {readFileSync} from 'node:fs';
 import {compatible} from '../web/js/world/observatory.js';
+import {mapView,tracking,streetView,threshold,lensRig,blend,ease} from '../web/js/world/camera.js';
+import {createInterior} from '../web/js/world/interiors.js';
 
 // Only the lettering on the buildings needs a canvas. Geometry comes from Three.js.
 function build(scene){
@@ -17,6 +19,83 @@ function build(scene){
 }
 const scene=new T.Scene(), level=build(scene);
 const plan=network(T,level.curves);
+
+test('El corazón de la plaza se puede pulsar después de cada latido',()=>{
+  const focus=streetView(stops[0],16/9,false);
+  const camera=lensRig()(focus,16/9),ray=new T.Raycaster();
+  for(const time of [0,.22,.48,1.42]){
+    level.animateIsland(time,{x:0,z:8,angle:0,speed:0});
+    ray.setFromCamera(new T.Vector2(focus.cx*2-1,1-focus.cy*2),camera);
+    const hit=ray.intersectObjects(level.targets,false)[0];
+    assert.equal(hit?.object.userData.landmark,stops[0]);
+  }
+});
+
+test('La cámara conserva el punto de interés en el mapa, la calle y la entrada',()=>{
+  const project=lensRig();
+  for(const s of stops)for(const aspect of [16/9,4/3,390/844]){
+    const street=streetView(s,aspect,aspect<1.16);
+    const [x,z]=parks[s.i];
+    const shots=[mapView(aspect),tracking({x,z},aspect,true),street,threshold(s,aspect)];
+    for(const [j,shot] of shots.entries()){
+      const camera=project(shot,aspect),focus=new T.Vector3(shot.x,shot.y,shot.z);
+      const ndc=focus.clone().project(camera);
+      assert(Math.abs((ndc.x+1)/2-shot.cx)<1e-6);
+      assert(Math.abs((1-ndc.y)/2-shot.cy)<1e-6);
+      assert(Math.abs(ndc.z)<1);
+      assert(ndc.unproject(camera).distanceTo(focus)<1e-6);
+      if(!j)continue;
+      const from=shots[j-1];
+      assert.deepEqual(blend(from,shot,ease(-.1)),from);
+      assert.deepEqual(blend(from,shot,ease(1.1)),shot);
+      for(let k=1;k<24;k++){
+        const view=blend(from,shot,ease(k/24)),cam=project(view,aspect);
+        assert(cam.projectionMatrix.elements.every(Number.isFinite));
+        assert(cam.position.y>0);
+      }
+    }
+  }
+  const map=mapView(1);
+  const mid=blend({...map,yaw:3.1},{...map,yaw:-3.1},.5);
+  assert(Math.abs(mid.yaw-Math.PI)<1e-6);
+});
+
+test('Las seis escenas se pueden girar y liberar sin dejar geometrías ni texturas',()=>{
+  const noop=()=>{};
+  const ctx={fillRect:noop,fillText:noop,save:noop,restore:noop,translate:noop,rotate:noop,
+    createLinearGradient:()=>({addColorStop:noop}),beginPath:noop,lineTo:noop,stroke:noop};
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  try{
+    for(const s of stops){
+      const stage=createInterior(s.i,s.i%2);
+      const live=new Set(),positions=[];
+      const renderer={shadowMap:{},render(scene,camera){
+        positions.push(camera.position.clone());
+        assert(camera.projectionMatrix.elements.every(Number.isFinite));
+        scene.traverse(o=>{
+          if(!o.isMesh)return;
+          for(const resource of [o.geometry,o.material,o.material.map,o.isInstancedMesh&&o]){
+            if(!resource||live.has(resource))continue;
+            live.add(resource);
+            resource.addEventListener('dispose',()=>live.delete(resource));
+          }
+        });
+      }};
+      stage.render(renderer,16/9,0);
+      assert(renderer.shadowMap.needsUpdate);
+      renderer.shadowMap.needsUpdate=false;
+      stage.render(renderer,16/9,1);
+      stage.turn(300,-120,.01);
+      stage.render(renderer,390/844,1);
+      assert(!renderer.shadowMap.needsUpdate);
+      assert(positions[0].distanceTo(positions[1])>1);
+      assert(positions[1].distanceTo(positions[2])>1);
+      assert(live.size>0);
+      stage.dispose();
+      assert.equal(live.size,0,s.title);
+    }
+  }finally{delete globalThis.document}
+});
 
 test('El recorrido reparte los 15 minutos entre las seis paradas',()=>{
   assert.equal(stops.length,6);

@@ -3,10 +3,12 @@ import {stops} from './route.js';
 import {buildIsland} from './island.js';
 import {network} from './travel.js';
 import {lights} from './dusk.js';
+import {mapView,streetView,threshold,tracking,blend,ease,lensRig,skyDome} from './camera.js';
+import {createInterior} from './interiors.js';
 
-export function boot({bus,pins,go,step,modal,reduced,mode}){
+export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
   const host=document.querySelector('#view');
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,480);
+  const scene=new T.Scene(),lens=lensRig();
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(1.6,window.devicePixelRatio));
   renderer.shadowMap.enabled=true;
@@ -24,7 +26,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
   sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;sun.shadow.radius=2;
   scene.add(sun);
   const level=buildIsland(scene);
-  const lighting=lights(scene,sky,sun,level);
+  const lighting=lights(scene,sky,sun,level),skyline=skyDome(scene);
   let dusk=0,evening=0;
   const toggle=document.querySelector('#dusk');
   toggle.onclick=()=>{
@@ -35,54 +37,88 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
   };
   const route=network(T,level.curves);
   const lines=level.curves.map(c=>c.getSpacedPoints(150).map(p=>[p.x,p.z]));
-  const aim=new T.Vector3(),eye=new T.Vector3(),v=new T.Vector3(),ray=new T.Raycaster();
-  let width,height,aspect,azimuth=0,tilt=.87,distance=75;
-  let bearing=0,pitch=.87,span=75,zoom=1,drag,dirty=true;
+  const v=new T.Vector3(),ray=new T.Raycaster();
+  let width,height,aspect,compact,camera,drag,dirty=true;
+  let current,goal,base,flight,stop,inside,exiting=null;
+  let pan=0,tilt=0,zoom=1;
+  function cut(shot,duration){
+    pan=tilt=0;zoom=1;drag=null;
+    base=goal=shot;
+    flight=current&&duration&&!fast()?{start:performance.now(),from:current,duration}:null;
+    if(!flight)current=shot;
+    dirty=true;
+  }
   function fit(){
     width=host.clientWidth;height=host.clientHeight;aspect=width/height;
+    compact=width<760||aspect<1.16;
     renderer.setSize(width,height,false);
-    zoom=1;
-    if(mode()==='overview')overview();
-    else if(mode()==='stop')span=Math.max(32,26/aspect);
-    else span=Math.max(34,30/aspect);
-    dirty=true;
+    host.parentElement.classList.toggle('compact',compact);
+    if(inside)inside.dirty=true;
+    const shot=mode()==='overview'?mapView(aspect):mode()==='stop'&&stop?
+      streetView(stop,aspect,compact):tracking(bus,aspect,mode()==='travel');
+    cut(shot,0);
   }
-  function overview(){
-    aim.set(0,0,0);bearing=0;pitch=.88;zoom=1;
-    span=Math.max(65,97/aspect);
+  function depart(shot,ms){
+    if(inside){
+      inside.stage.dispose();
+      inside=null;
+      exiting=performance.now();
+      if(stop)current=blend(streetView(stop,aspect,compact),threshold(stop,aspect),.39);
+    }
+    cut(shot,ms);
   }
+  function overview(){depart(mapView(aspect),1050);stop=null}
   function focus(s){
-    aim.set(s.x,s.i===5?4.6:1.3,s.z+3);
-    bearing=s.yaw+.21;pitch=.57;span=Math.max(32,26/aspect);zoom=1;
-    dirty=true;
-  }
-  function enter(s){
-    aim.set(s.x,s.i===5?9:4,s.z);
-    bearing=s.yaw;pitch=.28;span=Math.max(12,14/aspect);zoom=1;
-    dirty=true;
+    depart(streetView(s,aspect,compact),inside?680:920);
+    stop=s;
   }
   function follow(){
-    bearing=0;pitch=.79;span=Math.max(34,30/aspect);zoom=1;dirty=true;
+    depart(tracking(bus,aspect,mode()==='travel'),mode()==='drive'?460:690);
+    stop=null;
   }
-  function magnify(ratio){zoom=T.MathUtils.clamp(zoom*ratio,.42,1.55);dirty=true}
+  function enter(s,direct){
+    const instant=direct||fast();
+    inside?.stage.dispose();
+    const stage=createInterior(s.i,dusk);
+    stop=s;
+    cut(threshold(s,aspect),instant?0:690);
+    inside={stage,start:performance.now(),instant,dirty:true};
+    exiting=null;
+    return !instant;
+  }
+  function look(dx,dy,scale=1){
+    if(!inside)return;
+    inside.stage.turn(dx,dy,scale);inside.dirty=true;
+  }
+  function adjust(){
+    flight=null;
+    goal={...base,span:base.span*zoom,yaw:base.yaw+pan,
+      pitch:T.MathUtils.clamp(base.pitch+tilt,stop ? .06 : .35,1.44)};
+    dirty=true;
+  }
+  function magnify(ratio){
+    zoom=T.MathUtils.clamp(zoom*ratio,stop ? .62 : .42,1.55);
+    adjust();
+  }
   window.addEventListener('resize',fit);
   canvas.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(e.deltaY*.001))},{passive:false});
   canvas.onpointerdown=e=>{
     canvas.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,a:bearing,p:pitch};
+    drag={x:e.clientX,y:e.clientY,a:pan,p:tilt};
   };
   canvas.onpointermove=e=>{
-    if(!drag)return;
-    bearing=drag.a-(e.clientX-drag.x)*.006;
-    pitch=T.MathUtils.clamp(drag.p+(e.clientY-drag.y)*.005,.35,1.44);
-    dirty=true;
+    if(!drag||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    pan=drag.a-(e.clientX-drag.x)*.006;
+    tilt=(drag.p+(e.clientY-drag.y)*.005);
+    adjust();
   };
   canvas.onpointerup=e=>{
-    if(drag && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6){
+    if(drag&&camera&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6){
       ray.setFromCamera(new T.Vector2(e.clientX/width*2-1,1-e.clientY/height*2),camera);
-      const hit=ray.intersectObjects(scene.children,true)[0];
+      const hits=ray.intersectObjects(level.targets,false);
+      const hit=ray.intersectObjects(scene.children,true,hits)[0];
       if(hit){
-        const s=stops.find(s=>Math.hypot(hit.point.x-s.x,hit.point.z-s.z)<s.r+1);
+        const s=hit.object.userData.landmark??stops.find(s=>Math.hypot(hit.point.x-s.x,hit.point.z-s.z)<s.r+1);
         if(s)go(s.i);
       }
     }
@@ -90,26 +126,44 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
   };
   canvas.onlostpointercapture=()=>{drag=null};
   fit();
-  distance=span;tilt=pitch;
-  // Keep the environment clock independent of the presentation timer and the bus.
   renderer.shadowMap.autoUpdate=false;
   let last=0,painted=0,seconds=0,paused=reduced.matches;
   function setPaused(value){paused=value;dirty=true}
   reduced.addEventListener('change',()=>setPaused(reduced.matches));
+  function curtain(amount){
+    host.style.setProperty('--passage',amount.toFixed(3));
+  }
   function frame(t){
-    const gap=(t-last)/1000;
-    const dt=Math.min(mode()==='travel'?.16:.06,gap);last=t;
+    const gap=Math.max(0,(t-last)/1000);
+    const dt=Math.min(mode()==='travel' ? .16 : .06,gap);last=t;
     if(document.hidden||modal.open&&!modal.classList.contains('room'))return;
-    if(!modal.open&&!paused)seconds+=Math.min(.15,gap);
-    const driving=mode()==='drive'||mode()==='travel';
-    if(driving){
-      step(dt,level.barriers);
-      if(mode()!=='stop')aim.set(bus.x,1,bus.z-2.6);
+    if(inside){
+      const ms=inside.instant||fast()?1220:Math.max(0,t-inside.start);
+      if(ms>=610){
+        if(!inside.dirty&&ms>=1220&&inside.settled)return;
+        curtain(1-ease((ms-610)/310));
+        inside.stage.render(renderer,aspect,ease((ms-610)/610));
+        inside.dirty=false;inside.settled=ms>=1220;
+        return;
+      }
+      curtain(ease((ms-385)/225));
+    }else if(exiting!==null){
+      const progress=fast()?1:ease((t-exiting)/305);
+      curtain(1-progress);
+      if(progress===1)exiting=null;
     }
-    const error=eye.distanceTo(aim)+Math.abs(azimuth-bearing)+Math.abs(tilt-pitch)+Math.abs(distance-span*zoom);
-    if(modal.open&&!dirty&&error<.025)return;
+    if(!modal.open&&!paused)seconds+=Math.min(.15,gap);
+    if(mode()==='drive'||mode()==='travel'){
+      step(dt,level.barriers);
+      if(mode()!=='stop'){
+        const target=tracking(bus,aspect,mode()==='travel');
+        base=target;
+        goal={...goal,x:target.x,y:target.y,z:target.z};
+      }
+    }
+    const driving=mode()==='drive'||mode()==='travel';
     const moved=level.bus.position.x!==bus.x||level.bus.position.z!==bus.z||level.bus.rotation.y!==bus.angle;
-    if(!dirty&&!moved&&dusk===evening&&error<.0005&&(paused||t-painted<40))return;
+    if(!flight&&!dirty&&!moved&&current===goal&&dusk===evening&&(paused||t-painted<40))return;
     painted=t;
     dusk=reduced.matches?evening:T.MathUtils.clamp(dusk+(evening?1:-1)*dt*1.25,0,1);
     lighting(seconds,dusk);
@@ -119,27 +173,30 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
     dirty=false;
     level.bus.position.set(bus.x,.08,bus.z);level.bus.rotation.y=bus.angle;
     level.wheels.forEach(w=>w.rotation.x+=bus.speed*dt/.45);
-    const smooth=reduced.matches?1:1-Math.exp(-dt*(driving?9:5.7));
-    eye.lerp(aim,smooth);
-    azimuth+=(bearing-azimuth)*smooth;tilt+=(pitch-tilt)*smooth;
-    distance+=(span*zoom-distance)*smooth;
-    camera.position.setFromSphericalCoords(175,Math.PI/2-tilt,azimuth).add(eye);
-    camera.lookAt(eye);
-    camera.top=distance/2;camera.bottom=-camera.top;
-    camera.right=camera.top*aspect;camera.left=-camera.right;
-    camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    if(fast()){flight=null;current=goal}
+    if(flight){
+      const progress=ease((t-flight.start)/flight.duration);
+      current=blend(flight.from,goal,progress);
+      if(progress===1){flight=null;current=goal}
+    }else if(current!==goal){
+      current=blend(current,goal,1-Math.exp(-dt*(driving?11:14)));
+      if(Object.keys(goal).every(k=>Math.abs(goal[k]-current[k])<.0005))current=goal;
+    }
+    camera=lens(current,aspect);
+    skyline(camera,current,dusk);
+    level.water.uniforms.haze.value=current.lens;
     stops.forEach((s,i)=>{
       if(pins[i].hidden)return;
       const front=driving?-1:1;
       v.set(s.x,.9,s.z);
-      v.x+=Math.sin(azimuth)*(s.r+1.25)*front;
-      v.z+=Math.cos(azimuth)*(s.r+1.25)*front;
+      v.x+=Math.sin(current.yaw)*(s.r+1.25)*front;
+      v.z+=Math.cos(current.yaw)*(s.r+1.25)*front;
       v.project(camera);
       pins[i].style.transform='translate('+Math.round((1+v.x)*width/2)+'px,'+Math.round((1-v.y)*height/2)+'px)';
     });
     renderer.render(scene,camera);
   }
   renderer.setAnimationLoop(frame);
-  return {focus,enter,follow,route,lines,overview:()=>{overview();dirty=true},zoom:magnify,
+  return {focus,enter,look,follow,route,lines,overview,zoom:magnify,
     setPaused,get paused(){return paused}};
 }

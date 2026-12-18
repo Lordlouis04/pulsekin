@@ -21,9 +21,9 @@ export function buildIsland(scene) {
   const base=new T.Group();
   scene.add(base);
   const actors=cast(scene);
-  let moving=null;
+  let moving=null,landmark=null;
   function animate(x,y,z,update,draw){
-    moving=actors.pivot(frame,x,y,z,update);
+    moving=actors.pivot(frame,x,y,z,update,landmark);
     draw();
     moving=null;
   }
@@ -183,6 +183,11 @@ export function buildIsland(scene) {
     box(creamRoof,0,4,0,7.87,.17,5.59);
     box(navy,0,1.27,2.74,1.55,2.45,.16);
     for(const s of [-1,1]){
+      box(glass,s*.356,1.46,2.84,.61,1.77,.07);
+      box(yellow,s*.108,1.21,2.92,.063,.49,.11);
+    }
+    box(creamRoof,0,.13,2.99,2,.19,.61);
+    for(const s of [-1,1]){
       windowRow(s*2.46,1.95,2.72,2);
       local(s*3.9,0,0,s*PI/2,()=>windowRow(0,1.89,0,4));
     }
@@ -232,7 +237,14 @@ export function buildIsland(scene) {
   function observatory(){
     cyl(white,0,1.95,0,4.34,3.78,1,24);
     cyl('#2e5e9d',0,3.69,0,4.66,.56,1,24);
-    for(let i=0;i<18;i++)local(0,0,0,tau*i/18,()=>box(glass,0,2,4.32,.81,1.47,.15));
+    for(let i=1;i<18;i++)local(0,0,0,tau*i/18,()=>box(glass,0,2,4.32,.81,1.47,.15));
+    box(navy,0,1.48,4.36,1.87,2.77,.25);
+    for(const s of [-1,1]){
+      box('#396590',s*.43,1.5,4.52,.76,2.55,.09);
+      box(yellow,s*.137,1.35,4.66,.08,.56,.14);
+    }
+    box(yellow,0,2.98,4.66,2.47,.17,1.34);
+    box(white,0,.15,4.68,2.3,.24,.89);
     put(sphere,'#4381d6',0,3.71,0,4.07,4.64,4.07);
     animate(0,5.71,0,(tube,t)=>{
       tube.rotation.order='YXZ';
@@ -304,7 +316,9 @@ export function buildIsland(scene) {
     local(s.x,0,s.z,s.yaw,()=>{
       cyl('#d69b63',0,.065,0,s.r+.96,.13,1,24);
       cyl('#ffe6ae',0,.14,0,s.r+.7,.11,1,24);
+      landmark=s;
       landmarks[s.i]();
+      landmark=null;
     });
     for(const side of [-1,1])lamp(s.x+side*(s.r+.36),s.z+2.42);
   }
@@ -387,7 +401,7 @@ export function buildIsland(scene) {
     mesh.castShadow=mesh.receiveShadow=true;base.add(mesh);
   }
   const water=new T.ShaderMaterial({
-    uniforms:{time:{value:0},dusk:{value:0}},
+    uniforms:{time:{value:0},dusk:{value:0},haze:{value:0}},
     vertexShader:`
       varying vec2 world;
       void main(){
@@ -397,6 +411,7 @@ export function buildIsland(scene) {
     fragmentShader:`
       uniform float time;
       uniform float dusk;
+      uniform float haze;
       varying vec2 world;
       void main(){
         float s=length(world/vec2(43.,31.));
@@ -406,6 +421,8 @@ export function buildIsland(scene) {
         color=mix(color,mix(vec3(.012,.148,.27),vec3(.008,.018,.105),d),dusk);
         float ripple=sin(world.y*4.6+w*1.35+time);
         color+=.09*smoothstep(.92,1.,ripple)*smoothstep(.3,1.8,w);
+        color=mix(color,mix(vec3(.82,.94,.88),vec3(.27,.2,.39),dusk),
+                  smoothstep(45.,160.,length(world))*smoothstep(.15,.43,haze));
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
       }`
