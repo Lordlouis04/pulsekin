@@ -91,12 +91,16 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
   canvas.onlostpointercapture=()=>{drag=null};
   fit();
   distance=span;tilt=pitch;
-  // Static views need no continuous rendering. The car gets a fresh shadow when it moves.
+  // Keep the environment clock independent of the presentation timer and the bus.
   renderer.shadowMap.autoUpdate=false;
-  let last=0,painted=0;
+  let last=0,painted=0,seconds=0,paused=reduced.matches;
+  function setPaused(value){paused=value;dirty=true}
+  reduced.addEventListener('change',()=>setPaused(reduced.matches));
   function frame(t){
-    const dt=Math.min(mode()==='travel'?.16:.06,(t-last)/1000);last=t;
+    const gap=(t-last)/1000;
+    const dt=Math.min(mode()==='travel'?.16:.06,gap);last=t;
     if(document.hidden||modal.open&&!modal.classList.contains('room'))return;
+    if(!modal.open&&!paused)seconds+=Math.min(.15,gap);
     const driving=mode()==='drive'||mode()==='travel';
     if(driving){
       step(dt,level.barriers);
@@ -105,11 +109,12 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
     const error=eye.distanceTo(aim)+Math.abs(azimuth-bearing)+Math.abs(tilt-pitch)+Math.abs(distance-span*zoom);
     if(modal.open&&!dirty&&error<.025)return;
     const moved=level.bus.position.x!==bus.x||level.bus.position.z!==bus.z||level.bus.rotation.y!==bus.angle;
-    if(!dirty&&!moved&&dusk===evening&&error<.0005&&(reduced.matches||t-painted<65))return;
+    if(!dirty&&!moved&&dusk===evening&&error<.0005&&(paused||t-painted<40))return;
     painted=t;
     dusk=reduced.matches?evening:T.MathUtils.clamp(dusk+(evening?1:-1)*dt*1.25,0,1);
-    lighting(reduced.matches?0:t/1000,dusk);
-    if(!reduced.matches)level.water.uniforms.time.value=t/1000;
+    lighting(seconds,dusk);
+    level.water.uniforms.time.value=seconds;
+    if(!modal.open||dirty)level.animateIsland(seconds,bus);
     if(moved||dirty)renderer.shadowMap.needsUpdate=true;
     dirty=false;
     level.bus.position.set(bus.x,.08,bus.z);level.bus.rotation.y=bus.angle;
@@ -135,5 +140,6 @@ export function boot({bus,pins,go,step,modal,reduced,mode}){
     renderer.render(scene,camera);
   }
   renderer.setAnimationLoop(frame);
-  return {focus,enter,follow,route,lines,overview:()=>{overview();dirty=true},zoom:magnify};
+  return {focus,enter,follow,route,lines,overview:()=>{overview();dirty=true},zoom:magnify,
+    setPaused,get paused(){return paused}};
 }

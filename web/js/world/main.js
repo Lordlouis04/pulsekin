@@ -135,6 +135,13 @@ $('#results').onclick=()=>{go(3,true,true);ui.open(3)};
 $('#help').onclick=()=>{
  ui.show('Explora la Isla del Pulso','<p>Haz clic en los edificios o las etiquetas para acercarte. Pulsa la acción central para abrir su contenido.</p><ol><li><b>W y S</b> aceleran y frenan. <b>A y D</b> giran el minibús. Usa espacio para frenar.</li><li>Arrastra para girar la cámara, usa la rueda para acercarla y pulsa <b>Esc</b> para ver la isla entera.</li><li><b>M</b> abre el minimapa. Las flechas o las teclas 1 a 6 cambian de destino. <b>E</b> abre la parada.</li><li><b>Ensayar</b> inicia una cuenta ascendente. Tú decides cuándo avanzar. La demo del Metro tiene su propia pausa.</li></ol><button id="recover" class="gold">Devolver el minibús a la plaza</button>');
  $('#recover').onclick=()=>{modal.close();resetDrive()};
+ if(engine){
+   const toggle=document.createElement('button');
+   toggle.className='blue';
+   toggle.textContent=engine.paused?'Reanudar ambiente (P)':'Pausar ambiente (P)';
+   toggle.onclick=()=>{engine.setPaused(!engine.paused);modal.close()};
+   $('#details').append(' ',toggle);
+ }
 };
 modal.addEventListener('close',()=>keys.clear());
 modal.addEventListener('click',e=>{
@@ -175,6 +182,7 @@ window.addEventListener('keydown',e=>{
    e.preventDefault();drive(k);
  }else if(k==='e')openCurrent();
  else if(k==='m')atlas();
+ else if(k==='p'&&engine)engine.setPaused(!engine.paused);
  else if(k==='escape')overview();
  else if(k==='arrowleft'||k==='arrowright')go(index+(k==='arrowleft'?-1:1));
  else if(/^[1-6]$/.test(k))go(Number(k)-1);

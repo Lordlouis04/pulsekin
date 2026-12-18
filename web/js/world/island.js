@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three/three.module.js';
 import {stops,boulevard,shore,parks} from './route.js';
 import {streets} from './travel.js';
+import {cast} from './life.js';
 
 const PI=Math.PI, tau=2*PI;
 const navy='#243450', coral='#fa5943', white='#fff4d8', glass='#326283', sky='#75cddd', yellow='#ffc642', wood='#a05a36';
@@ -19,6 +20,13 @@ export function buildIsland(scene) {
   const heart=new T.MeshStandardMaterial({emissive:'#fa2d3e',flatShading:true});
   const base=new T.Group();
   scene.add(base);
+  const actors=cast(scene);
+  let moving=null;
+  function animate(x,y,z,update,draw){
+    moving=actors.pivot(frame,x,y,z,update);
+    draw();
+    moving=null;
+  }
   let frame=new T.Matrix4(), target=null;
   function local(x,y,z,angle,fn){
     const prev=frame;
@@ -33,6 +41,7 @@ export function buildIsland(scene) {
       o.applyMatrix4(m);o.castShadow=o.receiveShadow=true;target.add(o);
     }else{
       const material=c==='#ffdf60'?bulbs:c==='#ff374d'?heart:c===sky||c===glass?windows:matte;
+      if(moving){moving(g,c,material,m);return}
       if(!batches.has(g))batches.set(g,new Map());
       const variants=batches.get(g);
       if(!variants.has(material))variants.set(material,[]);
@@ -140,7 +149,11 @@ export function buildIsland(scene) {
     cyl('#236883',0,.74,0,1.73,.54,1,16);cyl(white,0,1.07,0,1.9,.25,1,16);
     for(let i=0;i<14;i++){
       const a=tau*i/14;
-      cyl('#bafff5',2.92*Math.cos(a),.84,2.92*Math.sin(a),.095,.59,.53,6);
+      const x=2.92*Math.cos(a),z=2.92*Math.sin(a);
+      animate(x,.55,z,(jet,t)=>{jet.scale.y=1+.44*Math.sin(3*t+a*3)},()=>{
+        cyl('#bafff5',x,.84,z,.095,.59,.53,6);
+        put(sphere,'#f1ffff',x,1.22,z,.112,.12,.112);
+      });
     }
     const shape=new T.Shape();
     shape.moveTo(0,0);
@@ -149,11 +162,18 @@ export function buildIsland(scene) {
     shape.bezierCurveTo(1.1,6.95,3.15,6.35,3.15,4.2);
     shape.bezierCurveTo(3.15,2.45,.5,.65,0,0);
     const geo=new T.ExtrudeGeometry(shape,{depth:1.04,bevelThickness:.32,bevelSize:.28,bevelSegments:2,curveSegments:7});
-    put(geo,'#ff374d',0,1.21,-.5);
-    const points=[[-2.65,4.9],[-1.28,4.9],[-.65,6.23],[.25,3.61],[.91,5.37],[1.22,4.9],[2.65,4.9]];
-    points.slice(1).forEach(([x,y],i)=>{
-      const [a,b]=points[i];
-      box('#fffaf1',(x+a)/2,(y+b)/2,.91,Math.hypot(x-a,y-b)+.12,.235,.12,0,0,Math.atan2(y-b,x-a));
+    // Decorative double pulse. Never driven by simulated or live health data.
+    animate(0,1.21,0,(sculpture,t)=>{
+      const phase=t%1.42;
+      const beat=Math.exp(-((phase-.22)**2)/.006)+.58*Math.exp(-((phase-.48)**2)/.009);
+      sculpture.scale.set(1+.094*beat,1+.061*beat,1+.08*beat);
+    },()=>{
+      put(geo,'#ff374d',0,1.21,-.5);
+      const points=[[-2.65,4.9],[-1.28,4.9],[-.65,6.23],[.25,3.61],[.91,5.37],[1.22,4.9],[2.65,4.9]];
+      points.slice(1).forEach(([x,y],i)=>{
+        const [a,b]=points[i];
+        box('#fffaf1',(x+a)/2,(y+b)/2,.91,Math.hypot(x-a,y-b)+.12,.235,.12,0,0,Math.atan2(y-b,x-a));
+      });
     });
     for(const s of [-1,1])bench(s*4.29,1.7,-s*1.12);
   }
@@ -180,7 +200,12 @@ export function buildIsland(scene) {
       const a=tau*i/12;
       box(navy,1.43*Math.sin(a),6.8+1.43*Math.cos(a),1.31,.11,.25,.13,0,0,-a);
     }
-    for(const [a,len] of [[-.85,.89],[.75,1.31]])box(navy,len*Math.sin(a)/2,6.8+len*Math.cos(a)/2,1.4,.18,len,.16,0,0,-a);
+    for(const [a,len,period] of [[-.85,.89,43200],[.75,1.31,3600],[2.1,1.27,60]]){
+      const second=period===60;
+      animate(0,6.8,1.4,(hand,t)=>{hand.rotation.z=-a-tau*t/period},()=>{
+        box(second?coral:navy,0,6.8+len/2,second?1.52:1.4,second?.073:.18,len,second?.055:.16);
+      });
+    }
     put(stone,coral,0,6.8,1.55,.24,.24,.15);
   }
   function lab(){
@@ -192,6 +217,15 @@ export function buildIsland(scene) {
       cyl(white,x,4+h,0,.98,.41);
       cyl('#52949b',x,4.22+h,0,.72,.05);
       box(white,x-.35,4+h*.47,.72,.12,.46*h,.08);
+      for(let j=0;j<4;j++){
+        const r=.125+.036*((j+i)%3);
+        animate(x,4.28+h,0,(bubble,t)=>{
+          const phase=(t*(.33+.046*i)+j*.25+i*.12)%1;
+          bubble.position.y=4.28+h+phase*2.9;
+          bubble.position.x=stops[2].x+x*Math.cos(stops[2].yaw)+.38*Math.sin(t*2+j*4);
+          bubble.scale.setScalar(Math.sin(PI*phase)**.52);
+        },()=>put(sphere,j%2?'#e4fffc':'#67edff',x,4.28+h,0,r,r,r));
+      }
     }
     label('LAB',0,3.7,3.12,3.04,1.08,white,'#006971');
   }
@@ -200,14 +234,18 @@ export function buildIsland(scene) {
     cyl('#2e5e9d',0,3.69,0,4.66,.56,1,24);
     for(let i=0;i<18;i++)local(0,0,0,tau*i/18,()=>box(glass,0,2,4.32,.81,1.47,.15));
     put(sphere,'#4381d6',0,3.71,0,4.07,4.64,4.07);
-    local(0,5.71,0,.98,()=>{
+    animate(0,5.71,0,(tube,t)=>{
+      tube.rotation.order='YXZ';
+      tube.rotation.y=stops[3].yaw+.98+.61*Math.sin(t*.38);
+      tube.rotation.x=.18*Math.sin(t*.64);
+    },()=>local(0,5.71,0,0,()=>{
       const point=(d)=>[0,Math.sin(.61)*d,Math.cos(.61)*d];
       cyl(navy,...point(4.5),1.03,5.4,1,12,PI/2-.61);
       cyl(white,...point(5.15),1.14,3.3,1,12,PI/2-.61);
       cyl(coral,...point(6.88),1.37,.68,1,12,PI/2-.61);
       cyl(navy,...point(7.28),1.39,.28,1,12,PI/2-.61);
       cyl(sky,...point(7.47),1.01,.18,1,12,PI/2-.61);
-    });
+    }));
   }
   function metro(){
     for(const x of [-4,0,4])for(const z of [-3,.72])box(navy,x,1.76,z,.27,3.5,.27);
@@ -222,7 +260,23 @@ export function buildIsland(scene) {
       box(white,x,1.82,2.56,5.18,2.55,2.15);
       box(coral,x,1.12,2.56,5.23,.52,2.2);box(navy,x,2.28,2.56,5.23,1.14,2.19);
       box('#c1cbd2',x,3.14,2.56,4.86,.27,2.08);
-      for(let i=-2;i<=2;i++)box(sky,x+i*.96,2.37,3.67,.77,.71,.08);
+      for(const i of [-2,2])box(sky,x+i*.96,2.37,3.67,.77,.71,.08);
+      box(navy,x,1.79,3.68,1.74,2.4,.09);
+      box('#ffcc50',x,.55,3.76,1.74,.085,.23);
+      for(const side of [-1,1]){
+        const dx=x+side*.435;
+        const home=new T.Vector3(dx,0,3.76).applyMatrix4(frame);
+        animate(dx,0,3.76,(door,t)=>{
+          const phase=t%13;
+          const open=T.MathUtils.smoothstep(phase,1,2.4)-T.MathUtils.smoothstep(phase,7.5,8.9);
+          door.position.copy(home);
+          door.translateX(side*open*.82);
+        },()=>{
+          box(white,dx,1.8,3.76,.84,2.3,.09);
+          box(coral,dx,1.12,3.82,.84,.52,.06);
+          box(sky,dx,2.37,3.82,.59,.73,.06);
+        });
+      }
       for(let i of [-1,1])cyl(navy,x+i*1.8,.59,3.34,.4,.38,1,10,PI/2);
     }
   }
@@ -237,7 +291,13 @@ export function buildIsland(scene) {
     cyl(navy,0,11,0,2.1,.105);
     cyl('#ffdf60',0,11.45,0,1.25,2.64);
     cyl(coral,0,13.43,0,1.87,1.58,0);cyl(navy,0,14.78,0,.08,2.26);
-    box(coral,.84,15.46,0,1.68,.88,.09);
+    for(let i=0;i<8;i++){
+      const x=.12+i*.21;
+      animate(x,15.46,0,(strip,t)=>{
+        strip.position.z=stops[5].z-x*Math.sin(stops[5].yaw)+x*.126*Math.sin(5.3*t-2.27*x);
+        strip.rotation.y=stops[5].yaw+.34*Math.cos(5.3*t-2.27*x);
+      },()=>box(coral,x,15.46,0,.242,.88,.09));
+    }
   }
   const landmarks=[plaza,workshop,lab,observatory,metro,beacon];
   for(const s of stops){
@@ -280,19 +340,41 @@ export function buildIsland(scene) {
     box(i%2?'#ca7c45':'#e39453',-4,-.14,25+i*.61,3.8,.26,.56);
     if(i%4===0)for(const s of [-1,1])cyl(wood,-4+s*1.83,-.69,25+i*.61,.18,2.09,1,8);
   }
-  function sail(x,z,a,s){
-    local(x,-1.34,z,a,()=>{
+  const sailShape=new Map();
+  function sail(angle,s,moored=false){
+    animate(0,0,0,(boat,t)=>{
+      const a=angle+t*.033;
+      boat.position.set(moored?-1.35:51*Math.cos(a),-1.34+.086*Math.sin(2*t+angle),moored?38.6:43*Math.sin(a));
+      boat.rotation.order='YXZ';
+      boat.rotation.y=moored?.1*Math.sin(t*.6):Math.atan2(-43*Math.cos(a),-51*Math.sin(a));
+      boat.rotation.x=.062*Math.cos(t*1.65+angle);
+      boat.rotation.z=.074*Math.sin(t*1.3+angle);
+    },()=>{
       cyl(navy,0,.24,0,.95*s,.78*s,1.43,8);
       cyl(white,0,.79*s,0,1.4*s,.4*s,1.1,8);
       cyl(wood,0,3.38*s,0,.066*s,6*s);
       for(const side of [-1,1]){
         const face=new T.Shape([new T.Vector2(.13,1.25),new T.Vector2(2.42,1.25),new T.Vector2(.13,side<0?6.28:5.1)]);
-        const g=new T.ExtrudeGeometry(face,{depth:.07,bevelEnabled:false});
-        put(g,side<0?white:coral,0,0,0,s,s,1,0,side<0?PI:0);
+        if(!sailShape.has(side))sailShape.set(side,new T.ExtrudeGeometry(face,{depth:.07,bevelEnabled:false}));
+        const g=sailShape.get(side);
+        put(g,side<0?white:coral,0,0,0,s,s,1,0,side<0?PI+.24:-.32);
       }
     });
+    if(!moored)for(const side of [-1,1]){
+      for(let j=0;j<4;j++){
+        animate(0,0,0,(foam,t)=>{
+          const age=j+((t*.84)%1);
+          const a=angle+(t-.64*age)*.033;
+          const width=s*(.88+.23*age);
+          foam.position.set((51+side*width)*Math.cos(a),-1.529,(43+side*width)*Math.sin(a));
+          foam.rotation.y=Math.atan2(-43*Math.cos(a),-51*Math.sin(a))+side*.24;
+          foam.scale.setScalar(Math.sin(PI*age/4)**.65);
+        },()=>put(sphere,'#c7fcf4',0,0,0,.62,.016,.115));
+      }
+    }
   }
-  sail(-2,39,0,.98);sail(41,17,.47,1.26);sail(-41,-18,-.21,1.12);sail(30,-30,.31,.89);sail(-37,25,.5,.75);
+  sail(0,.98,true);
+  for(let i=0;i<5;i++)sail(.44+i*tau/5,[1.22,.81,1.1,.94,1.03][i]);
   for(let i=0;i<650;i++){
     const x=(rand()-.5)*158,z=(rand()-.5)*126;
     if(Math.hypot(x/43,z/31)<1.07)continue;
@@ -351,5 +433,6 @@ export function buildIsland(scene) {
   }
   target=null;
   const tower=[stops[5].x,stops[5].z];
-  return {bus,wheels,barriers,water,curves,lamps,windows,heart,bulbs,tower};
+  const motion=actors.finish(curves[0]);
+  return {bus,wheels,barriers,water,curves,lamps,windows,heart,bulbs,tower,...motion};
 }

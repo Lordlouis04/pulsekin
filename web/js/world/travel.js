@@ -61,7 +61,11 @@ export function network(T,curves){
       const p=curve.getPointAt(u);
       const a=curve.getPointAt(Math.max(0,u-1.1/length));
       const b=curve.getPointAt(Math.min(1,u+1.1/length));
-      return {x:p.x,z:p.z,angle:Math.atan2(b.x-a.x,b.z-a.z),speed:length*6*t*(1-t)/duration};
+      const direction=Math.atan2(b.x-a.x,b.z-a.z);
+      const delta=parks[index][2]-direction;
+      const align=.5*Math.atan2(Math.sin(2*delta),Math.cos(2*delta));
+      const angle=direction+align*(1-T.MathUtils.smoothstep((1-u)*length,0,1.8));
+      return {x:p.x,z:p.z,angle,speed:length*6*t*(1-t)/duration};
     }
     return {duration,trace,pose};
   };

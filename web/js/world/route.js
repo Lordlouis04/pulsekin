@@ -12,7 +12,7 @@ let t=0;
 for(const s of stops){s.slot=clock(t)+' – '+clock(t+=s.seconds)}
 export const road=[[-30,2.5],[-32,-4],[-28,-13],[-18,-15],[-4,-9],[6,-10],[14,-17],[23,-17],[30,-11],[30,-4],[22,-1],[15,0],[10,6],[10,13],[15,19],[11,23],[0,21],[-16,21],[-26,15],[-29,9]];
 export const boulevard=[[-30,2.5],[-24,2.5],[-13,4],[0,8],[10,8]];
-export const parks=[[0,8,-1.79],[-24,2.5,1.66],[-4,-9,1.52],[22,-1,-1.4],[15,19,-.25],[-16,21,-1.65]];
+export const parks=[[0,8,-1.79],[-24,2.5,1.66],[-4,-9,1.415],[22,-1,-1.321],[15.35,19,-.029],[-16,21,-1.844]];
 // A single shoreline for the plan, the 3D terrain and the driving boundary.
 export const shore=Array.from({length:96},(_,i)=>{
  const a=i/96*2*Math.PI, r=1+.04*Math.sin(5*a)+.038*Math.cos(8*a)+.016*Math.sin(17*a);

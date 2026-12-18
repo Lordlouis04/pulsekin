@@ -23,7 +23,13 @@ La raíz y [el simulador](http://127.0.0.1:8000/index.html) siguen disponibles d
 | 09:00–13:00 | Metro | Explorar los tres niveles, entrar, comprobar la fuente de Andrea, el sonido y la opción de ayuda, dejar desactivadas las llamadas reales y usar Modo presentación. El cronómetro y la pausa del simulador son independientes. Volver al andén después del cierre. |
 | 13:00–15:00 | Faro | Contrastar los avisos simulados e históricos, explicar las limitaciones y terminar en Vista general. |
 
-Ejecutar `node --test scripts/world.test.mjs` para comprobar los 30 trayectos, la duración prevista, la iluminación y la coherencia de las curvas.
+### Movimiento de la isla
+
+La tecla **P** y el menú **?** permiten pausar o reanudar el ambiente sin alterar el ensayo, el viaje guiado ni la conducción. Si el dispositivo pide movimiento reducido, la isla empieza en pausa. El ambiente también se detiene al abrir una ficha o al ocultar la pestaña.
+
+Los peatones y el tráfico son decorativos. Los coches cambian su posición lateral al pasar junto al minibús. La conducción manual no simula choques con ellos. El latido de la fuente y el reloj del Taller son animaciones independientes de las señales de los participantes.
+
+Ejecutar `node --test scripts/world.test.mjs` para comprobar los 30 trayectos, el tráfico junto a las seis paradas, la pausa, la duración prevista, la iluminación y la coherencia de las curvas.
 
 ## Cambiar las cifras de la defensa
 
