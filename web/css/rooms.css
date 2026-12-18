@@ -113,7 +113,33 @@
 .study-list strong{font-size:17px}
 .dashboard .study-note{font-size:15px;line-height:1.42;margin:0 0 4px}
 .dashboard .study-context{font-size:14px;line-height:1.4;margin:0 0 8px;color:#425466}
+.confirm-grid{display:grid;grid-template-columns: minmax(0,.84fr) minmax(0,1.16fr);gap:20px;margin:14px 0;font-variant-numeric:tabular-nums}
+.confirm-card{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:18px 22px;background:#133950;color:#fff9e8;border:2px solid var(--ink);border-radius:20px}
+.confirm-card span{color:#c5e7ee;font-weight:650;font-size:14px}
+.confirm-card strong{color:#ffda71;font-size:clamp(29px,3.8vw,48px);letter-spacing:-.05em;line-height:1.15;margin:6px 0}
+.confirm-card b{font-size:19px}
+.confirm-card div{margin-top:10px;padding-top:10px;border-top:1px solid #537489;display:grid;gap:3px}
+.confirm-card div b{color:#75e3c2;font-size:22px}
+.confirm-list{display:grid;gap:7px;align-content:center}
+.confirm-list>div{display:grid;grid-template-columns:1fr 85px 85px;gap:7px;text-align:right;font-size:16px;align-items:center;padding:9px 13px;background:#fffdf6;border:2px solid #dad1be;border-radius:14px}
+.confirm-list>div:last-of-type{background:#def6ec;border-color:#057974}
+.confirm-list>div:first-child,.confirm-list>span{font-size:13px;font-weight:650;color:#425466;padding:0 15px;border:none;background:none}
+.confirm-list>div>:first-child{text-align:left}
+.confirm-list i{grid-column:1/-1;background:#172e4219;border-radius:9px;overflow:hidden;height:8px}
+.confirm-list i i{display:block;background:#057974;border-radius:9px}
+.confirm-list>div:nth-child(2) i i{background:#b24c36}
+.confirm-list>div:nth-child(3) i i{background:#4975a3}
 @media(max-width:780px){
+ .confirm-grid{grid-template-columns:1fr;gap:10px}
+ .confirm-card{padding:14px;gap:2px}
+ .confirm-card strong{margin:4px 0}
+ .confirm-card div{margin-top:5px;padding-top:6px}
+ .confirm-card b{font-size:16px}
+ .confirm-list>div{grid-template-columns:1fr 60px 60px;gap:4px;font-size:13px;padding:7px}
+ .confirm-list>div:first-child,.confirm-list>span{font-size:12px;padding:0 6px}
+ .study-controls.confirm-controls [role=group]:first-child{display:grid;grid-template-columns:1fr repeat(4,34px);gap:4px;font-size:13px}
+ .study-controls.confirm-controls [role=group]:first-child button{min-width:0;width:100%;margin:0;padding:4px}
+ .confirm-controls [role=group]:last-child button{flex:auto;font-size:13px}
  .study-grid{grid-template-columns:1fr;gap:14px}
  .study-card{padding:14px;gap:6px}
  .study-measures b{font-size:19px}
@@ -123,6 +149,7 @@
  .study-controls label,.study-controls [role=group]{width:100%}
  .study-controls select,.study-controls button:first-of-type{margin-left:auto}
  .dashboard .modes .choices:has([data-view=alerts]){display:grid;grid-template-columns:1fr 1fr}
+ .dashboard .modes .choices [data-view=confirmation]{grid-column:1/-1}
  .dashboard .modes .choices:has([data-view=alerts]) button{font-size:13px;min-height:34px;padding:5px}
 }
 .dashIntro,.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;justify-content:space-between}

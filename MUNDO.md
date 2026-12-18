@@ -100,6 +100,20 @@ El exportador tarda varios minutos. Repite el ajuste de los clasificadores por p
 
 Mantener privados los datos individuales, cachés, claves y registros de ejecución. Comprobar el listado de archivos preparados antes de hacer commit. La rama de desarrollo no necesita publicar cambios en main.
 
+## Comparar filtros de avisos
+
+En [Observatorio → Filtros](http://127.0.0.1:8000/?filtros=1) se compara el mismo perfil C con tres criterios de aviso. Seleccionar el objetivo 4 y alternar entre **Original** y **Media de 10 repartos**. Cambiar al objetivo 3 para ver el coste de acercarse a dos alarmas falsas por hora. La tasa observada está en la última columna. [Resultados y límites de la comparación](AVISOS.md#filtros-de-confirmación).
+
+Tras actualizar Avisos v2 con las instrucciones de abajo, ejecutar desde la raíz del repositorio
+
+```powershell
+.venv\Scripts\python.exe -B scripts/export_confirmation.py
+.venv\Scripts\python.exe -B -m unittest discover -s scripts -p 'test_tilt*.py'
+node --test scripts/*.test.mjs
+```
+
+El exportador recalcula las referencias de C y comprueba la coincidencia con Avisos v2 antes de escribir `web/data/confirmacion.json`. La interfaz comprueba la huella de `avisos.json` y los recuentos. Si cambia un informe, descarta la comparación obsoleta. El cálculo usa el mismo ZIP y acepta `--archive`. La caché privada de predicciones está en `ml_v2/data/research/confirmation/`. Usar `--refresh` para repetir todo el entrenamiento. Si cambian las señales de origen, regenerar antes los resúmenes de diez segundos.
+
 ## Avisos v2
 
 En **Resultados ML → Avisos v2**, elegir criterio, objetivo y perfil. Las barras muestran episodios con aviso nuevo y la columna «Falsas/h» muestra la tasa observada. El objetivo sirve para calibrar cada modelo. El AUROC del criterio elegido figura en el desplegable del método. Conservar «Mesa basculante» y la tasa observada en cualquier diapositiva. El simulador y las llamadas siguen usando su lógica original.

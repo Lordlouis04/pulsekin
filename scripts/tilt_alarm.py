@@ -101,7 +101,7 @@ def policies(score, ids):
     return score, (score + delta) / 2, delta
 
 
-def thresholds(score, t, ids):
+def thresholds(score, t, ids, rates=RATES):
     """First crossing of the training FA budget as the cutoff decreases.
 
     Starts = active decisions minus decisions with recent activity. Evaluate ties as one
@@ -118,7 +118,7 @@ def thresholds(score, t, ids):
     n_adj = len(paired) - np.searchsorted(paired, values[::-1], side="left")
     runs = cnt[::-1].cumsum() - n_adj
     cuts = []
-    for rate in RATES:
+    for rate in rates:
         excess = np.flatnonzero((runs > hours * rate) |
                                 (cnt[::-1].cumsum() > outside.sum() * MAX_ACTIVE))
         if not len(excess):
@@ -127,7 +127,7 @@ def thresholds(score, t, ids):
     return np.array(cuts)
 
 
-def crossfit(x, t, ids, seed):
+def crossfit(x, t, ids, seed, rates=RATES):
     # For each outer fold i, calibrate on the four remaining folds. Prediction
     # on calibration fold j excludes both i and j. A fit omitting i,j can be
     # reused in the reciprocal direction. No test score selects its cutoff.
@@ -140,7 +140,7 @@ def crossfit(x, t, ids, seed):
         z = fit_score(x, t, ~test, test)
         inner[i, fold == j] = z[fold[test] == j]
         inner[j, fold == i] = z[fold[test] == i]
-    cuts = np.empty((n, len(POLICIES), len(RATES)))
+    cuts = np.empty((n, len(POLICIES), len(rates)))
     for i in range(FOLDS):
         test = fold == i
         tr = ~test
@@ -149,7 +149,7 @@ def crossfit(x, t, ids, seed):
         if not np.all(np.isfinite(cal)):
             raise ValueError("Incomplete inner prediction")
         for j, score in enumerate(policies(cal, ids[tr])):
-            cuts[test, j] = thresholds(score, t[tr], ids[tr])
+            cuts[test, j] = thresholds(score, t[tr], ids[tr], rates)
     return held, cuts
 
 

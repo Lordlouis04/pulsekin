@@ -28,12 +28,15 @@ export function parseTicket(raw,now=Date.now()){
        (t.mode==='free'&&(t.running||t.elapsed!==0)))return null;
     const {h,limit,profile,view}=t.filters;
     if(![60,120,300].includes(h)||![1,2,4].includes(limit)||![0,1,2,3].includes(profile)||
-       !['intervals','roc','table','alerts'].includes(view))return null;
+       !['intervals','roc','table','alerts','confirmation'].includes(view))return null;
+    const {budget,repeated}=t.filters;
+    if(view==='confirmation'&&(![1,2,3,4].includes(budget)||typeof repeated!=='boolean'))return null;
     if(t.splits!==undefined&&(!Array.isArray(t.splits)||t.splits.length!==6||
       !t.splits.every(n=>Number.isFinite(n)&&n>=0)||t.splits.reduce((a,b)=>a+b,0)>t.elapsed+0.001))return null;
     return {version:1,stop:4,mode:t.mode,elapsed:t.elapsed,running:t.running,savedAt:t.savedAt,
       ...(t.splits?{splits:t.splits}:{}),
-      filters:{h,limit,profile,view},instant:t.instant===true,night:t.night===true,paused:t.paused===true};
+      filters:{h,limit,profile,view,...(view==='confirmation'?{budget,repeated}:{})},
+      instant:t.instant===true,night:t.night===true,paused:t.paused===true};
   }catch{return null}
 }
 

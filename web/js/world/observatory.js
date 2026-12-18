@@ -1,3 +1,4 @@
+import {compatibleConfirmation,confirmationMarkup} from './confirmation.js';
 import {compatibleStudy,studyMarkup} from './alerts-study.js';
 const profiles=['Pulso','+ HRV, onda y respiración','+ ECG y tiempo de tránsito','+ Presión continua · ref.'];
 const colors=['#8263c2','#007574','#d54536','#365ca8'];
@@ -76,13 +77,19 @@ function rocChart(lines,selected,point,zoom){
 
 export function observatory(data){
   let h=120,limit=2,profile=1,view='intervals',curves,waitingForRoc=false,zoom=false;
-  let study=null,ready=false;
+  let study=null,ready=false,confirmation=null,checked=false;
+  const experiment={budget:4,repeated:false};
   const settings={policy:'change',profile:2,rate:4};
-  if(data)fetch('./data/avisos.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(s=>{
-    if(compatibleStudy(s,data))study=s;
-  }).catch(()=>{}).finally(()=>{
-    ready=true;
+  if(data)fetch('./data/avisos.json',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(async text=>{
+    const s=JSON.parse(text);
+    if(!compatibleStudy(s,data))return;
+    study=s;ready=true;
     if(view==='alerts'&&$('#study'))draw();
+    const d=await fetch('./data/confirmacion.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);
+    if(await compatibleConfirmation(d,study,text))confirmation=d;
+  }).catch(()=>{}).finally(()=>{
+    checked=true;ready=true;
+    if($('#study')&&(view==='confirmation'||(view==='alerts'&&!study)))draw();
   });
   if(data)fetch('./data/roc.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(roc=>{
     if(!compatible(roc,data))return;
@@ -95,7 +102,7 @@ export function observatory(data){
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
   const rows=()=>comparison(data,curves,h,limit);
   function readout(){
-    if(view==='alerts')return;
+    if(view==='alerts'||view==='confirmation')return;
     const row=rows()[profile],{alarm,point}=row;
     const metrics=[
       point?[fmt(point.cut),'Umbral de aviso']:[fmt(row.auc),'AUROC'],
@@ -112,10 +119,16 @@ export function observatory(data){
     const rr=rows();
     const plot=$('#plot');
     for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
-    const experimental=view==='alerts';
+    const experimental=view==='alerts'||view==='confirmation';
     for(const node of document.querySelectorAll('.dashboard .filters,#plot,#readout,#plotNote,#legacyMethod'))node.hidden=experimental;
     $('#study').hidden=!experimental;
     $('.dashIntro h3').textContent=experimental?'¿Cuántos episodios avisamos?':'¿Qué aporta cada señal?';
+    if(view==='confirmation'){
+      $('.dashIntro h3').textContent='¿Cuántos avisos falsos evitamos?';
+      $('#study').innerHTML=confirmation?confirmationMarkup(confirmation,experiment):
+        (checked?'Estos filtros no están disponibles para el informe actual. Consulta Avisos v2.':'Cargando la comparación…');
+      return;
+    }
     if(experimental){
       $('#study').innerHTML=study?studyMarkup(study,settings):
         (ready?'Los avisos no están disponibles para este informe. Consulta las otras pestañas.':'Cargando los avisos…');
@@ -155,7 +168,7 @@ export function observatory(data){
       <div class="dashIntro"><h3>¿Qué aporta cada señal?</h3>
       <span>${w.personas} personas · ${w.con_sincope} con síncope · ${fmt(w.ventanas,0)} ventanas</span></div>
       <div class="modes">
-        <div class="choices"><button data-view="intervals">AUROC</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="alerts">Avisos v2</button></div>
+        <div class="choices"><button data-view="intervals">AUROC</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="alerts">Avisos v2</button><button data-view="confirmation">Filtros</button></div>
         <div class="filters"><label>Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
         <div id="limit" role="group" aria-label="Máximo de falsas alarmas por hora">Máx. falsas alarmas/h
           ${limits.map(n=>`<button data-limit="${n}" aria-pressed="${n===limit}">${n}</button>`).join('')}</div></div>
@@ -194,6 +207,15 @@ export function observatory(data){
       draw();$('#study-policy').focus({preventScroll:true});
     };
     $('.dashboard').onclick=e=>{
+      const filter=e.target.closest('[data-repeat],[data-budget]');
+      if(filter){
+        const field=filter.hasAttribute('data-repeat')?'repeat':'budget';
+        const value=+filter.dataset[field];
+        if(field==='repeat')experiment.repeated=!!value;
+        else experiment.budget=value;
+        draw();$('#study [data-'+field+'="'+value+'"]').focus({preventScroll:true});
+        return;
+      }
       const control=e.target.closest('[data-rate],[data-signal]');
       if(control){
         const field=control.hasAttribute('data-rate')?'rate':'signal';
@@ -214,9 +236,10 @@ export function observatory(data){
   function restore(filters){
     zoom=false;
     ({h,limit,profile,view}=filters);
+    if(view==='confirmation')Object.assign(experiment,{budget:filters.budget??4,repeated:filters.repeated===true});
     waitingForRoc=view==='roc'&&!curves;
     if(waitingForRoc)view='intervals';
   }
-  return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view}),
+  return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view,...(view==='confirmation'?experiment:{})}),
     reset:()=>restore({h:120,limit:2,profile:1,view:'intervals'})};
 }

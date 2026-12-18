@@ -30,3 +30,46 @@ El anterior 40,5 % corresponde a B a 120 s con 2 falsas/h (17/42). En la ejecuci
 - Una detección exige el inicio de un aviso de 30 a 300 s antes del instante estimado. Cuenta una vez por persona y la mediana usa el primer aviso útil. Los avisos que empiezan a menos de 30 s quedan registrados como tardíos. El tiempo de control suma 44,075 h, con todas las ventanas negativas de personas sin episodio y las anteriores a los últimos cinco minutos en positivos. Los intervalos de Wilson describen la incertidumbre del recuento y no corrigen la selección entre alternativas. No hay validación clínica externa.
 
 [Instrucciones para actualizar los resultados](MUNDO.md#avisos-v2).
+
+## Filtros de confirmación
+
+### Qué podemos decir en la exposición
+
+«Con pulso reconstruido y ECG, la doble comprobación eliminó 39 de 147 falsas alarmas y mantuvo los mismos 30 de 42 episodios avisados en la evaluación original. Al repetir la evaluación con otros grupos de pacientes de la misma cohorte, las falsas alarmas bajaron un 24,4 % de media y la cobertura pasó del 65,5 % al 63,6 %. El principal límite sigue siendo que casi todos los participantes sin síncope reciben algún aviso».
+
+### Resultados del perfil C
+
+Los tres criterios comparten la puntuación «Cambio personal», el objetivo de calibración 4, los tiempos de evaluación y las 44,075 horas de control. Cada episodio requiere un inicio nuevo de alarma entre 30 y 300 s antes del momento estimado. El tiempo de rearme sigue siendo de 90 s.
+
+| Criterio | Episodios avisados | Con ≥60 s | Margen mediano | Falsas | Falsas/h | Personas sin síncope con avisos |
+|---|---:|---:|---:|---:|---:|---:|
+| V2 | 30/42 | 24 | 151 s | 147 | 3,34 | 44/44 |
+| Subida sostenida | 30/42 | 23 | 146 s | 116 | 2,63 | 44/44 |
+| Doble comprobación | 30/42 | 22 | 146 s | 108 | 2,45 | 42/44 |
+
+En la comparación individual, la doble comprobación conserva los 30 aciertos originales y evita todas las falsas alarmas de dos participantes sin síncope. De las 108 falsas, 71 corresponden a participantes sin síncope y 37 a momentos demasiado tempranos en participantes con síncope. La disminución es de 0,88 falsas/h, calculada antes de redondear las tasas. El intervalo descriptivo del 95 % va de 0,58 a 1,22 falsas/h menos. Se remuestrearon 5.000 veces los mismos participantes por pares, estratificando por desenlace y manteniendo fijas las predicciones. El intervalo no incorpora la selección de filtros ni la incertidumbre de reentrenar.
+
+**Control con un umbral más estricto.** Con objetivo 3 en vez de 4, v2 avisa 26 de 42 episodios a 2,40 falsas/h frente a 30 de 42 a 2,45 con la doble comprobación y objetivo 4. Con doble comprobación y objetivo 3 se baja a 1,93 falsas/h a costa de avisar 24 de 42 episodios. La comparación completa se encuentra en [los agregados](web/data/confirmacion.json).
+
+### Estabilidad
+
+Se mantuvieron fijas las reglas y se realizaron diez repeticiones adicionales con semillas 3 a 32 agrupadas de tres en tres. Cada una repite el procedimiento original de cinco grupos por persona y tres semillas. Los 86 participantes son siempre los mismos. Cada fila resume las diez repeticiones adicionales.
+
+| Criterio | Cobertura media | Falsas/h medias | Personas sin síncope con avisos, media |
+|---|---:|---:|---:|
+| V2 | 65,5 % | 3,31 | 43,9/44 |
+| Subida sostenida | 64,8 % | 2,66 | 43,6/44 |
+| Doble comprobación | 63,6 % | 2,50 | 41,6/44 |
+
+La doble comprobación reduce las falsas en los diez repartos. En cuatro iguala o supera la cantidad de episodios avisados por v2 y en seis avisa menos. El resultado original del 71,4 % es una observación favorable dentro de una cohorte usada para diseñar las reglas. Para explorar una aplicación que priorice mantener cobertura, interesa comparar también la subida sostenida por sí sola.
+
+**Dependencia del protocolo.** En el reparto original, la doble comprobación avisó 9 de 18 episodios antes del segundo 2.100 de la prueba y 21 de 24 a partir de entonces. El corte corresponde a la fase de provocación nominal del protocolo. Se agrupa por instante estimado del episodio y no se atribuye causalidad a esa fase. Si todos los instantes estimados se adelantaran 30 s, v2 avisaría 24 episodios y la doble comprobación 22. Este análisis desplaza solo la ventana de evaluación sobre decisiones ya calculadas.
+
+### Cómo se calculan los dos filtros
+
+1. La subida sostenida exige que la media exponencial del cambio de riesgo, con semivida de 20 s, alcance el 80 % del umbral ya calibrado por v2. Solo se puede activar en una ventana que cumple la regla de v2. El historial se reinicia por persona.
+2. La doble comprobación exige además que una regresión ridge estime una bajada de presión sistólica. La referencia de entrenamiento compara la mediana normalizada de los últimos 30 s con una mediana anterior de 60 s. El objetivo se recorta a ±0,35. El ajuste y el escalado excluyen el grupo evaluado. La inferencia utiliza 14 cambios de pulso y ECG del perfil C, sin acceder a la columna de presión de la persona evaluada. El pulso se reconstruye de la propia onda de presión. La estimación no expresa mmHg.
+
+Se probaron también ventanas de persistencia, filtros de calidad, descriptores de la onda y alternativas de regresión en la cohorte original. Las repeticiones comprueban estabilidad frente al reparto y siguen siendo una validación interna. El AUROC de la puntuación original no cambia al filtrar notificaciones. El simulador y Twilio no consumen estos resultados.
+
+[Reproducir la comparación](MUNDO.md#comparar-filtros-de-avisos).

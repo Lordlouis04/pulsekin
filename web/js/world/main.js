@@ -331,6 +331,10 @@ try{
 $('#loading').hidden=true;
 returnToMetro();
 if(location.search==='?avisos=1'&&data)$('#results').click();
+if(location.search==='?filtros=1'&&data){
+ ui.restore({...ui.filters(),view:'confirmation'});
+ go(3,true,true);ui.open(3,true);
+}
 // A back-forward cache restore brings back the old dialog and its clock.
 window.addEventListener('pageshow',e=>{
  if(e.persisted&&new URLSearchParams(location.search).get('volver')==='metro')location.reload();

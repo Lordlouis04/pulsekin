@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {comparisonRows,compatibleConfirmation,confirmationMarkup} from '../web/js/world/confirmation.js';
+import {parseTicket} from '../web/js/world/transfer.js';
+
+const read=file=>readFileSync(new URL('../web/data/'+file+'.json',import.meta.url),'utf8');
+const text=read('avisos'),s=JSON.parse(text),d=JSON.parse(read('confirmacion'));
+
+test('Los filtros solo se muestran con el informe correcto, incluidos los saltos de línea de Windows',async()=>{
+  assert.equal(await compatibleConfirmation(d,s,text),true);
+  assert.equal(await compatibleConfirmation(d,s,text.replace(/\r?\n/g,'\r\n')),true);
+  assert.equal(await compatibleConfirmation(d,s,text+' '),false);
+  assert.equal(await compatibleConfirmation(null,s,text),false);
+  assert.equal(await compatibleConfirmation({...d,hours:0},s,text),false);
+  for(const field of [{checks:[]},{paired:null},{negatives_alerted:999},{detected:-1},{lead_median_s:5}]){
+    const bad=structuredClone(d);
+    Object.assign(bad.rows[4].supported,field);
+    assert.equal(await compatibleConfirmation(bad,s,text),false);
+  }
+  assert.doesNotMatch(JSON.stringify(d),/T[0-9]{3}|"id"|"tts"|"t_syncope"|@/);
+});
+
+test('Cada fila compara el mismo perfil y distingue la referencia de las diez repeticiones',()=>{
+  for(const budget of [1,2,3,4]){
+    const row=d.rows[budget];
+    if(budget!==3){
+      const base=s.results.C.change[budget];
+      assert.equal(row.v2.false_alarms,base.false_alarms);
+      assert.equal(row.v2.detected,base.detected);
+    }
+    const original=comparisonRows(d,budget,false),avg=comparisonRows(d,budget,true);
+    for(const [i,name] of ['v2','sustained','supported'].entries()){
+      const a=row[name];
+      assert.deepEqual(original[i],[a.detected,a.false_alarms,a.negatives_alerted]);
+      assert.equal(a.paired.lost-a.paired.gained,row.v2.detected-a.detected);
+      assert.equal(a.timing['0'],a.detected);
+      for(const col of [0,1,2]){
+        assert.equal(avg[i][col],a.checks.map(q=>q[col]).reduce((x,y)=>x+y)/10);
+      }
+    }
+    for(const repeated of [false,true]){
+      const html=confirmationMarkup(d,{budget,repeated});
+      assert.ok(html.includes(`data-budget="${budget}" aria-pressed="true"`));
+      assert.ok(html.includes(`data-repeat="${+repeated}" aria-pressed="true"`));
+      assert.doesNotMatch(html,/undefined|NaN|Infinity|<script/);
+    }
+  }
+});
+
+test('El viaje al Metro conserva ambas selecciones sin guardar información individual',()=>{
+  const filters={view:'confirmation',profile:1,h:120,limit:2,budget:3,repeated:true};
+  const parse=extra=>parseTicket(JSON.stringify({version:1,mode:'free',running:false,elapsed:0,
+    savedAt:Date.now(),stop:4,filters:{...filters,...extra}}));
+  assert.deepEqual(parse({private:'omit'}).filters,filters);
+  assert.equal(parse({budget:5}),null);
+  assert.equal(parse({repeated:1}),null);
+});
