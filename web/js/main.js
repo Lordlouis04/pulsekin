@@ -1,6 +1,7 @@
 // PulseKin · demo principal: une simulador, características, motor de niveles, escena 3D, panel y avisos.
 // Bucle: cada segundo SIMULADO se da un paso al simulador de Lucía (y a la fuente de Andrea), se calculan las
 // características, el motor decide el nivel y los avisos reaccionan. La velocidad acelera el tiempo simulado.
+import {alertEndpoint} from "./alerts.js";
 import {Subject, LUCIA} from "./sim/physio.js";
 import {AndreaSource} from "./band/andrea.js";
 import {WATCHES, watchById} from "./band/watches.js";
@@ -366,7 +367,7 @@ if (practice) {
 } else {
   $("#pin").value = localStorage.getItem("pk_pin") || "";
   $("#pin").addEventListener("change", e => localStorage.setItem("pk_pin", e.target.value.trim()));
-  fetch("api/alert").then(r => r.json()).then(j => {
+  fetch(alertEndpoint()).then(r => r.json()).then(j => {
     $("#api-status").textContent = j.ready ? "Twilio ✓" : `Twilio ✗ (${(j.missing || []).join(", ")})`;
   }).catch(() => { $("#api-status").textContent = "Twilio: API no disponible aquí (solo en Cloudflare)"; });
 }

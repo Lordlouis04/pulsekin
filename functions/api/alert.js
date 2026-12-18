@@ -26,25 +26,31 @@ async function twilio(env, path, params) {
   return r.ok ? {ok: true, sid: out.sid, status: out.status} : {ok: false, error: out.message || `Twilio error ${r.status}`, code: out.code || null};
 }
 
-// Only the dedicated simulator alias uses the production endpoint. Production
-// keeps the PIN check, destination and credentials. Do not forward cookies.
-function simulator(request) {
-  return new URL(request.url).hostname === "simulador.pulsekin-35w.pages.dev";
-}
-function forward(request) {
-  if (request.method === "POST" && (request.headers.get("origin") !== new URL(request.url).origin ||
-      request.headers.get("content-type")?.split(";")[0] !== "application/json")) {
-    return json({ok: false, error: "Solicitud no permitida"}, 403);
-  }
-  return fetch("https://pulsekin-35w.pages.dev/api/alert", {
-    method: request.method, redirect: "error",
-    headers: {"content-type": "application/json"},
-    body: request.method === "POST" ? request.body : undefined,
-  });
+const simulatorOrigin = "https://simulador.pulsekin-35w.pages.dev";
+const cors = {
+  "Access-Control-Allow-Origin": simulatorOrigin,
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Vary": "Origin",
+};
+
+export function onRequestOptions({request}) {
+  if (request.headers.get("Origin") !== simulatorOrigin) return new Response(null, {status: 403});
+  return new Response(null, {status: 204, headers: cors});
 }
 
-export async function onRequestPost({request, env}) {
-  if (simulator(request)) return forward(request);
+function allowSimulator(request, response) {
+  if (request.headers.get("Origin") === simulatorOrigin) {
+    for (const [k,v] of Object.entries(cors)) response.headers.set(k,v);
+  }
+  return response;
+}
+
+export async function onRequestPost(ctx) {
+  return allowSimulator(ctx.request, await sendAlert(ctx));
+}
+
+async function sendAlert({request, env}) {
   const missing = KEYS.filter(k => !env[k]);
   if (missing.length) return json({ok: false, error: "Twilio sin configurar", missing}, 503);
   let b;
@@ -71,7 +77,6 @@ export async function onRequestPost({request, env}) {
 }
 
 export async function onRequestGet({request, env}) {
-  if (simulator(request)) return forward(request);
   const missing = KEYS.filter(k => !env[k]);
-  return json({ready: missing.length === 0, missing});
+  return allowSimulator(request, json({ready: missing.length === 0, missing}));
 }

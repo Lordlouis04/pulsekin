@@ -7,6 +7,11 @@ import {sleep} from "./clock.js";
 
 const $ = s => document.querySelector(s);
 
+export function alertEndpoint() {
+  return location.origin === "https://simulador.pulsekin-35w.pages.dev"
+    ? "https://pulsekin-35w.pages.dev/api/alert" : "api/alert";
+}
+
 export class Alerts {
   constructor(app) {
     this.app = app;
@@ -178,7 +183,7 @@ export class Alerts {
   async api(body) {
     if (this.app.practice) return {ok: false, error: "Ensayo"};
     try {
-      const r = await fetch("api/alert", {method: "POST", headers: {"content-type": "application/json"},
+      const r = await fetch(alertEndpoint(), {method: "POST", headers: {"content-type": "application/json"},
         body: JSON.stringify({...body, lang: getLang(), pin: $("#pin").value.trim()})});
       return await r.json().catch(() => ({ok: false, error: `HTTP ${r.status}`}));
     } catch (e) { return {ok: false, error: "sin conexión"}; }
