@@ -78,13 +78,13 @@ function lab(root,{flow:f,watch:w}){
     [f.total,f.positives,'Pruebas de partida','Klemenc y Bosnić corrigieron la cohorte tras la consulta del equipo. El Excel indica quién tuvo un síncope durante la prueba en mesa basculante.'],
     [f.valid,f.validPos,'Control de calidad',`Excluimos ${f.missing} positivos sin un instante localizable y ${f.noisy} registros con ruido. Estimamos el momento del episodio a partir de las señales.`],
     [w.personas,w.con_sincope,'Primera ventana',`Empezamos a los 480 s y avanzamos cada 10 s. ${f.early===1?'Un episodio ocurrió antes de la primera ventana evaluable.':f.early+' registros quedaron sin ventanas evaluables.'}`],
-    [w.ventanas,null,'Validación por persona','En cada partición, todas las ventanas de una persona quedan juntas. Usamos cinco grupos y tres repeticiones para evaluar con personas distintas de las de entrenamiento.']
+    [w.ventanas,null,'Validación por persona','En cada ronda, 68 o 69 personas sirven para entrenar y 17 o 18 para evaluar. Las ventanas de una persona van siempre juntas. Repetimos tres veces la validación con cinco grupos.']
   ];
   root.innerHTML=spread(`<div class="cohort"><div id="total"></div><div id="matrix"></div><div id="legend"></div></div>`,
     heading('Mesa basculante','De personas a ventanas')+
-    '<p>Sigue cada paso de la muestra corregida.</p>'+
+    '<p>Sigue la selección de participantes para evaluar v2.</p>'+
     buttons(stages.map(([n])=>number(n)))+output+
-    '<button class="blue" id="stepLab"></button>');
+    '<button class="blue" id="stepLab"></button><details class="review"><summary>¿Cómo decide v2?</summary><p>Cada 10 segundos, el perfil C combina pulso, onda y ECG. Compara el riesgo actual con el historial de la persona. Para avisar exige dos lecturas seguidas sobre el umbral, una subida sostenida y señales compatibles con una bajada de presión.</p><a href="./simulador.html?modelo=v2" target="_blank" rel="noopener">Probar v2 con señales sintéticas ↗</a></details>');
   const matrix=$('#matrix');
   const cols=Math.ceil(Math.sqrt(f.total*1.65));
   matrix.style.setProperty('--cols',cols);
@@ -119,7 +119,7 @@ function metro(root,launch){
     <p>La cuenta atrás del prototipo sirve para cancelar una alerta automática. No indica cuánto debe esperar un testigo.</p>
     <a target="_blank" rel="noopener" href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines">Soporte vital básico · 2025 ↗</a> · <a target="_blank" rel="noopener" href="https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/faq/index_es.htm">112 en Europa ↗</a></details>
     <button id="board" class="gold">▶ Entrar al simulador de ensayo</button>
-    <small>El ensayo empieza en pausa. Llamadas y SMS simulados. Al volver se conservan el tiempo y los filtros.</small>
+    <small>El andén usa v0 para representar la escena. Las llamadas y SMS del ensayo son simulados. El modo ML v2 utiliza señales sintéticas de pulso y ECG por separado.</small><a class="separate" target="_blank" rel="noopener" href="./simulador.html?modelo=v2">Probar ML v2 ↗</a><small>Al volver se conservan el tiempo y los filtros.</small>
     <a class="separate" target="_blank" rel="noopener noreferrer" href="./simulador.html?desde=ensayo">Preparar ensayo en otra pestaña ↗</a>
     <a class="twilio-link" target="_blank" rel="noopener noreferrer" href="https://simulador.pulsekin-35w.pages.dev/">Abrir simulador con Twilio ↗</a>
     <small>Las llamadas y SMS reales requieren activar la opción e introducir el PIN.</small>`);
@@ -133,24 +133,25 @@ function metro(root,launch){
   return extra(root,'timing');
 }
 
-function faro(root,{demo:d,hashes}){
+function faro(root){
   root.innerHTML=spread(faroArt(),heading('Fin del recorrido','¿Qué hemos demostrado?')+
     '<p>La demo enseña cómo coordinar los avisos. La capacidad de anticipar episodios reales sigue en estudio.</p>'+
-    buttons(['Demo v0','Límites','Futuro'])+output+
-    `<details class="review"><summary>Profesorado · ¿Y sin Wi-Fi?</summary>
+    buttons(['Resultados v2','Límites','Futuro'])+output+
+    `<details class="review"><summary>¿Por qué elegimos v2?</summary><p>En la primera evaluación, v2 y v2.1 (datos aumentados) anticiparon 30 episodios con 108 falsas alarmas. Con menos variables y más regularización, v2.2 anticipó 24 con 105 falsas alarmas. Al combinar ambos cambios, v2.3 anticipó 25 con 104.</p><p>En diez repartos adicionales de la misma muestra, v2 alcanzó un 63,6 % de detección media, frente al 63,1 %, 57,4 % y 58,1 % de las variantes. Ninguna detectó más episodios sin aumentar las falsas alarmas.</p></details>
+    <details class="review"><summary>Profesorado · ¿Y sin Wi-Fi?</summary>
     <p>Con la demo ya cargada podemos reproducir un aviso local si el audio está disponible. Con datos móviles, el navegador también puede contactar con el servidor. Sin Internet no puede solicitar a Twilio una llamada ni un SMS.</p>
     <p>Bluetooth solo enlaza la pulsera y el dispositivo. Queda probar qué pasa al perder la red y desarrollar un modo sin conexión. El prototipo no hace llamadas autónomas desde el reloj.</p></details>
     <details class="review"><summary>Investigación y próximos pasos</summary>
     <p>En un estudio de Samsung y colaboradores, Lee y su equipo evaluaron a 132 pacientes con un Galaxy Watch6 en mesa basculante. Es investigación en laboratorio, distinta de nuestra muestra de 86 personas. PulseKin explora otra pregunta. Si hay un aviso, ¿quién se entera y cómo puede ayudar?</p>
     <a href="https://pubmed.ncbi.nlm.nih.gov/42077384/" target="_blank" rel="noopener">Estudio de Lee et al. (2026) ↗</a>
     <p><b>Ideas por probar.</b> Mensajes en el idioma del testigo, una voz familiar con permiso, una frase para explicar el episodio, un diario para consulta y umbrales personalizados. Adaptar los avisos a otras emergencias requeriría una evaluación específica.</p></details>`+
-    '<small>Prototipo educativo sin validación clínica. Motor histórico v0 · '+hashes['web/js/model_v0.json']+'</small>');
+    '<small>Prototipo educativo sin validación clínica. Perfil C · Doble comprobación.</small>');
   choose(i=>{
     if(i===0){
-      $('#response').innerHTML=`<div class="pair"><div><strong>${number(100*d.sim,1)} %</strong>${d.simN} episodios simulados</div><div><strong>${number(100*d.tilt,1)} %</strong>${d.tiltN} positivos del estudio anterior</div></div>
-        <p>Porcentaje de episodios con aviso de nivel 1 al menos 30 s antes.</p>`;
+      $('#response').innerHTML=`<div class="pair"><div><strong>71,4 %</strong>30 de 42 síncopes anticipados</div><div><strong>2,45</strong>falsas alarmas por hora de control</div></div>
+        <p>En la evaluación inicial con 86 participantes en mesa basculante, el aviso llegó entre 30 segundos y 5 minutos antes del síncope. La mediana fue de 2 min 26 s entre los casos detectados.</p>`;
     }else if(i===1){
-      explain('Dos evaluaciones distintas',`El motor v0 registró ${number(d.fa,3)} falsas alarmas/h en registros sanos del estudio anterior. El Observatorio evalúa otros modelos sobre la cohorte corregida.`);
+      explain('Límites de v2','Al repetir la evaluación con diez repartos distintos de los mismos participantes, la detección media fue del 63,6 % y hubo 2,50 falsas alarmas por hora de control. Falta comprobar el rendimiento en la vida diaria.');
     }else{
       explain('Próxima prueba','Evaluar el sistema con datos de relojes en la vida diaria y medir cuántos avisos llegan a tiempo y cuántos interrumpen sin motivo.');
     }
@@ -237,7 +238,7 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,fi
     cleanup=[()=>plaza(root),()=>workshop(root,data,profile=>{
       obs.restore({h:120,limit:2,view:'intervals',profile});
       dlg.close();go(3,true,true);open(3,true);
-    }),()=>lab(root,data),()=>obs.open(root),openMetro,()=>faro(root,data)][i]();
+    }),()=>lab(root,data),()=>obs.open(root),openMetro,()=>faro(root)][i]();
     dlg.showModal();
     if(exploring&&!explore.hidden)fullScene(true);
     root.scrollTop=0;

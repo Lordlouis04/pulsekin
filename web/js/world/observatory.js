@@ -78,7 +78,7 @@ function rocChart(lines,selected,point,zoom){
 }
 
 export function observatory(data){
-  let h=120,limit=2,profile=1,view='intervals',curves,waitingForRoc=false,zoom=false;
+  let h=120,limit=2,profile=2,view='confirmation',curves,waitingForRoc=false,zoom=false;
   let study=null,ready=false,confirmation=null,checked=false;
   const experiment={budget:4,repeated:false};
   const cloud={kind:'tsne',h:60,only:false};
@@ -140,7 +140,7 @@ export function observatory(data){
       return;
     }
     if(view==='confirmation'){
-      $('.dashIntro h3').textContent='¿Cuántos avisos falsos evitamos?';
+      $('.dashIntro h3').textContent='v2 · ¿Cuántas falsas alarmas evitamos?';
       $('#study').innerHTML=confirmation?confirmationMarkup(confirmation,experiment):
         (checked?'Estos filtros no están disponibles para el informe actual. Consulta Avisos v2.':'Cargando la comparación…');
       return;
@@ -184,7 +184,7 @@ export function observatory(data){
       <div class="dashIntro"><h3>¿Qué aporta cada señal?</h3>
       <span>${w.personas} personas · ${w.con_sincope} con síncope · ${fmt(w.ventanas,0)} ventanas</span></div>
       <div class="modes">
-        <div class="choices"><button data-view="intervals">AUROC</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="alerts">Avisos v2</button><button data-view="confirmation">Filtros</button><button data-view="scatter">Dispersión</button></div>
+        <div class="choices"><button data-view="intervals">AUROC inicial</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="alerts">Avisos v2</button><button data-view="confirmation">Resultado v2</button><button data-view="scatter">Dispersión</button></div>
         <div class="filters"><label>Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
         <div id="limit" role="group" aria-label="Máximo de falsas alarmas por hora">Máx. falsas alarmas/h
           ${limits.map(n=>`<button data-limit="${n}" aria-pressed="${n===limit}">${n}</button>`).join('')}</div></div>
@@ -263,5 +263,5 @@ export function observatory(data){
     if(waitingForRoc)view='intervals';
   }
   return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view,...(view==='confirmation'?experiment:{}),...(view==='scatter'?{cloud:{...cloud}}:{})}),
-    reset:()=>restore({h:120,limit:2,profile:1,view:'intervals'})};
+    reset:()=>restore({h:120,limit:2,profile:2,view:'confirmation'})};
 }

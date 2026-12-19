@@ -46,7 +46,7 @@ export async function pipeline(host){
   if(!host.isConnected)return;
   const cases=[replay(model,false),replay(model,true)];
   const {t1,t2}=model.spec;
-  host.innerHTML=`<div class="exTitle"><h3>Del pulso al aviso</h3><div class="choices"><button data-case="0">Sigue de pie</button><button data-case="1">Se sienta al aviso</button></div></div>
+  host.innerHTML=`<div class="exTitle"><h3>Escena de Lucía · v0</h3><div class="choices"><button data-case="0">Sigue de pie</button><button data-case="1">Se sienta al aviso</button></div></div>
     <div class="trace">
       <div class="traceTop"><span>Pulso simulado · lpm</span><output id="stamp"></output></div>
       <div class="traceLines">
@@ -60,7 +60,7 @@ export async function pipeline(host){
       <div id="events"></div></div>
     <div class="circuit">${['Señal','Modelo v0','Decisión'].map((s,i)=>`<button data-chip="${i}"><small>0${i+1} / ${s}</small><strong></strong><span></span></button>`).join('')}</div>
     <div class="codeTray" aria-live="polite"><div><b></b><pre></pre></div><p></p></div>
-    <small>Ejemplo reproducible · Semilla 7 · Motor del simulador · Sin llamadas ni datos personales. El Observatorio evalúa otros modelos.</small>`;
+    <small>Ejemplo reproducible · Semilla 7 · Escena simulada sin llamadas. Para explorar el perfil C, abre «¿Cómo decide v2?» en el Laboratorio.</small>`;
   const $=s=>host.querySelector(s),range=$('input'),chips=[...host.querySelectorAll('[data-chip]')];
   let selected=0;
   const y=hr=>103-.75*hr;

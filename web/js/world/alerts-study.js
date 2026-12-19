@@ -61,6 +61,6 @@ export function studyMarkup(s,{policy,profile,rate}){
     <p>«Nivel» usa la puntuación del modelo. «Cambio» mide cuánto ha subido frente al historial reciente de esa persona. «Nivel y cambio» promedia ambos. Se exigen dos lecturas seguidas sobre el umbral y 90 s sin actividad para volver a avisar.</p>
     <p>Contamos solo avisos nuevos de 30 a 300 s antes. Los que empiezan más de 5 min antes o en personas sin episodio son falsos. En ${a.lead_at_least_60_s} episodios el primer aviso útil llegó con al menos un minuto de margen. Hubo ${a.new_starts} avisos en total, incluidas repeticiones. La cifra por hora se calcula sobre el tiempo de control. La mediana solo incluye episodios avisados. El objetivo sirve para ajustar el umbral y puede diferir del resultado observado.</p>
     <p>Validación interna por persona en cinco grupos, repetida tres veces. Para cada grupo se ajustan el modelo y los umbrales con los demás. El intervalo de Wilson resume la incertidumbre del recuento. Se exploraron distintas estrategias en la misma cohorte. Falta validación externa.</p>
-    <small>v2 · Regresión logística. Las otras pestañas muestran el estudio anterior. El simulador conserva el motor v0.</small>
+    <small>v2 · Regresión logística. Resultado v2 muestra la doble comprobación. AUROC y ROC comparan los perfiles del primer estudio.</small>
   </details>`;
 }

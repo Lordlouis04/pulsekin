@@ -210,8 +210,9 @@ $('#next').onclick=()=>go(index+1);
 $('#enter').onclick=()=>openCurrent();
 $('#peek').onclick=()=>openCurrent(true);
 $('#skip').onclick=arrive;
-$('#results').onclick=()=>{
- ui.restore({...ui.filters(),view:'alerts'});
+$('#results').onclick=()=>openResults('confirmation');
+function openResults(view){
+ ui.restore({...ui.filters(),view,budget:4,repeated:false});
  go(3,true,true);ui.open(3,true);
 };
 function cameraMode(){
@@ -330,7 +331,7 @@ try{
 }
 $('#loading').hidden=true;
 returnToMetro();
-if(location.search==='?avisos=1'&&data)$('#results').click();
+if(location.search==='?avisos=1'&&data)openResults('alerts');
 if(['?filtros=1','?dispersion=1'].includes(location.search)&&data){
  ui.restore({...ui.filters(),view:location.search==='?filtros=1'?'confirmation':'scatter'});
  go(3,true,true);ui.open(3,true);
