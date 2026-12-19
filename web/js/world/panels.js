@@ -138,9 +138,12 @@ function faro(root){
     '<p>La demo enseña cómo coordinar los avisos. La capacidad de anticipar episodios reales sigue en estudio.</p>'+
     buttons(['Resultados v2','Límites','Futuro'])+output+
     `<details class="review"><summary>¿Por qué elegimos v2?</summary><p>En la primera evaluación, v2 y v2.1 (datos aumentados) anticiparon 30 episodios con 108 falsas alarmas. Con menos variables y más regularización, v2.2 anticipó 24 con 105 falsas alarmas. Al combinar ambos cambios, v2.3 anticipó 25 con 104.</p><p>En diez repartos adicionales de la misma muestra, v2 alcanzó un 63,6 % de detección media, frente al 63,1 %, 57,4 % y 58,1 % de las variantes. Ninguna detectó más episodios sin aumentar las falsas alarmas.</p></details>
-    <details class="review"><summary>Profesorado · ¿Y sin Wi-Fi?</summary>
-    <p>Con la demo ya cargada podemos reproducir un aviso local si el audio está disponible. Con datos móviles, el navegador también puede contactar con el servidor. Sin Internet no puede solicitar a Twilio una llamada ni un SMS.</p>
-    <p>Bluetooth solo enlaza la pulsera y el dispositivo. Queda probar qué pasa al perder la red y desarrollar un modo sin conexión. El prototipo no hace llamadas autónomas desde el reloj.</p></details>
+    <details class="review"><summary>¿Podría pedir ayuda el reloj sin Wi-Fi?</summary>
+    <p><b>Sí, incluso sin llevar el móvil, si el reloj tiene conexión propia.</b> Imagina que Lucía sale a caminar sin teléfono. Proponemos una app instalada en el reloj con un botón SOS, detección local de caídas y mensajes de voz guardados.</p>
+    <p><b>Con cobertura móvil.</b> Un reloj con LTE, eSIM y un plan de datos activo podría enviar el aviso a la familia desde la app. En un modelo sin LTE, el móvil podría enviarlo si está cerca, conectado por Bluetooth y con datos.</p>
+    <p><b>Sin ninguna red.</b> El reloj aún podría vibrar, emitir una alarma por el altavoz y mostrar instrucciones a quien se acerque. Si Lucía está sola, el aviso remoto no llegaría en ese momento. La app debería indicar «Aviso pendiente» y reintentarlo al recuperar la conexión.</p>
+    <p>Es una propuesta para el reloj. El prototipo actual necesita Internet para avisar a distancia.</p>
+    <a target="_blank" rel="noopener" href="https://www.samsung.com/es/support/mobile-devices/activar-el-servicio-lte-para-el-samsung-galaxy-watch/">Samsung · Conectividad LTE del Galaxy Watch ↗</a></details>
     <details class="review"><summary>Investigación y próximos pasos</summary>
     <p>En un estudio de Samsung y colaboradores, Lee y su equipo evaluaron a 132 pacientes con un Galaxy Watch6 en mesa basculante. Es investigación en laboratorio, distinta de nuestra muestra de 86 personas. PulseKin explora otra pregunta. Si hay un aviso, ¿quién se entera y cómo puede ayudar?</p>
     <a href="https://pubmed.ncbi.nlm.nih.gov/42077384/" target="_blank" rel="noopener">Estudio de Lee et al. (2026) ↗</a>

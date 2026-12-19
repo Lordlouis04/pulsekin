@@ -37,6 +37,7 @@ export function material(data){
       ['¿Cómo separáis entrenamiento y evaluación?',2,'En cada partición mantenemos juntas todas las ventanas de cada persona. Así evaluamos con personas distintas de las que se usaron para ajustar el modelo.','folds','Ver particiones'],
       ['¿AUROC equivale a episodios avisados?',3,'El AUROC mide la capacidad de ordenar las ventanas por riesgo. La columna «Avisados» mide cuántos episodios recibieron aviso con el umbral elegido. La antelación mediana solo incluye esos episodios.','table','Ver tabla de avisos'],
       ['¿Qué aporta el ECG?',3,metrics+' El perfil C añade ECG y tiempo de llegada al perfil B.','ecg','Comparar B y C a 2 min'],
+      ['¿Y si Lucía sale sin Wi-Fi ni teléfono?',5,'Proponemos una app con SOS, detección de caídas y voz local. Con LTE, eSIM, plan activo y cobertura podría avisar a su familia. Sin red solo podría pedir ayuda a quienes estén cerca y reintentar el envío después.'],
       ['¿Qué pasa si falla el reloj?',4,'La demo indica la fuente de Andrea. Tras 15 segundos sin lecturas, recurre al CSV cargado o a la señal de demostración. Lucía sigue siendo un personaje simulado.'],
       ['¿Se podría usar fuera de la demo?',5,'El prototipo ilustra cómo coordinar los avisos. Antes de plantear un uso real habría que validarlo con relojes en la vida diaria, medir las falsas alarmas y comprobar la antelación.']
     ]
