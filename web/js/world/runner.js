@@ -58,16 +58,16 @@ export function runner(){
   function stride(speed,dt){
     if(resting && !speed)return;
     resting=!speed;
-    const a=Math.min(1,Math.abs(speed)/2.6);
+    const a=Math.min(1,Math.abs(speed)/2.3);
     phase+=dt*Math.sign(speed)*Math.min(12,Math.abs(speed)*3.3);
-    body.position.y=1.05+a*(.045-.052*Math.cos(2*phase));
+    body.position.y=1.05+a*(.024-.028*Math.cos(2*phase));
     body.rotation.x=.12*a;body.rotation.y=.12*a*Math.sin(phase);
     for(const {s,hip,knee,arm,elbow} of limbs){
       const swing=s*Math.sin(phase)*a;
       hip.rotation.x=-.69*swing-.19*a;
       knee.rotation.x=.09+a*(.22+1.12*Math.max(0,s*Math.cos(phase)));
       arm.rotation.x=.58*swing+.34*a;
-      elbow.rotation.x=-.24-1.11*a;
+      elbow.rotation.x=-.20-.48*a;
     }
     body.updateMatrixWorld(true);
     for(const {batch,parts} of batches){

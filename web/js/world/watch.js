@@ -1,14 +1,6 @@
 import * as T from '../../vendor/three/three.module.js';
 
-// Stylised product models. Dimensions are illustrative and the dial is a fixed example.
-const styles={
- miband4: [1.32,2.88,.65,'#30456a','#60789b'],
- galaxy9: [2.94,2.94,1.47,'#fa5c36','#bfccda'],
- apple12: [2.56,2.95,.68,'#86bbb1','#e9c2a8'],
- pixel5: [2.78,2.78,1.39,'#97a9d8','#455470'],
- garmin: [3.04,3.04,1.52,'#284747','#597373'],
- generic: [2.45,2.45,1.22,'#744872','#e3b844']
-};
+import {profiles} from './profiles.js';
 
 function outline(w,h,r){
   const s=new T.Shape(),x=w/2,y=h/2;
@@ -20,7 +12,7 @@ function outline(w,h,r){
   return s;
 }
 
-function dial(narrow){
+function dial(narrow,id){
   const cv=document.createElement('canvas');
   cv.width=narrow?280:600;cv.height=600;
   const c=cv.getContext('2d'),x=cv.width/2;
@@ -37,7 +29,7 @@ function dial(narrow){
       c.fillStyle=i%5?'#5c7686':'#edfbf6';c.fillRect(-2,-277,i%5?3:6,i%5?8:17);c.restore();
     }
   }
-  label('PulseKin',135,narrow?38:44,'#ecf7fa');
+  label('PulseKin '+id,135,narrow?32:44,'#ecf7fa');
   label('♥',226,86,'#fc5d64');
   label('76',359,narrow?135:162,'#ffffff');
   label('LPM',408,35,'#61e5d6');
@@ -52,8 +44,9 @@ function dial(narrow){
 }
 
 export function makeWatch(id){
-  const [w,h,r,band,steel]=styles[id]||styles.generic;
-  const g=new T.Group(),narrow=id==='miband4';
+  const {shape:[w,h,r],color:band}=profiles.find(p=>p.id===id);
+  const steel=id==='D'?'#435067':'#c3d2e3';
+  const g=new T.Group(),narrow=id==='A';
   const mat=(color,metalness=.1,roughness=.45)=>new T.MeshStandardMaterial({color,roughness,metalness});
   const rubber=mat(band,0,.7),metal=mat(steel,.36,.25),dark=mat('#152034'),glass=mat('#091021',.2,.25);
   function put(geometry,material,x,y,z){
@@ -103,7 +96,7 @@ export function makeWatch(id){
   const display=new T.ShapeGeometry(outline(dw,dh,r-.12),44);
   const p=display.attributes.position,uv=display.attributes.uv;
   for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/dw+.5,p.getY(i)/dh+.5);
-  put(display,new T.MeshBasicMaterial({map:dial(narrow)}),0,0,.413);
+  put(display,new T.MeshBasicMaterial({map:dial(narrow,id)}),0,0,.413);
   if(!narrow){
     const crown=put(new T.CylinderGeometry(.195,.195,.22,32),metal,w/2+.1,.33,0);
     crown.rotation.z=Math.PI/2;
@@ -120,6 +113,9 @@ export function makeWatch(id){
     disk(radius*.136,.02,-.5,i%2?led:metal,radius*.46*Math.cos(a),radius*.46*Math.sin(a));
   }
   disk(radius*.22,.025,-.505,mat('#286251'));
+  if(id==='C'||id==='D'){
+    for(const side of [-1,1])disk(.19,.035,-.32,metal,side*.85,side*.81);
+  }
   return g;
 }
 

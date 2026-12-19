@@ -1,9 +1,10 @@
-// PulseKin · avatar genérico articulado (provisional hasta los avatares personalizados de la fase 3).
+// PulseKin · esqueleto compartido por los personajes de cine, los genéricos y Avaturn.
 // Esqueleto de grupos con articulaciones; las posturas son ángulos que se mezclan suavemente.
 // Expone: setPose(nombre), update(dt, estado), beat → true cuando late (para el sonido), y efectos de palidez/nivel.
 // useModel(gltf): cambia el muñeco por un modelo realista (Avaturn, esqueleto tipo Mixamo). El muñeco sigue
 // calculando las posturas, ahora invisible, y cada fotograma sus giros se copian a los huesos del modelo.
 import * as THREE from "three";
+import {dressCast} from "./cast.js";
 import {createFace} from "./face.js";
 
 const LEVEL_COLORS = [0x3ddc84, 0xffc145, 0xff7a2f, 0xff2d4a];
@@ -24,7 +25,7 @@ const POSES = {
   hold_legs: {py: 0.52, spx: 0.08, nkx: 0.3, lhx: -1.5, lkx: 1.5, rhx: 0.05, rkx: 1.55, lsx: -0.7, rsx: -0.7, lsz: 0.12, rsz: -0.12, lex: -0.35, rex: -0.35},
 };
 
-export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) {
+export function createAvatar({name, top, bottom, hair, anime = false, skin = 0xe0b393, x = 0}) {
   const root = new THREE.Group();
   root.position.x = x;
   const mat = c => new THREE.MeshStandardMaterial({color: c, roughness: 0.75});
@@ -75,17 +76,19 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
   glow.scale.setScalar(0.35); heart.add(glow);
 
   // anillo de nivel en el suelo
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 48), new THREE.MeshBasicMaterial({color: LEVEL_COLORS[0], transparent: true, opacity: 0.55}));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(anime ? .475 : .42, 0.5, 64), new THREE.MeshBasicMaterial({color: LEVEL_COLORS[0], transparent: true, opacity: 0.55}));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; root.add(ring);
 
   const cur = {...BASE}, tgt = {...BASE};
   let poseName = "stand", poseSpeed = 5, gesture = 0, phase = 0, actT = 0, flash = 0, heading = 0;
 
+  let buckleTime = 0;
   function setPose(name, speed = 5) {
     if (name === poseName) return;
-    if (name === "fallen" && (poseName === "stand" || poseName === "buckle")) {   // desmayo: primero se doblan las rodillas
+    if (name === "fallen" && poseName === "buckle") return;
+    if (name === "fallen" && poseName === "stand") {   // desmayo: primero se doblan las rodillas
       poseName = "buckle"; Object.assign(tgt, BASE, POSES.buckle); poseSpeed = 9;
-      setTimeout(() => { if (poseName === "buckle") { poseName = "fallen"; Object.assign(tgt, BASE, POSES.fallen); poseSpeed = 7; } }, 420);
+      buckleTime = .42;
       return;
     }
     poseName = name; poseSpeed = speed;
@@ -110,6 +113,9 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
     // postura objetivo según el estado del simulador
     let want = st.pose || (st.posture === "sit" ? "sit" : st.posture === "lie" ? (st.fallen ? "fallen" : st.legs ? "lie_legs" : "lie") : "stand");
     setPose(want, st.fallen ? 7 : st.pose ? 3.5 : 4);
+    if (poseName === "buckle" && (buckleTime -= dt) <= 0) {
+      poseName = "fallen"; Object.assign(tgt, BASE, POSES.fallen); poseSpeed = 7;
+    }
     const k = 1 - Math.exp(-dt * poseSpeed);
     for (const key in cur) cur[key] += (tgt[key] - cur[key]) * k;
     let dh = (st.heading || 0) - heading;
@@ -125,11 +131,21 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
         const f = a === "exercise" ? 2.6 : a === "stairs" ? 1.5 : 1.7;
         actT += dt * f * Math.PI * 2 * 0.5;
         const sw = Math.sin(actT), amp = a === "exercise" ? 0.75 : a === "stairs" ? 0.85 : 0.45;
-        o.lhx += -amp * Math.max(0, sw) * (a === "walk" ? 1 : 1.3) + (a === "walk" ? 0.25 * Math.min(0, sw) : 0);
-        o.rhx += -amp * Math.max(0, -sw) * (a === "walk" ? 1 : 1.3) + (a === "walk" ? 0.25 * Math.min(0, -sw) : 0);
-        o.lkx += (a === "walk" ? 0.6 : 1.3) * Math.max(0, sw);
-        o.rkx += (a === "walk" ? 0.6 : 1.3) * Math.max(0, -sw);
-        o.lsx += 0.4 * -sw; o.rsx += 0.4 * sw;
+        if (a === "walk") {
+          // Flexionar la rodilla durante el avance y estirarla antes del apoyo.
+          const lift = Math.cos(actT);
+          o.lkx += .62*Math.max(0,lift);
+          o.rkx += .62*Math.max(0,-lift);
+          o.lhx -= .35*sw + .5*o.lkx;
+          o.rhx += .35*sw - .5*o.rkx;
+          o.py -= .048*sw*sw;
+        } else {
+          o.lhx -= amp*1.3*Math.max(0,sw);
+          o.rhx -= amp*1.3*Math.max(0,-sw);
+          o.lkx += 1.3*Math.max(0,sw);
+          o.rkx += 1.3*Math.max(0,-sw);
+        }
+        o.lsx += 0.4 * sw; o.rsx -= 0.4 * sw;
         if (a === "exercise") { o.lex = -1.4; o.rex = -1.4; }
         o.py += (a === "exercise" ? 0.05 : 0.015) * Math.abs(Math.cos(actT));
         o.spx += a === "stairs" ? 0.12 : 0.03;
@@ -144,11 +160,16 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
       g = Math.max(0, Math.min(1, gesture * 2, (2.6 - gesture) * 3));
       for (const [key, v] of Object.entries(POSES.watch)) o[key] += (v - BASE[key]) * g;
     }
-    // expresión facial (solo modelos con blendshapes) y, para Andrea, girar la cabeza hacia Lucía
+    // expresión facial y, para Andrea, girar la cabeza hacia Lucía
     // (si ya está de cara a Lucía, no hace falta girar la cabeza)
     if (face) o.nky += face.update(dt, st, {gesture: g, watching: st.watching}) * Math.max(0, Math.cos(heading));
     apply(o);
     if (model) model.sync();
+    if (shadow) {
+      const low = THREE.MathUtils.clamp((.55-o.py)/.4,0,1);
+      shadow.scale.x = 1.16+1.6*low;
+      shadow.position.z = o.pz;
+    }
 
     // palidez, reloj y anillo de nivel
     skinMat.color.lerpColors(skinBase, pale, st.pallor || 0);
@@ -167,7 +188,7 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
       if (phase >= 1) { phase %= 1; beat = true; }
     }
     const s = 1 + 0.45 * Math.exp(-phase * 12);
-    heart.scale.setScalar(s);
+    heart.scale.setScalar(anime ? .64*s : s);
     glow.material.opacity = 0.35 + 0.65 * Math.exp(-phase * 8);
     return beat;
   }
@@ -175,6 +196,19 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
   // ---------- modelo realista ----------
   let model = null, face = null;
   const rig = {pelvis, spine, neck, lsh: L.sh, lel: L.el, rsh: R.sh, rel: R.el, lh: LL.h, lk: LL.k, rh: RL.h, rk: RL.k};
+  let shadow;
+  if (anime) {
+    shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, .84), new THREE.MeshBasicMaterial({
+      map:glowTexture(), color:0x040614, transparent:true, opacity:.9, depthWrite:false
+    }));
+    shadow.rotation.x=-Math.PI/2;
+    shadow.position.y=.011; root.add(shadow);
+    for (const mesh of bodyMeshes) mesh.visible = false;
+    face = dressCast(rig, name === "Lucía");
+    watch.position.z = .056;
+    heart.position.z = .16;
+    glow.scale.setScalar(.23);
+  }
   function useModel(gltf) {
     if (model) { root.remove(model.scene); model = null; }
     model = retarget(gltf.scene, rig, root, () => apply(BASE));
@@ -193,6 +227,7 @@ export function createAvatar({name, top, bottom, hair, skin = 0xe0b393, x = 0}) 
   const headWorld = new THREE.Vector3();
   return {
     root, name, setPose, update, useModel,
+    get seated() { return poseName === "sit"; },
     get realistic() { return !!model; },
     get expressive() { return !!face; },
     lookAtWatch() { gesture = 2.6; },

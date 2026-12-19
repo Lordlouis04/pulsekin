@@ -1,8 +1,9 @@
 import {compatibleScatter,drawScatter} from './scatter.js';
 import {compatibleConfirmation,confirmationMarkup} from './confirmation.js';
 import {compatibleStudy,studyMarkup} from './alerts-study.js';
-const profiles=['Pulso','+ HRV, onda y respiración','+ ECG y tiempo de tránsito','+ Presión continua · ref.'];
-const colors=['#8263c2','#007574','#d54536','#365ca8'];
+import {profiles as inputs} from './profiles.js';
+const profiles=inputs.map(p=>p.label);
+const colors=inputs.map(p=>p.color);
 const keys='ABCD';
 const fmt=(n,d=3)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const $=s=>document.querySelector(s);
@@ -192,6 +193,11 @@ export function observatory(data){
       <div id="plot"></div>
       <div id="readout" role="status" aria-atomic="true"></div>
       <small id="plotNote"></small>
+      <details class="method review"><summary>Revisión académica · ¿Cómo se justifican las metas?</summary>
+      <p>La dirección del curso pidió explicar el origen de las metas iniciales del 90 % de detección y una falsa alarma al día. Eran aspiraciones del equipo. No se han validado como objetivos clínicos.</p>
+      <p>Con 90 % de sensibilidad aún se perdería uno de cada diez episodios. El AUROC mide la ordenación del riesgo por ventana. Para evaluar la ayuda contamos episodios avisados, tiempo de margen y falsas alarmas por persona y hora.</p>
+      <p>En el primer reparto con doble comprobación se anticiparon 30 de 42 episodios. Hubo 108 falsas alarmas en 44,075 horas de control. Una prueba de inclinación no permite estimar una jornada de uso cotidiano.</p>
+      <p>Cardiología señaló que una vibración y una llamada innecesaria tienen costes distintos. En una prueba de uso diario mediríamos por separado los episodios perdidos, las falsas alarmas por usuario y la proporción de avisos acertados.</p></details>
       <details class="method" id="legacyMethod"><summary>Método y fuente de los datos</summary>
       <p>Perfiles acumulativos reconstruidos con señales de mesa basculante. Cada persona queda en un solo grupo por partición. Los intervalos se estiman remuestreando personas. La presión también interviene al localizar el episodio.</p>
       <p>El horizonte define qué ventanas aprende a distinguir el modelo. El límite de falsas alarmas cambia el umbral de aviso y mantiene el AUROC. Se cuenta un aviso útil entre 30 y 300 s antes del episodio. Las falsas alarmas se cuentan fuera de esos cinco minutos.</p>

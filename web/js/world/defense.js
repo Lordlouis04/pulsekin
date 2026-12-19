@@ -28,15 +28,15 @@ export function material(data){
        'Luis inicia el modo presentación. Deja hablar a las voces. Tras la caída, observa cuándo interviene Andrea. Reserva los últimos 50 s para volver.',
        '¿Qué hemos demostrado en el andén?'],
       ['Resume cómo se encadenan los avisos. El simulador usa el motor histórico v0. Los resultados del Observatorio corresponden a la cohorte corregida.',
-       'Explica qué falta por evaluar en la vida diaria. Termina el ensayo antes de abrir el turno de preguntas.',
+       'Samsung investiga si un reloj puede anticipar el síncope. PulseKin explora quién recibe el aviso y cómo puede ayudar. Termina el ensayo antes de abrir el turno de preguntas.',
        'Gracias por acompañarnos. ¿Qué os gustaría ver de nuevo?']
     ],
     questions:[
-      ['¿Probasteis cuatro relojes?',1,'Los perfiles A–D representan combinaciones de señales reconstruidas a partir de pruebas en mesa basculante. La elección de reloj en la demo solo determina cómo llega el pulso de Andrea.'],
+      ['¿Probasteis cuatro relojes?',1,'Los perfiles A–D representan combinaciones de señales reconstruidas a partir de pruebas en mesa basculante. Las cuatro ilustraciones del Taller corresponden a los perfiles del Observatorio. El dispositivo de Andrea se configura por separado en el simulador.'],
       ['¿Qué corrigieron los autores?',2,cohort+' Los autores sustituyeron el archivo de otra cohorte y facilitaron el resultado individual. El instante del episodio sigue siendo una estimación.'],
       ['¿Cómo separáis entrenamiento y evaluación?',2,'En cada partición mantenemos juntas todas las ventanas de cada persona. Así evaluamos con personas distintas de las que se usaron para ajustar el modelo.','folds','Ver particiones'],
       ['¿AUROC equivale a episodios avisados?',3,'El AUROC mide la capacidad de ordenar las ventanas por riesgo. La columna «Avisados» mide cuántos episodios recibieron aviso con el umbral elegido. La antelación mediana solo incluye esos episodios.','table','Ver tabla de avisos'],
-      ['¿Qué aporta el ECG?',3,metrics+' El perfil C añade ECG y tiempo de tránsito al perfil B.','ecg','Comparar B y C a 2 min'],
+      ['¿Qué aporta el ECG?',3,metrics+' El perfil C añade ECG y tiempo de llegada al perfil B.','ecg','Comparar B y C a 2 min'],
       ['¿Qué pasa si falla el reloj?',4,'La demo indica la fuente de Andrea. Tras 15 segundos sin lecturas, recurre al CSV cargado o a la señal de demostración. Lucía sigue siendo un personaje simulado.'],
       ['¿Se podría usar fuera de la demo?',5,'El prototipo ilustra cómo coordinar los avisos. Antes de plantear un uso real habría que validarlo con relojes en la vida diaria, medir las falsas alarmas y comprobar la antelación.']
     ]

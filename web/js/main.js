@@ -279,7 +279,7 @@ if (!navigator.bluetooth) setBandMsg({key: "err_no_bluetooth", cls: "err"});
 else if (!window.isSecureContext) setBandMsg({key: "err_insecure", cls: "err"});
 
 // ---------------- bucle de render ----------------
-let last = performance.now(), lastCd = null;
+let animationTime = 0, last = performance.now(), lastCd = null;
 app.stage.renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   const paused = clock.paused;
@@ -293,13 +293,14 @@ app.stage.renderer.setAnimationLoop(now => {
     if (cd && cd !== lastCd) audio.sfx("beep_cuenta");
     lastCd = cd;
   }
-  const t0 = now / 1000, o = app.lucia.out, a = app.andrea.out;
+  if (!paused) animationTime += dt;
+  const t0 = animationTime, o = app.lucia.out, a = app.andrea.out;
   const lb = app.stage.lucia.update(paused ? 0 : dt, {...o, hr: o.hrTrue, fallen: app.fallen, level: app.engine.level}, t0);
   const help = app.helper.update(paused ? 0 : dt);   // Andrea camina hacia Lucía, se arrodilla y le sube las piernas
   app.stage.andrea.update(paused ? 0 : dt, {...a, ...help, hr: a.hrTrue, level: 0,
     watching: {level: app.engine.level, fallen: app.fallen}}, t0);           // Andrea reacciona a lo que le pasa a Lucía
   if (lb && !paused && app.speed <= 2) audio.heartbeat(o.hr < 55);
-  app.stage.render();
+  app.stage.render(paused ? 0 : dt);
 });
 
 // ---------------- controles ----------------
@@ -381,7 +382,7 @@ app.setPlace(app.place);
 app.setPaused(practice);
 mountMetro(app);
 // Avatares realistas: ?avatares=genericos en la URL fuerza los muñecos (plan B si el PC de clase va lento)
-if (new URLSearchParams(location.search).get("avatares") !== "genericos") app.stage.loadModels((who, ok, err) => {
+if (!app.stage.anime && new URLSearchParams(location.search).get("avatares") !== "genericos") app.stage.loadModels((who, ok, err) => {
   if (!ok) console.info(`Avatar ${who}: muñeco genérico (${err?.message || "modelo no válido"})`);
 });
 audio.loadManifest().then(m => { app.manifest = m; });
@@ -391,3 +392,5 @@ loadModel().then(m => { app.ml = m; app.setEngine(localStorage.getItem("pk_engin
 if ((!practice && localStorage.getItem("pk_app_view")) || new URLSearchParams(location.search).has("app")) app.view.toggle(true);
 updatePanel(); updateBand();
 window.pulsekin = app;   // para depurar desde la consola
+import {mountV2} from "./lab-v2.js";
+mountV2(app);

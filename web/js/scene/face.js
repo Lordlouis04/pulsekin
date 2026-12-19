@@ -39,6 +39,13 @@ export function createFace(scene) {
   });
   if (!slots.eyeBlinkLeft && !slots.eyesClosed) return null;   // modelo sin cara animable
 
+  return createExpression(cur => {
+    for (const n of USED) for (const {mesh, i} of slots[n] || []) mesh.morphTargetInfluences[i] = cur[n];
+  });
+}
+
+// El mismo gesto controla las caras dibujadas y los modelos Avaturn.
+export function createExpression(apply) {
   const cur = Object.fromEntries(USED.map(n => [n, 0]));
   const mem = {blinkIn: 2 + Math.random() * 3, blinkT: 0, wasLevel: 0, reliefT: 0, wasPhase: "normal", wakeT: 0, look: 0};
 
@@ -84,10 +91,6 @@ export function createFace(scene) {
     return {w, yaw, fast};
   }
 
-  function apply() {
-    for (const n of USED) for (const {mesh, i} of slots[n] || []) mesh.morphTargetInfluences[i] = cur[n];
-  }
-
   return {
     // devuelve el giro de cabeza deseado (rad, hacia +X) para mezclarlo con la postura
     update(dt, st, ctx = {}) {
@@ -95,7 +98,7 @@ export function createFace(scene) {
       const k = 1 - Math.exp(-dt * (fast ? 25 : 4));
       for (const n of USED) cur[n] += ((w[n] || 0) - cur[n]) * k;
       mem.look += (yaw - mem.look) * (1 - Math.exp(-dt * 3));
-      apply();
+      apply(cur);
       return mem.look;
     },
   };

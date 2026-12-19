@@ -194,6 +194,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
     if(!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
     dirty=false;
     level.bus.position.set(bus.x,.08,bus.z);level.bus.rotation.y=bus.angle;
+    level.bus.scale.setScalar(mode()==='overview'?1.65:1);
     level.stride(moved ? bus.speed : 0,dt);
     if(fast()){flight=null;current=goal}
     if(flight){
@@ -214,6 +215,8 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
       v.x+=Math.sin(current.yaw)*(s.r+1.25)*front;
       v.z+=Math.cos(current.yaw)*(s.r+1.25)*front;
       v.project(camera);
+      // Keep the overview label clear of the person below each stop.
+      if(mode()==='overview'&&Math.hypot(s.x-bus.x,s.z-bus.z)<12)v.y+=58/height;
       pins[i].style.transform='translate('+Math.round((1+v.x)*width/2)+'px,'+Math.round((1-v.y)*height/2)+'px)';
     });
     const refresh=renderer.shadowMap.needsUpdate;

@@ -1,6 +1,7 @@
 // The camera passes through a landmark into a small, independent set.
 // All six share one renderer. Only the current set owns GPU resources.
 import * as T from '../../vendor/three/three.module.js';
+import {profiles} from './profiles.js';
 import {makeWatch} from './watch.js';
 
 const {PI,cos,sin}=Math,tau=PI*2;
@@ -229,10 +230,10 @@ export function createInterior(index,dusk){
     }
     box('#fbba6e',0,1.47,0,11.43,.28,3.7);
     box(ink,0,1.636,0,8.35,.034,3);
-    for(const [i,id] of ['miband4','galaxy9','apple12'].entries()){
-      const x=(i-1)*2.6,k=i===1 ? .59 : .46;
-      cyl(white,x,1.76,0,1.12,.24);
-      cyl(gold,x,1.895,0,1.15,.095);
+    for(const [i,{id,color}] of profiles.entries()){
+      const x=(i-1.5)*2.04,k=.45;
+      cyl(white,x,1.76,0,.94,.24);
+      cyl(color,x,1.895,0,.96,.095);
       cyl(iron,x,2.38,-.71,.12,1.02);
       const watch=makeWatch(id);
       watch.scale.setScalar(k);watch.position.set(x,1.96+k*3,.55);

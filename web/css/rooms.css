@@ -312,3 +312,12 @@
 @keyframes breeze{to{transform:translateX(26px)}}
 @keyframes platform{from{transform:translateX(-485px)}to{transform:translateX(0)}}
 @keyframes sweep{from{transform:scaleX(1)}to{transform:scaleX(-.85)}}
+
+.watchKeys button{border-bottom:5px solid var(--band);min-width:50px}
+.watchKeys button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:white}
+.review{width:100%;border-top:1px solid #20344c40;padding:10px 0;color:#233c55}
+.review summary{cursor:pointer;font-size:16px;font-weight:800;line-height:1.35}
+.story .review p,.dashboard .review p{margin:10px 0;font-size:15px;line-height:1.5}
+.review a{color:#006966;text-decoration:underline;font-weight:700}
+.review[open]{padding-bottom:14px}
+#compareWatch{font-size:15px}

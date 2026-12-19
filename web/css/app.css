@@ -294,3 +294,23 @@ body.app-mode #appview { display: flex; flex-direction: column; align-items: cen
 .ap-how { margin: 0; line-height: 1.6; }
 /* durante el modo presentación los botones de la app se ven pero no se pueden pulsar: cambiarían el guion */
 body.presenting .ap-acts button { pointer-events: none; opacity: .6; }
+
+#scene .camera-mode {
+  position:absolute; bottom:14px; right:14px; border:1px solid #aacfe080;
+  color:#fff; background:#0b1935ed; border-radius:20px; font-size:13px;
+  padding:7px 14px; font-weight:700; cursor:pointer;
+}
+#scene .camera-mode:is(:hover,:focus-visible) {color:#132445;background:#ffcd78}
+#scene:has(#caption.show) .camera-mode {bottom:90px}
+#scene.film .avatar-label {background:#08162aec;color:white;border:1px solid #bed7ff4a;box-shadow:0 3px 8px #07102880}
+#scene.film .avatar-label.andrea b {color:#73efef}
+#scene.film .avatar-label.lucia b {color:#ffc669}
+#lab-v2{margin:auto;width:min(560px,94vw);padding:24px;border:1px solid #41686c;border-radius:20px;background:#102936;color:#efffff;line-height:1.5}
+#lab-v2::backdrop{background:#071622bb}
+#lab-v2 form{float:right}
+#lab-v2 :is(button,select){background:#b4f7e9;color:#102936;border-radius:12px;padding:7px 14px;cursor:pointer}
+#lab-v2 p{font-size:14px;margin:12px 0;color:#d0e4eb}
+#lab-v2 input{width:100%;margin-bottom:14px}
+#lab-v2 strong{color:#ffda8b}
+#lab-v2 small{color:#54e2ce;letter-spacing:2px}
+#open-v2{white-space:nowrap} @media(max-width:1200px){header .tag{display:none}}

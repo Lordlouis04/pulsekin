@@ -3,6 +3,7 @@ import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {createAvatar} from "./avatar.js";
+import {createFilmSet} from "./film.js";
 import {buildPlace} from "./places.js";
 
 export const AX = {andrea: -1.4, lucia: 1.1};
@@ -10,6 +11,7 @@ export const AX = {andrea: -1.4, lucia: 1.1};
 export const MODELS = {andrea: "models3d/andrea.glb", lucia: "models3d/lucia.glb"};
 
 export function createStage(host, {practice=false}={}) {
+  const anime = !["genericos","realistas"].includes(new URLSearchParams(location.search).get("avatares"));
   const renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -36,8 +38,8 @@ export function createStage(host, {practice=false}={}) {
   const placeGroup = new THREE.Group();
   scene.add(placeGroup);
 
-  const andrea = createAvatar({name: "Andrea", top: 0x4d7fe0, bottom: 0x2d3550, hair: 0x2a1d16, skin: 0xe3b896, x: AX.andrea});
-  const lucia = createAvatar({name: "Lucía", top: 0xd9a21b, bottom: 0x3b5b8c, hair: 0x3b2618, skin: 0xd9ad85, x: AX.lucia});
+  const andrea = createAvatar({anime, name: "Andrea", top: 0x4d7fe0, bottom: 0x2d3550, hair: 0x2a1d16, skin: 0xe3b896, x: AX.andrea});
+  const lucia = createAvatar({anime, name: "Lucía", top: 0xd9a21b, bottom: 0x3b5b8c, hair: 0x3b2618, skin: 0xd9ad85, x: AX.lucia});
   scene.add(andrea.root, lucia.root);
 
   // etiquetas HTML que siguen a las cabezas
@@ -49,31 +51,37 @@ export function createStage(host, {practice=false}={}) {
     labels[k] = {el, av};
   }
 
+  const actors=[andrea,lucia];
+  const film=anime && createFilmSet({host,scene,camera,controls,placeGroup,ax:[AX.andrea,AX.lucia]});
   let place;
   function setPlace(name) {
     if(name===place)return;
     place=name;
     buildPlace(name, {group: placeGroup, scene, hemi, sun, avatarX: [AX.andrea, AX.lucia], practice});
+    if(anime)film.setPlace(name);
   }
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
     renderer.setSize(w, h);
     camera.aspect = w / h;
     // Fit both standing figures and Lucía's full length after the fall.
-    camera.fov = Math.max(38, THREE.MathUtils.radToDeg(2*Math.atan(.445/camera.aspect)));
+    camera.fov = Math.max(38, THREE.MathUtils.radToDeg(2*Math.atan((anime ? .515 : .445)/camera.aspect)));
     camera.updateProjectionMatrix();
+    if(anime)film.resize();
   }
   new ResizeObserver(resize).observe(host);
   resize();
 
   const v = new THREE.Vector3();
-  function render() {
-    controls.update();
+  function render(dt=0) {
+    if(controls.enabled)controls.update();
+    if(anime)film.render(dt,actors);
     renderer.render(scene, camera);
     const w = host.clientWidth, h = host.clientHeight;
     for (const {el, av} of Object.values(labels)) {
-      v.copy(av.headPosition()); v.y += 0.38;
+      v.copy(av.headPosition()); v.y += anime ? .29 : .38;
       v.project(camera);
       const pad=el.offsetWidth/2+5;
       const x=THREE.MathUtils.clamp((v.x+1)*w/2,pad,w-pad);
@@ -92,5 +100,5 @@ export function createStage(host, {practice=false}={}) {
     }
   }
 
-  return {renderer, scene, camera, controls, andrea, lucia, labels, setPlace, render, loadModels};
+  return {anime, renderer, scene, camera, controls, andrea, lucia, labels, setPlace, render, loadModels};
 }

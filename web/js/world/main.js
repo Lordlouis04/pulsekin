@@ -100,7 +100,7 @@ function update(){
 function atlas(){
  ui.show('Mapa de la isla','<div class="atlas"><canvas id="big" width="640" height="640" aria-label="Plano de los destinos"></canvas><div>'+
  stops.map(s=>'<button class="route" data-go="'+s.i+'" aria-current="'+(s.i===index)+'"><b>'+(s.i+1)+'</b>'+s.title+'<span>'+s.slot+'</span></button>').join('')+
- '</div></div><p>Elige una parada para viajar. Las flechas recorren la isla y la tecla E abre la ficha. Pulsa Esc para recuperar la vista general.</p>');
+ '</div></div><p>Elige una parada y pulsa E para abrirla. Esc vuelve a la isla.</p><p><b>Nivel 2 · Familia</b> El contacto recibe el aviso.<br><b>Nivel 3 · Emergencia</b> Si la persona no responde, el testigo llama al 112 sin esperar al reloj.</p>');
  const el=$('#big');drawMap(el,true);
  el.onclick=e=>{
   const r=el.getBoundingClientRect();
@@ -227,7 +227,7 @@ $('#cameraMode').onclick=()=>{
 reduced.addEventListener('change',cameraMode);
 cameraMode();
 $('#help').onclick=()=>{
- ui.show('Explora la Isla del Pulso','<p>Haz clic en los edificios o las etiquetas para acercarte. Pulsa la acción central para abrir su contenido.</p><ol><li><b>W y S</b> permiten trotar y retroceder. <b>A y D</b> cambian de dirección. Usa espacio para frenar.</li><li>Arrastra para girar la cámara, usa la rueda para acercarla y pulsa <b>Esc</b> para ver la isla entera.</li><li><b>M</b> abre el minimapa. Las flechas o las teclas 1 a 6 cambian de destino. <b>E</b> abre la parada.</li><li><b>Ensayar</b> inicia una cuenta ascendente. Tú decides cuándo avanzar. La demo del Metro tiene su propia pausa.</li></ol><button id="recover" class="gold">Volver a la plaza</button>');
+ ui.show('Explora la Isla del Pulso','<p>Haz clic en los edificios o las etiquetas para acercarte. Pulsa la acción central para abrir su contenido.</p><ol><li><b>W y S</b> permiten caminar y retroceder. <b>A y D</b> cambian de dirección. Usa espacio para frenar.</li><li>Arrastra para girar la cámara, usa la rueda para acercarla y pulsa <b>Esc</b> para ver la isla entera.</li><li><b>M</b> abre el minimapa. Las flechas o las teclas 1 a 6 cambian de destino. <b>E</b> abre la parada.</li><li><b>Ensayar</b> inicia una cuenta ascendente. Tú decides cuándo avanzar. La demo del Metro tiene su propia pausa.</li></ol><button id="recover" class="gold">Volver a la plaza</button>');
  $('#recover').onclick=()=>{modal.close();resetDrive()};
  if(engine){
    $('#details ol').insertAdjacentHTML('beforeend','<li><b>V</b> alterna entre la escena 3D y la ficha. <b>C</b> activa o desactiva los viajes y las transiciones desde la isla.</li>');
@@ -299,7 +299,7 @@ function step(dt,barriers){
  }
  if(mode!=='drive')return;
  const accel=Number(keys.has('w'))-Number(keys.has('s'));
- bus.speed=Math.min(3.9,Math.max(-1.65,bus.speed+accel*dt*9));
+ bus.speed=Math.min(1.95,Math.max(-1.15,bus.speed+accel*dt*9));
  bus.speed*=Math.exp(-dt*(keys.has(' ') ? 12 : accel ? .38 : 2.9));
  bus.angle+=(Number(keys.has('a'))-Number(keys.has('d')))*dt*2.35*(bus.speed<-.1?-1:1);
  const x=bus.x+Math.sin(bus.angle)*bus.speed*dt,z=bus.z+Math.cos(bus.angle)*bus.speed*dt;

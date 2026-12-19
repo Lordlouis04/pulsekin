@@ -35,7 +35,7 @@ function tree(x, z, s = 1) {
   g.add(trunk, crown); g.position.set(x, 0, z);
   return g;
 }
-function bench(x, mat, seatY = 0.42) {   // banco detrás de cada avatar para la postura "sentada"
+export function bench(x, mat, seatY = 0.42) {   // banco detrás de cada avatar para la postura "sentada"
   const g = new THREE.Group();
   g.add(box(0.9, 0.06, 0.4, mat, 0, seatY, 0));
   g.add(box(0.9, 0.4, 0.05, mat, 0, seatY + 0.22, -0.2));

@@ -1,7 +1,7 @@
 import {extra} from './exhibits.js';
 import {plazaArt,metroArt,faroArt} from './postcards.js';
 import {observatory} from './observatory.js';
-import {WATCHES} from '../band/watches.js';
+import {profiles} from './profiles.js';
 
 const $=s=>document.querySelector(s);
 const number=(n,d=0)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -41,45 +41,34 @@ function plaza(root){
   return extra(root,'cinema');
 }
 
-function workshop(root){
+function workshop(root,data,compare){
   root.innerHTML=spread(`<div class="watchStage">
     <div id="model"><span>Preparando el reloj…</span></div>
     <div class="sample">Arrastra para girar · pulso simulado</div>
-    <div id="sensorLabel" hidden>Sensor óptico · pulso</div>
+    <div id="sensorLabel" hidden></div>
     <button id="flip" hidden>↻ Ver sensor</button></div>`,
-    heading('Reloj de Andrea','Del reloj al modelo')+
-    `<label class="sr" for="device">Dispositivo de Andrea</label><select id="device">${WATCHES.map(w=>
-      `<option value="${w.id}">${w.short}</option>`).join('')}</select>
-    <p id="connection"></p>
-    <h4>Perfiles del estudio</h4>`+buttons(['A','B','C','D'])+output+
-    '<small>Las señales se reconstruyen en laboratorio. Cambiar de reloj aquí solo cambia la ilustración y la guía de conexión.</small>');
-  let viewer,active=true;
-  const device=$('#device');
-  function select(){
-    const w=WATCHES[device.selectedIndex];
-    const info={
-      miband4:'La Mi Band 4 usa su propia clave. La demo puede recibir pulso y pasos.',
-      garmin:'Activa la transmisión de frecuencia cardiaca. El simulador recibe el pulso por Bluetooth.',
-      generic:'El simulador admite una banda de pecho o un reloj que transmita el pulso por Bluetooth estándar.'
-    };
-    $('#connection').textContent=info[w.id]||'Para recibir el pulso, el reloj debe emitirlo mediante una app compatible con el servicio Bluetooth de frecuencia cardiaca.';
-    viewer?.set(w.id);
-  }
-  device.onchange=select;
-  select();
-  const profiles=[
-    ['Pulso','Frecuencia cardiaca, cambios recientes y diferencias frente al reposo.'],
-    ['A + forma de la onda','Añadimos variabilidad entre latidos, forma de la onda de pulso y respiración estimada.'],
-    ['B + electrocardiograma','Medimos el tiempo del pico R del ECG al inicio de la onda de pulso.'],
-    ['C + presión continua','Referencia de laboratorio. La presión también interviene al estimar el instante del episodio.']
-  ];
-  choose(i=>explain(...profiles[i]));
+    heading('Taller · Perfiles del estudio','Cuatro relojes, cuatro perfiles')+
+    `<div class="choices watchKeys" aria-label="Perfiles de señales">${profiles.map((p,i)=>
+      `<button data-choice="${i}" style="--band:${p.color}" aria-label="Perfil ${p.id} · ${p.title}">${p.id}</button>`).join('')}</div>`+
+    output+'<button id="compareWatch" class="gold"></button><small>Los relojes ilustran señales reconstruidas en mesa basculante. No se probaron cuatro relojes comerciales. El simulador recibe el pulso de Andrea por separado.</small>');
+  let viewer,active=true,current=0;
+  choose(i=>{
+    current=i;
+    const p=profiles[i],auc=data?.watch.rows['120/'+p.id].auc;
+    explain(p.id+' · '+p.title,p.text);
+    $('#response').style.borderColor=p.color;
+    $('#sensorLabel').textContent=p.sensor;
+    $('#compareWatch').hidden=!Number.isFinite(auc);
+    $('#compareWatch').textContent='AUROC a 2 min · '+number(auc,3)+'   → Comparar';
+    $('#compareWatch').onclick=()=>compare(i);
+    viewer?.set(p.id);
+  });
   import('./watch.js').then(({mount})=>{
     if(!active)return;
     viewer=mount($('#model'),$('#flip'),$('#sensorLabel'));
-    select();
+    viewer.set(profiles[current].id);
   }).catch(()=>{
-    if(active)$('#model').innerHTML='<p>Vista 3D no disponible. Puedes explorar los dispositivos y perfiles.</p>';
+    if(active)$('#model').innerHTML='<p>Vista 3D no disponible. Puedes explorar los perfiles.</p>';
   });
   return ()=>{active=false;viewer?.dispose()};
 }
@@ -124,7 +113,12 @@ function metro(root,launch){
   root.innerHTML=spread(metroArt(),heading('Andén 05 · Simulación','El tren está llegando')+
     '<p>Lucía lleva un rato de pie. Hace calor y el reloj detecta un cambio de pulso.</p>'+
     buttons(['Nivel 1','Nivel 2','Nivel 3'])+output+
-    `<button id="board" class="gold">▶ Entrar al simulador de ensayo</button>
+    `<details class="review"><summary>Cardiología · ¿Qué debe decir el reloj?</summary>
+    <p>Dos profesionales de cardiología, a través de Innovación en Salud de la UPV, revisaron los mensajes. Propusieron frases cortas, una acción cada vez y evitar dar por hecho el motivo de la caída. Es orientación de diseño, no validación clínica.</p><p><b>Antes de caer.</b> El aviso personal debería priorizar que Lucía se ponga a salvo y pida ayuda.</p>
+    <p><b>Al testigo.</b> Si es seguro acercarse, comprueba si responde. Si no responde, llama al 112 sin esperar al reloj ni a la familia. Pon el altavoz y comprueba si respira normalmente. Si no respira con normalidad, inicia la RCP y sigue las instrucciones del 112.</p>
+    <p>La cuenta atrás del prototipo sirve para cancelar una alerta automática. No indica cuánto debe esperar un testigo.</p>
+    <a target="_blank" rel="noopener" href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines">Soporte vital básico · 2025 ↗</a> · <a target="_blank" rel="noopener" href="https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/faq/index_es.htm">112 en Europa ↗</a></details>
+    <button id="board" class="gold">▶ Entrar al simulador de ensayo</button>
     <small>El ensayo empieza en pausa. Llamadas y SMS simulados. Al volver se conservan el tiempo y los filtros.</small>
     <a class="separate" target="_blank" rel="noopener noreferrer" href="./simulador.html?desde=ensayo">Preparar ensayo en otra pestaña ↗</a>
     <a class="twilio-link" target="_blank" rel="noopener noreferrer" href="https://simulador.pulsekin-35w.pages.dev/">Abrir simulador con Twilio ↗</a>
@@ -132,7 +126,7 @@ function metro(root,launch){
   const steps=[
     ['Aviso personal','El reloj avisa a Lucía en voz baja. Está pendiente del tren y sigue esperando.'],
     ['Llamada a la familia','Al aumentar el riesgo, PulseKin activa el aviso al contacto familiar.'],
-    ['Ayuda en el andén','Tras la caída y la cuenta atrás, se oye la petición de ayuda. Andrea acude y la familia recibe otro aviso.']
+    ['Ayuda en el andén','Si Lucía no responde, Andrea debe llamar al 112 de inmediato. El aviso a la familia va en paralelo. El simulador no marca el 112.']
   ];
   choose(i=>explain(...steps[i]));
   $('#board').onclick=launch;
@@ -143,6 +137,13 @@ function faro(root,{demo:d,hashes}){
   root.innerHTML=spread(faroArt(),heading('Fin del recorrido','¿Qué hemos demostrado?')+
     '<p>La demo enseña cómo coordinar los avisos. La capacidad de anticipar episodios reales sigue en estudio.</p>'+
     buttons(['Demo v0','Límites','Futuro'])+output+
+    `<details class="review"><summary>Profesorado · ¿Y sin Wi-Fi?</summary>
+    <p>Con la demo ya cargada podemos reproducir un aviso local si el audio está disponible. Con datos móviles, el navegador también puede contactar con el servidor. Sin Internet no puede solicitar a Twilio una llamada ni un SMS.</p>
+    <p>Bluetooth solo enlaza la pulsera y el dispositivo. Queda probar qué pasa al perder la red y desarrollar un modo sin conexión. El prototipo no hace llamadas autónomas desde el reloj.</p></details>
+    <details class="review"><summary>Investigación y próximos pasos</summary>
+    <p>En un estudio de Samsung y colaboradores, Lee y su equipo evaluaron a 132 pacientes con un Galaxy Watch6 en mesa basculante. Es investigación en laboratorio, distinta de nuestra muestra de 86 personas. PulseKin explora otra pregunta. Si hay un aviso, ¿quién se entera y cómo puede ayudar?</p>
+    <a href="https://pubmed.ncbi.nlm.nih.gov/42077384/" target="_blank" rel="noopener">Estudio de Lee et al. (2026) ↗</a>
+    <p><b>Ideas por probar.</b> Mensajes en el idioma del testigo, una voz familiar con permiso, una frase para explicar el episodio, un diario para consulta y umbrales personalizados. Adaptar los avisos a otras emergencias requeriría una evaluación específica.</p></details>`+
     '<small>Prototipo educativo sin validación clínica. Motor histórico v0 · '+hashes['web/js/model_v0.json']+'</small>');
   choose(i=>{
     if(i===0){
@@ -200,7 +201,6 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,fi
   });
   let cleanup;
   function clear(){
-    intro.pause();
     cleanup?.();cleanup=null;
     root.replaceChildren();
     dlg.className='';
@@ -215,21 +215,12 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,fi
     if(!dlg.open)dlg.showModal();
     dlg.scrollTop=0;
   }
-  const intro=new Audio();
-  const narrated=new Set();
-  root.addEventListener('play',()=>intro.pause(),true);
-  dlg.addEventListener('close',()=>{if(!dlg.open)intro.pause()});
   function open(i,direct=false,exploring=false){
     const s=stops[i];
     if(!data&&[2,3,5].includes(i)){
       show(s.title,'<p>Faltan los resultados verificados. Puedes continuar el recorrido.</p><button class="blue" data-go="4">Ir al Metro →</button>');return;
     }
     clear();
-    intro.pause();
-    if(!narrated.has(i)){
-      intro.src='./audio/isla'+i+'.mp3';
-      intro.play().then(()=>narrated.add(i)).catch(()=>{});
-    }
     const cinematic=enter(s,direct);
     dlg.className=cinematic&&!exploring?'room entering':'room';
     explore.hidden=!canLook();
@@ -243,7 +234,10 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,fi
     $('#continue').textContent=finish?'Cerrar y pasar a preguntas →':i===5?'Vista general  ↗':stops[i+1].title+'  →';
     $('#continue').onclick=()=>{dlg.close();if(finish)finish();else if(i===5)overview();else go(i+1)};
     const openMetro=()=>metro(root,board);
-    cleanup=[()=>plaza(root),()=>workshop(root),()=>lab(root,data),()=>obs.open(root),openMetro,()=>faro(root,data)][i]();
+    cleanup=[()=>plaza(root),()=>workshop(root,data,profile=>{
+      obs.restore({h:120,limit:2,view:'intervals',profile});
+      dlg.close();go(3,true,true);open(3,true);
+    }),()=>lab(root,data),()=>obs.open(root),openMetro,()=>faro(root,data)][i]();
     dlg.showModal();
     if(exploring&&!explore.hidden)fullScene(true);
     root.scrollTop=0;

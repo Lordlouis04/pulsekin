@@ -1,6 +1,7 @@
 // PulseKin · textos de la interfaz en español e inglés. Los elementos con data-i18n="clave" se traducen solos.
 const T = {
   es: {
+    orbit_view: "Vista 3D", film_view: "Vista cine",
     tagline: "Prototipo · Samsung Innovation Campus 2026B", app_view: "📱 Vista app",
     sound_on: "🔊 Sonido", sound_off: "🔇 Activar sonido",
     andrea_card: "Andrea · gemelo digital", lucia_card: "Lucía · simulación",
@@ -55,6 +56,7 @@ const T = {
     ended: "Llamada finalizada",
   },
   en: {
+    orbit_view: "3D view", film_view: "Cinema view",
     tagline: "Prototype · Samsung Innovation Campus 2026B", app_view: "📱 App view",
     sound_on: "🔊 Sound", sound_off: "🔇 Enable sound",
     andrea_card: "Andrea · digital twin", lucia_card: "Lucía · simulation",

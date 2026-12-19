@@ -1,7 +1,7 @@
 // x,z: centre of landmark. Park on the nearby road facing the next stop.
 export const stops=[
  ['Plaza del Pulso','Plaza',0,0,4,.1,90,'¿Y si nadie ve caer a Lucía?','Conocer a Lucía'],
- ['Taller de relojes','Taller',-24,-6,5,.3,105,'¿Qué mide el reloj de Andrea?','Explorar los relojes'],
+ ['Taller de relojes','Taller',-24,-6,5,.3,105,'¿Qué aporta cada sensor?','Explorar los relojes'],
  ['Laboratorio','Laboratorio',-4,-17,5,.14,150,'¿Cómo se identificó cada síncope?','Revisar la muestra'],
  ['Observatorio','Observatorio',22,-10,5,-.35,195,'¿Qué cambia al añadir señales?','Comparar resultados'],
  ['Estación de metro','Metro',19,10.5,6.6,-.21,240,'¿Y si Lucía ignora el primer aviso?','Bajar al andén'],
