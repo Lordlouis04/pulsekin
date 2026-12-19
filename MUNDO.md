@@ -7,7 +7,7 @@ La isla abre el ensayo del Metro bajo demanda. El [simulador independiente](http
 ## Ensayar
 
 1. Pulsar **Ensayar 15 min**. El cronómetro indica tiempo transcurrido. Pausar o continuar con el mismo botón, también dentro de las fichas. La cruz de cada ficha vuelve a la parada. La cruz junto al cronómetro en la isla finaliza el ensayo.
-2. Elegir destino con las flechas, los números 1 a 6 o el mapa (M). Una persona con reloj PulseKin trota por las calles y el minimapa indica en amarillo el camino restante. **Saltar viaje** lleva a la parada y E abre la ficha directamente. Esc cierra una ficha o recupera el plano de la isla. Con movimiento reducido o lejos de la carretera, el viaje es inmediato.
+2. Elegir destino con las flechas, los números 1 a 6 o el mapa (M). Una persona con reloj PulseKin trota por senderos peatonales y el minimapa indica en verde oscuro el camino restante. **Saltar viaje** lleva a la parada y E abre la ficha directamente. Esc cierra una ficha o recupera el plano de la isla. Con movimiento reducido o lejos del sendero, el viaje es inmediato.
 3. En el Observatorio, pulsar cada perfil en la gráfica o su nombre en la tabla. Comparar los avisos útiles y la antelación a igual horizonte y límite de falsas alarmas. El acceso **Resultados ML** abre directamente [Avisos v2](http://127.0.0.1:8000/?avisos=1). AUROC, curvas y tabla corresponden al estudio anterior con la misma cohorte corregida. El Faro explica por separado las cifras históricas del motor v0 de la demo.
 4. Trotar con WASD, espacio para frenar y arrastre para girar la cámara. También hay controles táctiles. La lista del mapa está disponible aunque falle WebGL.
 5. Para el cierre, pulsar la luna y viajar al Faro con 6. El sol recupera el día. El cambio de iluminación es opcional. En la ficha, **Cerrar y pasar a preguntas** detiene el cronómetro y abre la panorámica final.
@@ -37,7 +37,7 @@ Para dejar Bluetooth preparado desde el principio, usar **Preparar en otra pesta
 
 Cada parada tiene un plano de llegada y una escena 3D propia. Al llegar, pulsar **E**, el edificio o el botón amarillo para abrir la ficha. Para enseñar primero el espacio, utilizar **V** o el botón del ojo **3D**. Dentro de la ficha, **Escena 3D** conserva las selecciones actuales.
 
-- Arrastrar o usar las flechas para girar. Usar la rueda o los botones **+** y **−** para ajustar el zoom. **V** o **Esc** vuelve a la ficha. Otro **Esc** vuelve a la calle.
+- Arrastrar o usar las flechas para girar. Usar la rueda o los botones **+** y **−** para ajustar el zoom. **V** o **Esc** vuelve a la ficha. Otro **Esc** vuelve al sendero.
 - Desde la isla, **C** o el botón de avance rápido activa los viajes instantáneos hasta que se desactive o se recargue la página. El navegador también respeta el movimiento reducido del sistema. **E** durante el trayecto y **Resultados ML** permiten acceder directamente al contenido.
 - El cronómetro continúa mientras se explora. El paso a la siguiente parada siempre es manual. En el Metro, el simulador se carga únicamente al pulsar **Entrar al simulador**.
 
@@ -58,11 +58,11 @@ Los personajes, las señales de los monitores y las esferas son ilustraciones. L
 
 La tecla **P** y el menú **?** permiten pausar o reanudar el ambiente sin alterar el ensayo, el viaje guiado ni el trote. Si el dispositivo pide movimiento reducido, la isla empieza en pausa. El ambiente también se detiene al abrir una ficha o al ocultar la pestaña.
 
-Los peatones y el tráfico son decorativos. Los coches cambian su posición lateral al pasar junto a la persona que trota. El movimiento manual no simula choques con ellos. El latido de la fuente y el reloj del Taller son animaciones independientes de las señales de los participantes.
+Los caminos de tierra son peatonales. Siete residentes animados pasean cerca de las paradas. El latido de la fuente y el reloj del Taller son animaciones independientes de las señales de los participantes.
 
 Para comprobar el portátil de clase, abrir [la medición local](http://127.0.0.1:8000/?rendimiento) y pulsar **4** y después **6**, esperando a llegar en cada viaje. El indicador recoge fotogramas por segundo, llamadas de dibujo por fotograma y actualizaciones del mapa de sombras durante el último trayecto. Volver a la portada normal para presentar.
 
-Ejecutar `node --test scripts/world.test.mjs scripts/metro.test.mjs scripts/defense.test.mjs` para comprobar los 30 trayectos, el tráfico, la pausa, el cronometraje, la iluminación, las curvas, la actualización del guion y el regreso desde el Metro. El comando `node scripts/sim_check.mjs metro_calor --ml` permite revisar la secuencia de niveles con el motor de la demo.
+Ejecutar `node --test scripts/world.test.mjs scripts/metro.test.mjs scripts/defense.test.mjs` para comprobar los 30 trayectos, los senderos, la pausa, el cronometraje, la iluminación, las curvas, la actualización del guion y el regreso desde el Metro. El comando `node scripts/sim_check.mjs metro_calor --ml` permite revisar la secuencia de niveles con el motor de la demo.
 
 ## Enseñar el efecto de las falsas alarmas
 

@@ -1,6 +1,6 @@
 import {runner} from './runner.js';
 import * as T from '../../vendor/three/three.module.js';
-import {stops,boulevard,shore,parks} from './route.js';
+import {stops,shore,parks} from './route.js';
 import {streets} from './travel.js';
 import {cast} from './life.js';
 
@@ -77,7 +77,12 @@ export function buildIsland(scene) {
     const pos=[], idx=[];
     samples.forEach((v,i)=>{
       const t=curve.getTangentAt(i/(samples.length-1));
-      for(const s of [-1,1])pos.push(v.x+s*t.z*width,y,v.z-s*t.x*width);
+      for(const side of [-1,1]){
+        // Repeat the edge profile at the seam of the closed trail.
+        const u=i/(samples.length-1)*tau;
+        const r=width+.09*Math.sin(u*(curve.closed?13:4)+side)+.045*Math.sin(u*(curve.closed?37:11)+side);
+        pos.push(v.x+side*t.z*r,y,v.z-side*t.x*r);
+      }
       const a=i*2;if(i)idx.push(a-2,a-1,a,a,a-1,a+1);
     });
     const g=new T.BufferGeometry();
@@ -91,14 +96,32 @@ export function buildIsland(scene) {
     const samples=curve.getSpacedPoints(ring?260:70);
     pts.push(...samples);
     const offset=ring?0:.003;
-    ribbon(curve,samples,2.95,.016+offset,'#dfad70');
-    ribbon(curve,samples,2.75,.026+offset,'#ffe2a3');
-    ribbon(curve,samples,2.12,.038+offset,'#68667b');
-    const n=Math.round(curve.getLength()/2.9);
-    for(let i=0;i<n;i++){
-      const p=curve.getPointAt(i/n),v=curve.getTangentAt(i/n);
-      if(boulevard.some(([x,z],j)=>(j===0||j===boulevard.length-1)&&Math.hypot(p.x-x,p.z-z)<3.15))continue;
-      box('#ffedbf',p.x,.052,p.z,.115,.014,1.05,0,Math.atan2(v.x,v.z));
+    ribbon(curve,samples,2.04,.016+offset,'#9cc959');
+    ribbon(curve,samples,1.79,.026+offset,'#d7a260');
+    ribbon(curve,samples,1.64,.038+offset,'#f1cb8b');
+  }
+  // Separate seed keeps changes to the trail independent of building placement.
+  let trailSeed=104;
+  const noise=()=>((trailSeed=Math.imul(trailSeed,1664525)+1013904223>>>0)/4294967296);
+  for(const curve of curves){
+    const count=Math.ceil(curve.getLength()*1.7);
+    for(let i=0;i<count;i++){
+      const u=(i+noise())/count;
+      const p=curve.getPointAt(u),t=curve.getTangentAt(u);
+      const side=noise()<.5?-1:1;
+      const grass=noise()<.53;
+      const d=side*(grass?1.98+noise()*.42:.65+noise()*.92);
+      const x=p.x+t.z*d,z=p.z-t.x*d;
+      if(curves.some(other=>other!==curve&&other.points.some(v=>Math.hypot(x-v.x,z-v.z)<3.2)))continue;
+      if(grass){
+        for(let j=-1;j<=1;j++){
+          put(stone,j===0?'#64a643':'#88be43',x+j*.085,.084,z,.058,.11+noise()*.10,.067,0,0,-j*.55);
+        }
+        if(i%5===0)put(stone,i%2?'#fff5cd':'#ffb837',x,.255,z,.105,.087,.105);
+      }else{
+        const r=.045+noise()*.085;
+        put(stone,i%2?'#dca967':'#ffe1a9',x,.043,z,r,.013,r*.64,0,noise()*PI);
+      }
     }
   }
   function lamp(x,z){
@@ -431,6 +454,6 @@ export function buildIsland(scene) {
   // The shuttle faces +Z. Wheels roll with its travelled distance.
   const {bus,stride}=runner();scene.add(bus);
   const tower=[stops[5].x,stops[5].z];
-  const motion=actors.finish(curves[0]);
+  const motion=actors.finish();
   return {bus,stride,barriers,water,curves,lamps,windows,heart,bulbs,tower,...motion};
 }

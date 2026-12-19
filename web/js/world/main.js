@@ -25,7 +25,7 @@ function mapBase(n){
  vector(c,shore);c.fillStyle='#9dcf72';c.fill();c.strokeStyle='#ffe2a2';c.lineWidth=4;c.stroke();
  const [ring,avenue]=engine?.lines??[road,boulevard];
  vector(c,ring);c.moveTo(...avenue[0]);avenue.slice(1).forEach(p=>c.lineTo(...p));
- c.lineWidth=4;c.strokeStyle='#f8eabd';c.stroke();c.lineWidth=2;c.strokeStyle='#58526a';c.stroke();
+ c.lineWidth=3.7;c.strokeStyle='#be8749';c.stroke();c.lineWidth=3;c.strokeStyle='#ffe0a2';c.stroke();
  mapTiles.set(n,tile);
  return tile;
 }
@@ -41,7 +41,7 @@ function drawMap(el,big=false){
   for(let i=Math.ceil(u*(trip.trace.length-1));i<trip.trace.length;i++){
    const p=trip.trace[i];c.lineTo(p.x,p.z);
   }
-  c.strokeStyle='#ffcc55';c.lineWidth=2.3;c.stroke();
+  c.strokeStyle='#14665f';c.lineWidth=1.65;c.stroke();
  }
  for(const s of stops){
   const active=index===s.i;

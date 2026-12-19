@@ -234,41 +234,13 @@ test('El Observatorio oculta curvas ausentes, de otro informe o incoherentes',()
   assert(!compatible(roc,data));
 });
 
-// Separating axes of the two chassis in the horizontal plane.
-function parkedClear(car,bus){
-  const axes=a=>[[Math.cos(a),-Math.sin(a)],[Math.sin(a),Math.cos(a)]];
-  const a=axes(bus.angle),b=axes(car.rotation.y);
-  return [...a,...b].some(([x,z])=>{
-    const dot=([vx,vz])=>Math.abs(vx*x+vz*z);
-    const gap=Math.abs((car.position.x-bus.x)*x+(car.position.z-bus.z)*z);
-    return gap>dot(a[0])+1.8*dot(a[1])+.65*dot(b[0])+1.15*dot(b[1]);
-  });
-}
-
-test('El tráfico deja libres las seis paradas y respeta a peatones y farolas',()=>{
-  const point=new T.Vector3();
-  assert.equal(level.vehicles.length,4);
+test('Los senderos son peatonales y conservan a los siete residentes',()=>{
+  assert.equal(level.vehicles,undefined);
   assert.equal(level.walkers.length,7);
-  for(const [x,z,angle] of parks){
-    const bus={x,z,angle};
-    // A lap takes just under 54 seconds. Sample on both sides of the wrap.
-    for(let i=0;i<700;i++){
-      level.animateIsland(i*.08,bus);
-      for(const car of level.vehicles){
-        assert(parkedClear(car,bus),'Minibús en '+x+', '+z+' · muestra '+i);
-        const clear=radius=>{
-          car.worldToLocal(point);
-          return Math.hypot(Math.max(0,Math.abs(point.x)-.65),Math.max(0,Math.abs(point.z)-1.15))>radius;
-        };
-        for(const [a,b] of level.lamps){
-          point.set(a,0,b);
-          assert(clear(.23),'Farola');
-        }
-        for(const person of level.walkers){
-          person.getWorldPosition(point);
-          assert(clear(.43),'Peatón');
-        }
-      }
+  for(const curve of level.curves){
+    assert(curve.getLength()>0);
+    for(const point of curve.getSpacedPoints(100)){
+      for(const [x,z] of level.lamps)assert(Math.hypot(point.x-x,point.z-z)>.65);
     }
   }
 });
