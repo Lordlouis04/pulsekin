@@ -7,9 +7,9 @@ La isla abre el ensayo del Metro bajo demanda. El [simulador independiente](http
 ## Ensayar
 
 1. Pulsar **Ensayar 15 min**. El cronómetro indica tiempo transcurrido. Pausar o continuar con el mismo botón, también dentro de las fichas. La cruz de cada ficha vuelve a la parada. La cruz junto al cronómetro en la isla finaliza el ensayo.
-2. Elegir destino con las flechas, los números 1 a 6 o el mapa (M). El minibús recorre las calles y el minimapa indica en amarillo el camino restante. **Saltar viaje** lleva a la parada y E abre la ficha directamente. Esc cierra una ficha o recupera el plano de la isla. Con movimiento reducido o lejos de la carretera, el viaje es inmediato.
+2. Elegir destino con las flechas, los números 1 a 6 o el mapa (M). Una persona con reloj PulseKin trota por las calles y el minimapa indica en amarillo el camino restante. **Saltar viaje** lleva a la parada y E abre la ficha directamente. Esc cierra una ficha o recupera el plano de la isla. Con movimiento reducido o lejos de la carretera, el viaje es inmediato.
 3. En el Observatorio, pulsar cada perfil en la gráfica o su nombre en la tabla. Comparar los avisos útiles y la antelación a igual horizonte y límite de falsas alarmas. El acceso **Resultados ML** abre directamente [Avisos v2](http://127.0.0.1:8000/?avisos=1). AUROC, curvas y tabla corresponden al estudio anterior con la misma cohorte corregida. El Faro explica por separado las cifras históricas del motor v0 de la demo.
-4. Explorar con WASD, espacio para frenar y arrastre para girar la cámara. También hay controles táctiles. La lista del mapa está disponible aunque falle WebGL.
+4. Trotar con WASD, espacio para frenar y arrastre para girar la cámara. También hay controles táctiles. La lista del mapa está disponible aunque falle WebGL.
 5. Para el cierre, pulsar la luna y viajar al Faro con 6. El sol recupera el día. El cambio de iluminación es opcional. En la ficha, **Cerrar y pasar a preguntas** detiene el cronómetro y abre la panorámica final.
 
 ### Guion, tiempos y preguntas
@@ -56,9 +56,9 @@ Los personajes, las señales de los monitores y las esferas son ilustraciones. L
 
 ### Movimiento de la isla
 
-La tecla **P** y el menú **?** permiten pausar o reanudar el ambiente sin alterar el ensayo, el viaje guiado ni la conducción. Si el dispositivo pide movimiento reducido, la isla empieza en pausa. El ambiente también se detiene al abrir una ficha o al ocultar la pestaña.
+La tecla **P** y el menú **?** permiten pausar o reanudar el ambiente sin alterar el ensayo, el viaje guiado ni el trote. Si el dispositivo pide movimiento reducido, la isla empieza en pausa. El ambiente también se detiene al abrir una ficha o al ocultar la pestaña.
 
-Los peatones y el tráfico son decorativos. Los coches cambian su posición lateral al pasar junto al minibús. La conducción manual no simula choques con ellos. El latido de la fuente y el reloj del Taller son animaciones independientes de las señales de los participantes.
+Los peatones y el tráfico son decorativos. Los coches cambian su posición lateral al pasar junto a la persona que trota. El movimiento manual no simula choques con ellos. El latido de la fuente y el reloj del Taller son animaciones independientes de las señales de los participantes.
 
 Para comprobar el portátil de clase, abrir [la medición local](http://127.0.0.1:8000/?rendimiento) y pulsar **4** y después **6**, esperando a llegar en cada viaje. El indicador recoge fotogramas por segundo, llamadas de dibujo por fotograma y actualizaciones del mapa de sombras durante el último trayecto. Volver a la portada normal para presentar.
 
@@ -74,7 +74,7 @@ Ejecutar `node --test scripts/world.test.mjs scripts/metro.test.mjs scripts/defe
 
 Estos accesos directos funcionan también en el dominio desplegado. Ninguno inicia una llamada.
 
-- [Plaza · Cine](http://127.0.0.1:8000/?cine=1). Pulsar reproducir. El corto de 19 s es una animación 2D original en una calle de noche. Usa los audios del proyecto. El Metro presenta otro escenario. Para sustituir el corto, actualizar `web/video/lucia.mp4`, `noche.jpg` y los subtítulos `lucia.vtt`. Si cambia el montaje, ajustar duración y descripción en `exhibits.js` y guion en `defense.js`.
+- [Plaza · Cine](http://127.0.0.1:8000/?cine=1). Elegir Sin PulseKin (19 s) o Con PulseKin (25 s) y pulsar Reproducir. Ambos cortos realistas incluyen narración inicial, diálogos y subtítulos en español. Los vídeos y sus pistas están en web/video. Cada parada tiene una introducción hablada que se reproduce al abrirla por primera vez durante la visita y se interrumpe al iniciar el vídeo.
 - [Laboratorio · Explorar el código](http://127.0.0.1:8000/?codigo=1). Cambiar de escenario en 3:55. Los valores proceden de una ejecución local del motor v0 con semilla 7. Las tres tarjetas muestran fragmentos del ejemplo y del modelo. El ensayo no usa el reloj ni envía alertas.
 - [Observatorio · Dispersión](http://127.0.0.1:8000/?dispersion=1). B1, B2 y B5 son el perfil B a uno, dos y cinco minutos. Cambiar de horizonte conserva la posición de cada zona. Filtrar y seleccionar puntos con el ratón, un toque o las flechas. Los recuentos son de ventanas y una persona puede aportar muchas.
 - [Metro · Tiempos](http://127.0.0.1:8000/?tiempos=1). Las pestañas relacionan el comportamiento de `levels.js` con los estudios enlazados. Las ventanas se comprueban cada 5 s. Los intervalos son decisiones de diseño pendientes de validación. La caída sigue una vía independiente.

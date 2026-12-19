@@ -1,3 +1,4 @@
+import {runner} from './runner.js';
 import * as T from '../../vendor/three/three.module.js';
 import {stops,boulevard,shore,parks} from './route.js';
 import {streets} from './travel.js';
@@ -27,8 +28,7 @@ export function buildIsland(scene) {
     draw();
     moving=null;
   }
-  const coachwork=[];
-  let frame=new T.Matrix4(), target=null;
+  let frame=new T.Matrix4();
   function local(x,y,z,angle,fn){
     const prev=frame;
     frame=frame.clone().multiply(new T.Matrix4().makeRotationY(angle).setPosition(x,y,z));
@@ -37,11 +37,7 @@ export function buildIsland(scene) {
   function put(g,c,x,y,z,w=1,h=1,d=1,rx=0,ry=0,rz=0){
     pivot.position.set(x,y,z);pivot.rotation.set(rx,ry,rz);pivot.scale.set(w,h,d);pivot.updateMatrix();
     const m=frame.clone().multiply(pivot.matrix);
-    if(target){
-      if(target===bus&&g===cube){coachwork.push([m,new T.Color(c)]);return}
-      const o=new T.Mesh(g,new T.MeshStandardMaterial({color:c,flatShading:true}));
-      o.applyMatrix4(m);o.receiveShadow=true;target.add(o);
-    }else{
+    {
       const material=c==='#ffdf60'?bulbs:c==='#ff374d'?heart:c===sky||c===glass?windows:matte;
       if(moving){moving(g,c,material,m);return}
       if(!batches.has(g))batches.set(g,new Map());
@@ -433,37 +429,8 @@ export function buildIsland(scene) {
   sea.rotation.x=-PI/2;sea.position.y=-1.55;base.add(sea);
 
   // The shuttle faces +Z. Wheels roll with its travelled distance.
-  const bus=new T.Group();scene.add(bus);target=bus;
-  box(navy,0,.47,0,1.69,.5,3.11);box(coral,0,.88,0,1.89,.89,3.49);
-  box(white,0,1.76,-.07,1.84,1.15,3.22);
-  box(glass,0,1.8,1.56,1.61,.78,.08);box(glass,0,1.8,-1.71,1.56,.74,.1);
-  box('#ffcf50',0,2.4,0,2,.19,3.47);
-  for(const s of [-1,1]){
-    for(const z of [-1.12,-.06,1])box('#305079',s*.93,1.82,z,.08,.76,.9);
-    box(white,s*.65,.94,1.76,.36,.25,.08);box('#ff2f2c',s*.6,.9,-1.78,.26,.24,.1);
-  }
-  box(navy,0,.52,1.79,1.92,.17,.16);
-  const body=new T.InstancedMesh(cube,matte,coachwork.length);
-  coachwork.forEach(([matrix,color],i)=>{body.setMatrixAt(i,matrix);body.setColorAt(i,color)});
-  body.receiveShadow=true;
-  bus.add(body);
-  // Like the other vehicles, only receive the baked island shadows. A soft
-  // contact patch follows the wheels without invalidating the whole sun map.
-  const contact=new T.Mesh(new T.CircleGeometry(1,24),
-    new T.MeshBasicMaterial({color:'#16203a',opacity:.36,transparent:true,depthWrite:false}));
-  contact.rotation.x=-PI/2;contact.scale.set(1.38,2.1,1);
-  contact.position.set(.13,-.008,-.1);
-  contact.raycast=()=>{};
-  bus.add(contact);
-  const wheels=[];
-  for(const x of [-.89,.89])for(const z of [-1.1,1.1]){
-    const tire=new T.Group();tire.position.set(x,.44,z);bus.add(tire);target=tire;
-    cyl('#1e2635',0,0,0,.45,.32,1,12,0,PI/2);
-    cyl(white,0,0,0,.24,.36,1,10,0,PI/2);
-    box(navy,0,0,0,.38,.07,.29);wheels.push(tire);
-  }
-  target=null;
+  const {bus,stride}=runner();scene.add(bus);
   const tower=[stops[5].x,stops[5].z];
   const motion=actors.finish(curves[0]);
-  return {bus,wheels,barriers,water,curves,lamps,windows,heart,bulbs,tower,...motion};
+  return {bus,stride,barriers,water,curves,lamps,windows,heart,bulbs,tower,...motion};
 }

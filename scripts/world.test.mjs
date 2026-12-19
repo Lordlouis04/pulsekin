@@ -213,6 +213,12 @@ test('El minibús recibe las sombras sin invalidar las de la isla',()=>{
   });
   assert(instances>=15);
   assert(parts<=14);
+  const limbs=level.bus.children.find(o=>o.isInstancedMesh);
+  const rest=limbs.instanceMatrix.array.slice();
+  level.stride(3,.12);
+  assert.notDeepEqual(limbs.instanceMatrix.array,rest);
+  level.stride(0,.1);
+  assert.deepEqual(limbs.instanceMatrix.array,rest);
 });
 
 test('El Observatorio oculta curvas ausentes, de otro informe o incoherentes',()=>{

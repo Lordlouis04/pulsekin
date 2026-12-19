@@ -194,7 +194,7 @@ export function boot({bus,pins,go,step,modal,reduced,mode,fast}){
     if(!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
     dirty=false;
     level.bus.position.set(bus.x,.08,bus.z);level.bus.rotation.y=bus.angle;
-    level.wheels.forEach(w=>w.rotation.x+=bus.speed*dt/.45);
+    level.stride(moved ? bus.speed : 0,dt);
     if(fast()){flight=null;current=goal}
     if(flight){
       const progress=ease((t-flight.start)/flight.duration);

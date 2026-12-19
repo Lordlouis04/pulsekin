@@ -33,7 +33,7 @@ export function threshold(s,aspect){
     yaw:s.yaw,pitch:.035,span:Math.max(2.6,2.7/aspect),lens:.56,cx:.5,cy:.5};
 }
 export function tracking(bus,aspect,travel){
-  return {x:bus.x,y:1,z:bus.z-2.6,yaw:0,pitch:travel ? .72 : .79,span:Math.max(travel?29:34,30/aspect),
+  return {x:bus.x,y:1,z:bus.z-1.1,yaw:0,pitch:travel ? .72 : .79,span:Math.max(travel?23:15,15/aspect),
     lens:travel ? .16 : 0,cx:.5,cy:.5};
 }
 export function blend(a,b,t){

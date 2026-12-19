@@ -30,7 +30,7 @@ function plaza(root){
     `<p>Son las 23:47. Lucía vuelve a casa bajo la lluvia. En una calle casi vacía, empieza a marearse.</p>`+
     buttons(['Lucía','Andrea','PulseKin'])+output);
   const chapters=[
-    ['De camino a casa','Lucía es un personaje ficticio. En el corto la vemos sin PulseKin. En el Metro probaremos cómo podría ayudarla el reloj en otra situación.'],
+    ['De camino a casa','Lucía es un personaje ficticio. En el cine puedes comparar qué ocurre con y sin PulseKin. En el Metro probaremos cómo podría ayudarla el reloj en otra situación.'],
     ['La persona que está cerca','Andrea lleva un reloj y puede acudir en su ayuda. Su pulso puede venir del dispositivo, de una grabación o de la demo.'],
     ['Del pulso al aviso','¿Podemos detectar un cambio a tiempo? ¿Y cómo pedimos ayuda si Lucía no responde? Vamos a probar las dos ideas.']
   ];
@@ -200,6 +200,7 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,fi
   });
   let cleanup;
   function clear(){
+    intro.pause();
     cleanup?.();cleanup=null;
     root.replaceChildren();
     dlg.className='';
@@ -214,12 +215,21 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,fi
     if(!dlg.open)dlg.showModal();
     dlg.scrollTop=0;
   }
+  const intro=new Audio();
+  const narrated=new Set();
+  root.addEventListener('play',()=>intro.pause(),true);
+  dlg.addEventListener('close',()=>{if(!dlg.open)intro.pause()});
   function open(i,direct=false,exploring=false){
     const s=stops[i];
     if(!data&&[2,3,5].includes(i)){
       show(s.title,'<p>Faltan los resultados verificados. Puedes continuar el recorrido.</p><button class="blue" data-go="4">Ir al Metro →</button>');return;
     }
     clear();
+    intro.pause();
+    if(!narrated.has(i)){
+      intro.src='./audio/isla'+i+'.mp3';
+      intro.play().then(()=>narrated.add(i)).catch(()=>{});
+    }
     const cinematic=enter(s,direct);
     dlg.className=cinematic&&!exploring?'room entering':'room';
     explore.hidden=!canLook();

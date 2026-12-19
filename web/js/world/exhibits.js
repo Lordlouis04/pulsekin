@@ -50,7 +50,20 @@ function timing(host){
   });
   tabs[0].click();
 }
-function cinema(host){
+function cinema(host,watch=false){
+  const selector=document.createElement('div');
+  selector.className='choices';
+  selector.style.width='100%';
+  ['Sin PulseKin','Con PulseKin'].forEach((name,i)=>{
+    const b=document.createElement('button');
+    b.textContent=name;b.setAttribute('aria-pressed',String(Boolean(i)===watch));
+    b.onclick=()=>{
+      if(Boolean(i)===watch)return;
+      host.querySelector('video').pause();cinema(host,!watch);
+      host.querySelector('[aria-pressed=true]').focus();
+    };
+    selector.append(b);
+  });
   host.innerHTML=`<div class="screen"><video controls playsinline preload="none" poster="./video/noche.jpg" aria-label="Sin PulseKin, Lucía de camino a casa" aria-describedby="synopsis">
     <source src="./video/lucia.mp4" type="video/mp4">
     <track kind="captions" label="Español" srclang="es" src="./video/lucia.vtt">
@@ -61,9 +74,23 @@ function cinema(host){
       <span class="startFilm"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#play"/></svg>Reproducir · 19 s</span>
     </button></div>
     <details id="synopsis"><summary>Descripción del corto · 19 s</summary>
-      <p>De noche, bajo la lluvia, Lucía se marea y cae en una calle casi vacía. Andrea llega después y se detiene. Solo ve a una persona tendida. ¿Está dormida? ¿Qué acaba de ocurrir?</p></details>
+      <p>De noche, bajo la lluvia, Lucía se marea y cae en una calle casi vacía. Un peatón cree que está durmiendo y pasa de largo. Andrea se acerca y se arrodilla junto a ella. ¿Y si alguien hubiera recibido el aviso antes?</p></details>
     <a href="./video/lucia.mp4" target="_blank" rel="noopener">Ver en otra pestaña ↗</a>`;
+  host.prepend(selector);
   const video=host.querySelector('video'),cover=host.querySelector('.cover');
+  if(watch){
+    video.querySelector('source').src='./video/reloj.mp4';
+    video.querySelector('track').src='./video/reloj.vtt';
+    video.poster='./video/reloj.jpg';video.setAttribute('aria-label','Con PulseKin');
+    video.load();
+    cover.style.backgroundImage='linear-gradient(90deg,#100f32ec,transparent),url(./video/reloj.jpg)';
+    cover.querySelector('strong').textContent='Con PulseKin';
+    cover.querySelector('.startFilm').lastChild.textContent='Reproducir · 25 s';
+    cover.setAttribute('aria-label','Reproducir Con PulseKin');
+    host.querySelector('summary').textContent='Descripción del corto · 25 s';
+    host.querySelector('details p').textContent='El reloj de Lucía pide ayuda. El primer peatón se detiene y su madre recibe una llamada. La escena resume los tiempos de la simulación.';
+    host.querySelector('a').href='./video/reloj.mp4';
+  }
   video.tabIndex=-1;
   cover.onclick=()=>{
     video.play().catch(()=>{
@@ -79,7 +106,7 @@ function cinema(host){
   video.onended=()=>{
     cover.hidden=false;video.tabIndex=-1;
     cover.querySelector('.startFilm').lastChild.textContent='Ver de nuevo';
-    cover.setAttribute('aria-label','Volver a reproducir Sin PulseKin');
+    cover.setAttribute('aria-label','Volver a reproducir '+cover.querySelector('strong').textContent);
     if(document.activeElement===video)cover.focus({preventScroll:true});
   };
 }
@@ -87,7 +114,7 @@ function cinema(host){
 // Preserve the previous chapter and focus when returning from an exhibit.
 export function extra(root,kind){
   const [label,back,render]={
-    cinema:['Cine · Sin PulseKin · 19 s','Plaza',cinema],
+    cinema:['Cine · Con y sin PulseKin','Plaza',cinema],
     pipeline:['Explorar el código','Muestra',pipeline],
     timing:['¿Por qué estos tiempos?','Andén',timing]
   }[kind];
