@@ -59,7 +59,7 @@ function workshop(root,data,compare){
     $('#response').style.borderColor=p.color;
     $('#sensorLabel').textContent=p.sensor;
     $('#compareWatch').hidden=!Number.isFinite(auc);
-    $('#compareWatch').textContent='AUROC a 2 min · '+number(auc,3)+'   → Comparar';
+    $('#compareWatch').textContent='AUROC a 2 min · '+number(100*auc,1)+' %   → Comparar';
     $('#compareWatch').onclick=()=>compare(i);
     viewer?.set(p.id);
   });

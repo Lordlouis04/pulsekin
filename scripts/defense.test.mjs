@@ -83,8 +83,8 @@ test('El guion y las respuestas siguen el informe cuando se sustituyen los resul
   const {notes,questions}=material(data);
   assert.equal(notes.length,6);
   assert.match(notes[2][0],/82 personas|82 tienen/);
-  assert.match(notes[3][0],/0,654/);
-  assert.match(questions.find(q=>q[3]==='ecg')[2],/0,654/);
+  assert.match(notes[3][0],/65,4 %/);
+  assert.match(questions.find(q=>q[3]==='ecg')[2],/65,4 %/);
   assert(questions.every(q=>stops[q[1]]));
   assert.match(material(null).notes[2][0],/Faltan/);
 });

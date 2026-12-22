@@ -58,7 +58,7 @@ function whyMarkup({first:a,final:b}){
     ['Modelo','Gradient Boosting · '+a.vars+' características','Regresión logística regularizada · 155 características'],
     ['Cuándo avisa','El riesgo supera un umbral en dos lecturas','Sube frente al historial de la persona y pasa la doble comprobación'],
     ['Umbral','Elegido sobre las mismas predicciones que se evalúan','Elegido solo con los pacientes de entrenamiento'],
-    ...(b.auc?[['AUROC a 2 min',fmt(a.auc),fmt(b.auc)]]:[]),
+    ...(b.auc?[['AUROC a 2 min',percent(a.auc),percent(b.auc)]]:[]),
     ['Avisados',a.hits+' de '+a.n+' · '+percent(a.sens),b.hits+' de '+b.n+' · '+percent(b.sens)],
     ['Falsas alarmas/h',fmt(a.fa,2),fmt(b.fa,2)],
     ['Antelación mediana',fmt(a.lead,0)+' s',fmt(b.lead,0)+' s']];
@@ -157,7 +157,7 @@ export function observatory(data){
     if(['alerts','confirmation','scatter','map2'].includes(view)||(second()&&!v2))return;
     const row=rows()[profile],{alarm,point}=row;
     const metrics=[
-      point&&'cut' in point?[fmt(point.cut),'Umbral de aviso']:[fmt(row.auc),'AUROC'],
+      point&&'cut' in point?[fmt(point.cut),'Umbral de aviso']:[percent(row.auc),'AUROC'],
       [percent(alarm.sens),'Episodios avisados'],
       [fmt(alarm.fa,2),'Falsas alarmas/h'],
       [alarm.lead===null?'—':fmt(alarm.lead,1)+' s','Antelación mediana']
@@ -214,7 +214,7 @@ export function observatory(data){
       <tbody>${rr.map((r,i)=>{
         const a=r.alarm;
         return `<tr><th scope="row"><button class="rowLabel" data-profile="${i}">${keys[i]} · ${name(i)}</button></th>
-          <td data-field="Variables">${r.n}</td><td data-field="AUROC">${fmt(r.auc)}</td><td data-field="IC 95 %">${r.ic.map(x=>fmt(x)).join(' – ')}</td>
+          <td data-field="Variables">${r.n}</td><td data-field="AUROC">${percent(r.auc)}</td><td data-field="IC 95 %">${r.ic.map(percent).join(' – ')}</td>
           <td data-field="Falsas/h">${fmt(a.fa,2)}</td><td data-field="Avisados"><strong>${percent(a.sens)}</strong></td><td data-field="Mediana">${a.lead===null?'—':fmt(a.lead,1)+' s'}</td></tr>`;
       }).join('')}${final?checkedRow():''}</tbody></table></div>`;
     }else{
@@ -222,17 +222,17 @@ export function observatory(data){
         <span class="letter">${keys[i]}</span><span>${name(i)}</span>
         ${shape==='intervals'?`<span class="range" aria-hidden="true"><i style="left:${100*ic[0]}%;width:${100*(ic[1]-ic[0])}%"></i>
         <b style="left:${100*auc}%"></b></span>`:''}
-        <strong class="auc">${fmt(auc)}</strong><span class="sr"> AUROC, intervalo de confianza del 95 % de ${ic.map(x=>fmt(x)).join(' a ')}</span>
+        <strong class="auc">${percent(auc)}</strong><span class="sr"> AUROC, intervalo de confianza del 95 % de ${ic.map(percent).join(' a ')}</span>
         <span class="coverage" aria-hidden="true"><i style="width:${100*alarm.sens}%"></i></span>
         <strong class="covered">${percent(alarm.sens)}<span class="sr"> de episodios avisados</span></strong></button>`).join('');
       const head=`<div class="metric-head"><span>Perfil</span><span>AUROC${shape==='intervals'?' · IC 95 %':''}</span><span>${rateLabel()}</span></div>`;
       plot.innerHTML=shape==='roc'?`<div id="curve"></div><div class="rocLegend">${head}${names}</div>`:
-        head+names+'<div class="scales" aria-hidden="true"><span>0<i>0,5 · azar</i>1</span><span>0 %<i>50 %</i>100 %</span></div>';
+        head+names+'<div class="scales" aria-hidden="true"><span>0 %<i>50 % · azar</i>100 %</span><span>0 %<i>50 %</i>100 %</span></div>';
     }
-    const note={intervals:'El AUROC resume todos los umbrales. El límite de falsas alarmas cambia el umbral y la proporción de episodios avisados.',
+    const note={intervals:'El AUROC es el porcentaje de veces que una ventana previa a un síncope recibe más riesgo que una de control. El 50 % equivale al azar. El límite de falsas alarmas cambia el umbral y la proporción de episodios avisados.',
       table:'El AUROC se mantiene al cambiar el límite. La mediana solo incluye episodios con aviso entre 30 y 300 s antes.',
       roc:'El punto amarillo marca el umbral elegido. Al cambiar el límite se mueve el punto sobre la misma curva ROC.',
-      intervals2:'El AUROC mide cómo ordena v2 las ventanas por nivel de riesgo. Al cambiar los minutos cambia el AUROC, pero no los avisados, porque v2 es un único modelo. Los avisados se cuentan antes de la doble comprobación.',
+      intervals2:'El AUROC es el porcentaje de veces que una ventana previa a un síncope recibe más riesgo que una de control. El 50 % equivale al azar. Al cambiar los minutos cambia el AUROC, pero no los avisados, porque v2 es un único modelo. Los avisados se cuentan antes de la doble comprobación.',
       table2:'v2 avisa cuando el riesgo sube frente al historial de la persona. La última fila es el modelo final completo. Los intervalos se estiman remuestreando personas.',
       roc2:'El punto amarillo es la regla de aviso de v2. No cae sobre la curva porque decide por la subida personal y la curva mide el nivel de riesgo.'};
     $('#plotNote').textContent=note[view];
@@ -241,8 +241,8 @@ export function observatory(data){
   function rateLabel(){return 'Avisados · '+(second()?'objetivo ':'≤ ')+limit+'/h'}
   function checkedRow(){
     const r=confirmation.rows[limit].supported,c=v2.rows[h+'/C'];
-    return `<tr><th scope="row">C + doble comprobación · modelo final</th><td data-field="Variables">${c.n}</td><td data-field="AUROC">${fmt(c.auc)}</td>
-      <td data-field="IC 95 %">${c.ic.map(x=>fmt(x)).join(' – ')}</td><td data-field="Falsas/h">${fmt(r.false_alarms/confirmation.hours,2)}</td>
+    return `<tr><th scope="row">C + doble comprobación · modelo final</th><td data-field="Variables">${c.n}</td><td data-field="AUROC">${percent(c.auc)}</td>
+      <td data-field="IC 95 %">${c.ic.map(percent).join(' – ')}</td><td data-field="Falsas/h">${fmt(r.false_alarms/confirmation.hours,2)}</td>
       <td data-field="Avisados"><strong>${percent(r.detected/r.positives)}</strong></td><td data-field="Mediana">${r.lead_median_s===null?'—':fmt(r.lead_median_s,1)+' s'}</td></tr>`;
   }
   function open(root){

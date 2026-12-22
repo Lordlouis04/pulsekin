@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const colors=['#ff9379','#81d5cb','#5fd8a7','#9bbfff','#ffb46e','#baa9ff'];
 const previousKey='pulsekin.rehearsal.previous';
 const duration=ms=>clock(ms/1000);
-const format=n=>Number.isFinite(n)?n.toLocaleString('es-ES',{minimumFractionDigits:3}):'—';
+const format=n=>Number.isFinite(n)?(100*n).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %':'—';
 const speakers=['Luis','Andrea','Luis','Luis','Andrea y Luis','Luis y Andrea'];
 
 export function material(data){
