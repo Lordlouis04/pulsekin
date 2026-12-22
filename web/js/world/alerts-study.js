@@ -28,7 +28,7 @@ export function compatibleStudy(s,data){
   }));
 }
 
-export function studyMarkup(s,{policy,profile,rate}){
+export function studyMarkup(s,{policy,profile,rate},compare=true){
   const key=keys[profile],row=s.results[key][policy],a=row[rate];
   const lead=a.lead_median_s;
   const markers=Array.from({length:s.episodes},(_,i)=>`<i class="${i<a.detected?'hit':''}"></i>`).join('');
@@ -38,7 +38,7 @@ export function studyMarkup(s,{policy,profile,rate}){
     <div role="group" aria-label="Objetivo de falsas alarmas por hora">Objetivo de falsas/h
       ${rates.map(r=>`<button data-rate="${r}" aria-pressed="${rate===r}">${r}</button>`).join('')}</div>
   </div>
-  <div class="study-grid">
+  <div class="study-grid${compare?'':' solo'}">
     <div class="study-card" role="status" aria-atomic="true">
       <span>Perfil ${key} · Aviso entre 30 s y 5 min antes</span>
       <div><strong>${pct(a.detected/s.episodes)}</strong> <b>${a.detected} de ${s.episodes} episodios</b></div>
@@ -46,13 +46,13 @@ export function studyMarkup(s,{policy,profile,rate}){
       <span>IC 95 % · ${a.ci95.map(pct).join(' – ')}</span>
       <div class="study-measures"><span><b>${fmt(a.fa_h,2)}</b> falsas/h</span><span><b>${lead===null?'—':fmt(lead,lead%1?1:0)+' s'}</b> margen mediano</span></div>
     </div>
-    <div class="study-list"><div><span>Señales acumuladas</span><span>Falsas/h</span><span>Avisados</span></div>
+    ${compare?`<div class="study-list"><div><span>Señales acumuladas</span><span>Falsas/h</span><span>Avisados</span></div>
       ${keys.map((k,i)=>{
         const m=s.results[k][policy][rate];
         return `<button data-signal="${i}" aria-pressed="${i===profile}"><span>${k} · ${names[i]}</span><span>${fmt(m.fa_h,2)}</span><strong>${pct(m.detected/s.episodes)}</strong>
           <i aria-hidden="true"><i style="width:${100*m.detected/s.episodes}%"></i></i></button>`;
       }).join('')}
-    </div>
+    </div>`:''}
   </div>
   <p class="study-note"><b>${a.false_alarms} avisos falsos en ${fmt(s.hours,2)} h de control.</b> ${a.negatives_alerted} de ${s.people-s.episodes} personas sin síncope recibieron algún aviso.</p>
   <p class="study-context">Mesa basculante · Instante estimado · ${key==='D'?'La presión también se usó para estimar el instante del síncope.':'Las señales de pulso se reconstruyeron a partir de la presión.'} Sin prueba en muñeca.</p>

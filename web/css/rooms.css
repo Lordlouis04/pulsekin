@@ -174,6 +174,11 @@
 #limit button{width:37px;min-height:35px;padding:4px;border-radius:11px;box-shadow:0 2px var(--ink)}
 #limit button:first-child{margin-left:4px}
 #limit button[aria-pressed=true]{background:#ffcf61}
+#profileTabs{display:flex;flex-wrap:wrap;gap:4px;width:fit-content;max-width:100%;margin-top:9px;padding:3px;border-radius:13px;background:#20344c17}
+#profileTabs[hidden]{display:none}
+#profileTabs button{background:transparent;box-shadow:none;border:0;min-height:34px;padding:5px clamp(7px,2vw,12px);border-radius:10px;font-size:14px}
+#profileTabs button[aria-pressed=true]{background:#fffdf6;box-shadow:0 1px 3px #20344c55}
+.study-grid.solo{grid-template-columns:1fr}
 #plot{padding-block:3px}
 #plot.intervals{--cols:26px minmax(195px,24%) 1fr 62px .85fr 75px}
 #plot .series,.metric-head,.scales{display:grid;grid-template-columns:var(--cols);align-items:center;gap:8px;padding:5px 12px}

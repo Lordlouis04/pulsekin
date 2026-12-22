@@ -75,14 +75,14 @@ export function detailWidth(lines){
   return Math.min(1,Math.max(1,Math.ceil(max*10))/10);
 }
 const tick=value=>fmt(100*value,Math.round(1000*value)%10?1:0)+'%';
-function rocChart(lines,selected,point,zoom){
-  const width=detailWidth(lines),end=zoom?width:1;
+function rocChart(lines,selected,point,zoom,shown=[0,1,2,3]){
+  const width=detailWidth(shown.map(i=>lines[i])),end=zoom?width:1;
   const axes=[0,.25,.5,.75,1].map(v=>{
     const x=52+414*v,y=200-v*182;
     return `<path stroke="#b8cbc8" d="M${x} 18V200M52 ${y}H466"/>
       <text x="${x}" y="218" text-anchor="middle">${tick(v*end)}</text><text x="44" y="${y+4}" text-anchor="end">${tick(v)}</text>`;
   }).join('');
-  const paths=[0,1,2,3].sort((a,b)=>(a===selected)-(b===selected)).map(i=>{
+  const paths=[...shown].sort((a,b)=>(a===selected)-(b===selected)).map(i=>{
     // Include all three exact points, even between two of the 201 grid samples.
     const samples=lines[i].tpr.slice(0,Math.round(200*end)+1).map((tpr,j)=>({fpr:j/200,tpr}));
     // The v2 rule is not a cutoff on its risk curve, so its points stay off the line.
@@ -112,6 +112,8 @@ export function observatory(data){
   const experiment={budget:4,repeated:false};
   const cloud={kind:'tsne',h:60,only:false},cloud2={kind:'risk',h:120,only:false};
   let scatter,loaded=false;
+  // The final model uses profile C. The other profiles stay behind a second tab.
+  let all=false;
   if(data)fetch('./data/dispersion.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
     if(compatibleScatter(d,data))scatter=d;
   }).catch(()=>{}).finally(()=>{
@@ -144,6 +146,8 @@ export function observatory(data){
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
   // Views ending in 2 belong to the final model and never read the first study.
   const second=()=>view.endsWith('2');
+  const shown=()=>second()&&!all?[2]:[0,1,2,3];
+  const active=()=>second()&&!all?2:profile;
   // v2 does not use estimated respiration.
   const name=i=>second()&&i===1?'+ variabilidad y forma de la onda':profiles[i];
   const rows=()=>second()?v2Rows(v2,study,limit,h):comparison(data,curves,h,limit);
@@ -155,23 +159,25 @@ export function observatory(data){
   }
   function readout(){
     if(['alerts','confirmation','scatter','map2'].includes(view)||(second()&&!v2))return;
-    const row=rows()[profile],{alarm,point}=row;
+    const picked=active(),row=rows()[picked],{alarm,point}=row;
     const metrics=[
       point&&'cut' in point?[fmt(point.cut),'Umbral de aviso']:[percent(row.auc),'AUROC'],
       [percent(alarm.sens),'Episodios avisados'],
       [fmt(alarm.fa,2),'Falsas alarmas/h'],
       [alarm.lead===null?'—':fmt(alarm.lead,1)+' s','Antelación mediana']
     ];
-    $('#readout').innerHTML='<b>Perfil '+keys[profile]+'<span>'+(second()?'Objetivo '+limit+'/h · sin doble comprobación':'Límite '+limit+'/h')+'</span></b>'+metrics.map(([val,label])=>
+    $('#readout').innerHTML='<b>Perfil '+keys[picked]+'<span>'+(second()?'Objetivo '+limit+'/h · sin doble comprobación':'Límite '+limit+'/h')+'</span></b>'+metrics.map(([val,label])=>
       `<div><strong>${val}</strong>${label}</div>`).join('');
-    for(const b of document.querySelectorAll('[data-profile]'))b.setAttribute('aria-pressed',String(+b.dataset.profile===profile));
+    for(const b of document.querySelectorAll('[data-profile]'))b.setAttribute('aria-pressed',String(+b.dataset.profile===picked));
     if(view==='roc')$('#curve').innerHTML=rocChart(Array.from(keys,k=>curves[h+'/'+k]),profile,point,zoom);
-    if(view==='roc2')$('#curve').innerHTML=rocChart(Array.from(keys,k=>v2.rows[h+'/'+k]),profile,point,zoom);
+    if(view==='roc2')$('#curve').innerHTML=rocChart(Array.from(keys,k=>v2.rows[h+'/'+k]),picked,point,zoom,shown());
   }
   function draw(){
     const plot=$('#plot'),final=second(),missing=final&&!v2;
     for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
-    for(const box of document.querySelectorAll('.studyBox'))box.classList.toggle('current',!!box.querySelector('[aria-pressed=true]'));
+    for(const box of document.querySelectorAll('.studyBox'))box.classList.toggle('current',!!box.querySelector('[data-view][aria-pressed=true]'));
+    $('#profileTabs').hidden=!(view==='alerts'||(final&&view!=='map2'));
+    for(const b of $('#profileTabs').querySelectorAll('button'))b.setAttribute('aria-pressed',String((b.dataset.all==='1')===all));
     const experimental=view==='alerts'||view==='confirmation'||view==='scatter'||view==='map2'||missing;
     for(const node of document.querySelectorAll('.dashboard .filters,#plot,#readout,#plotNote,#legacyMethod'))node.hidden=experimental;
     $('#study').hidden=!experimental;
@@ -201,7 +207,7 @@ export function observatory(data){
       return;
     }
     if(experimental){
-      $('#study').innerHTML=study?studyMarkup(study,settings):
+      $('#study').innerHTML=study?studyMarkup(study,all?settings:{...settings,profile:2},all):
         (ready?'Los avisos no están disponibles para este informe. Consulta las otras pestañas.':'Cargando los avisos…');
       return;
     }
@@ -211,20 +217,20 @@ export function observatory(data){
     if(shape==='table'){
       plot.innerHTML=`<div class="scroll" tabindex="0" role="region" aria-label="Tabla de resultados">
       <table><thead><tr><th>Perfil acumulativo</th><th>Variables</th><th>AUROC</th><th>IC 95 %</th><th>Falsas/h</th><th>Avisados</th><th>Mediana</th></tr></thead>
-      <tbody>${rr.map((r,i)=>{
-        const a=r.alarm;
+      <tbody>${shown().map(i=>{
+        const r=rr[i],a=r.alarm;
         return `<tr><th scope="row"><button class="rowLabel" data-profile="${i}">${keys[i]} · ${name(i)}</button></th>
           <td data-field="Variables">${r.n}</td><td data-field="AUROC">${percent(r.auc)}</td><td data-field="IC 95 %">${r.ic.map(percent).join(' – ')}</td>
           <td data-field="Falsas/h">${fmt(a.fa,2)}</td><td data-field="Avisados"><strong>${percent(a.sens)}</strong></td><td data-field="Mediana">${a.lead===null?'—':fmt(a.lead,1)+' s'}</td></tr>`;
       }).join('')}${final?checkedRow():''}</tbody></table></div>`;
     }else{
-      const names=rr.map(({auc,ic,alarm},i)=>`<button class="series" data-profile="${i}" style="--series:${colors[i]}">
+      const names=shown().map(i=>{const {auc,ic,alarm}=rr[i];return `<button class="series" data-profile="${i}" style="--series:${colors[i]}">
         <span class="letter">${keys[i]}</span><span>${name(i)}</span>
         ${shape==='intervals'?`<span class="range" aria-hidden="true"><i style="left:${100*ic[0]}%;width:${100*(ic[1]-ic[0])}%"></i>
         <b style="left:${100*auc}%"></b></span>`:''}
         <strong class="auc">${percent(auc)}</strong><span class="sr"> AUROC, intervalo de confianza del 95 % de ${ic.map(percent).join(' a ')}</span>
         <span class="coverage" aria-hidden="true"><i style="width:${100*alarm.sens}%"></i></span>
-        <strong class="covered">${percent(alarm.sens)}<span class="sr"> de episodios avisados</span></strong></button>`).join('');
+        <strong class="covered">${percent(alarm.sens)}<span class="sr"> de episodios avisados</span></strong></button>`}).join('');
       const head=`<div class="metric-head"><span>Perfil</span><span>AUROC${shape==='intervals'?' · IC 95 %':''}</span><span>${rateLabel()}</span></div>`;
       plot.innerHTML=shape==='roc'?`<div id="curve"></div><div class="rocLegend">${head}${names}</div>`:
         head+names+'<div class="scales" aria-hidden="true"><span>0 %<i>50 % · azar</i>100 %</span><span>0 %<i>50 %</i>100 %</span></div>';
@@ -256,7 +262,8 @@ export function observatory(data){
           <div class="choices"><button data-view="intervals">AUROC inicial</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="scatter">Dispersión</button></div></section>
         <section class="studyBox" aria-labelledby="finalStudy"><h4 id="finalStudy">2 · Modelo final v2 <span>El que usa la demo</span></h4>
           <p id="finalFigure"></p>
-          <div class="choices"><button data-view="confirmation">Resultado v2</button><button data-view="alerts">Avisos v2</button><button data-view="intervals2">AUROC v2</button><button data-view="roc2">Curvas ROC v2</button><button data-view="table2">Tabla v2</button><button data-view="map2">Dispersión v2</button></div></section>
+          <div class="choices"><button data-view="confirmation">Resultado v2</button><button data-view="alerts">Avisos v2</button><button data-view="intervals2">AUROC v2</button><button data-view="roc2">Curvas ROC v2</button><button data-view="table2">Tabla v2</button><button data-view="map2">Dispersión v2</button></div>
+          <div id="profileTabs" role="group" aria-label="Perfiles de v2"><button data-all="0">Perfil C · elegido</button><button data-all="1">Comparar perfiles</button></div></section>
         <details class="method" id="why" hidden></details>
         <div class="filters"><label id="horizonLabel">Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
         <div id="limit" role="group" aria-label="Falsas alarmas por hora"><span id="limitLabel">Máx. falsas alarmas/h</span>
@@ -292,8 +299,8 @@ export function observatory(data){
       if(view.startsWith('table')){draw();return}
       const rr=rows();
       $('#plot .metric-head span:last-child').textContent=rateLabel();
-      $('#plot').querySelectorAll('.series').forEach((item,i)=>{
-        const {sens}=rr[i].alarm;
+      $('#plot').querySelectorAll('.series').forEach(item=>{
+        const {sens}=rr[+item.dataset.profile].alarm;
         item.querySelector('.coverage i').style.width=100*sens+'%';
         item.querySelector('.covered').firstChild.data=percent(sens);
       });
@@ -322,6 +329,8 @@ export function observatory(data){
         draw();$('#study [data-'+field+'="'+value+'"]').focus({preventScroll:true});
         return;
       }
+      const scope=e.target.closest('[data-all]');
+      if(scope){all=scope.dataset.all==='1';if(!all)profile=settings.profile=2;draw();return}
       if(e.target.closest('#zoom-roc')){
         zoom=!zoom;readout();$('#zoom-roc')?.focus({preventScroll:true});return;
       }
@@ -332,7 +341,7 @@ export function observatory(data){
     compare();draw();
   }
   function restore(filters){
-    zoom=false;
+    zoom=false;all=false;
     ({h,limit,profile,view}=filters);
     Object.assign(cloud,{kind:'tsne',h:60,only:false},view==='scatter'&&filters.cloud);
     Object.assign(cloud2,{kind:'risk',h:120,only:false},view==='map2'&&filters.cloud);

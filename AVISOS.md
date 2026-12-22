@@ -97,5 +97,6 @@ AUROC v2, Curvas ROC v2, Tabla v2 y Dispersión v2 leen [los agregados](web/data
 - El 0,655 corresponde a la subida frente al historial personal, que decide el aviso.
 - Al contar como previas las ventanas a 1 o 5 min, el AUROC de C es 0,766 y 0,708. v2 es un único modelo y no se reentrena para cada horizonte, a diferencia del estudio inicial. Los avisados no cambian.
 - El punto de Curvas ROC v2 es la proporción de ventanas con la regla de aviso activa, antes de la doble comprobación. Queda fuera de la curva porque la regla usa la subida y la curva, el nivel.
+- Avisos, AUROC, Curvas ROC y Tabla de v2 muestran solo el perfil C. La subpestaña «Comparar perfiles» añade A, B y D.
 - Dispersión v2 incluye también t-SNE y Pulso y onda con el perfil C.
 - La vista Riesgo y subida ordena las 16.980 ventanas por riesgo y por subida. En la décima parte más alta de ambos, 132 de 939 ventanas (14,1 %) preceden a un síncope en 2 min o menos y proceden de 24 personas. La media es del 2,8 %.
