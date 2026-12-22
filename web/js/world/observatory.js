@@ -143,6 +143,8 @@ export function observatory(data){
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
   // Views ending in 2 belong to the final model and never read the first study.
   const second=()=>view.endsWith('2');
+  // v2 does not use estimated respiration.
+  const name=i=>second()&&i===1?'+ variabilidad y forma de la onda':profiles[i];
   const rows=()=>second()?v2Rows(v2,study,limit):comparison(data,curves,h,limit);
   function compare(){
     const both=headlines(data,confirmation,v2),b=both.final;
@@ -210,13 +212,13 @@ export function observatory(data){
       <table><thead><tr><th>Perfil acumulativo</th><th>Variables</th><th>AUROC</th><th>IC 95 %</th><th>Falsas/h</th><th>Avisados</th><th>Mediana</th></tr></thead>
       <tbody>${rr.map((r,i)=>{
         const a=r.alarm;
-        return `<tr><th scope="row"><button class="rowLabel" data-profile="${i}">${keys[i]} · ${profiles[i]}</button></th>
+        return `<tr><th scope="row"><button class="rowLabel" data-profile="${i}">${keys[i]} · ${name(i)}</button></th>
           <td data-field="Variables">${r.n}</td><td data-field="AUROC">${fmt(r.auc)}</td><td data-field="IC 95 %">${r.ic.map(x=>fmt(x)).join(' – ')}</td>
           <td data-field="Falsas/h">${fmt(a.fa,2)}</td><td data-field="Avisados"><strong>${percent(a.sens)}</strong></td><td data-field="Mediana">${a.lead===null?'—':fmt(a.lead,1)+' s'}</td></tr>`;
       }).join('')}${final?checkedRow():''}</tbody></table></div>`;
     }else{
       const names=rr.map(({auc,ic,alarm},i)=>`<button class="series" data-profile="${i}" style="--series:${colors[i]}">
-        <span class="letter">${keys[i]}</span><span>${profiles[i]}</span>
+        <span class="letter">${keys[i]}</span><span>${name(i)}</span>
         ${shape==='intervals'?`<span class="range" aria-hidden="true"><i style="left:${100*ic[0]}%;width:${100*(ic[1]-ic[0])}%"></i>
         <b style="left:${100*auc}%"></b></span>`:''}
         <strong class="auc">${fmt(auc)}</strong><span class="sr"> AUROC, intervalo de confianza del 95 % de ${ic.map(x=>fmt(x)).join(' a ')}</span>
