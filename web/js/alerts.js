@@ -86,6 +86,7 @@ export class Alerts {
         this.showBanner(3, t("l3_title"), audio.voiceText(app.witness.guided ? "n3_vigilar" : "n3_testigos"));
         app.urgent();
         this.startAlarm();
+        this.call(3, place);
         this.notifyCaregiverFaint(place);
         break;
       case "recovered":
@@ -121,14 +122,14 @@ export class Alerts {
     }
   }
 
-  // cuidador en nivel 3: SMS real (gasta menos que una llamada) o aviso simulado
+  // cuidador en nivel 3: además de la llamada, un SMS con el lugar
   async notifyCaregiverFaint(place) {
     const episode = this.episode;
     if (this.real) {
       const r = await this.api({kind: "sms", level: 3, place});
       if (episode !== this.episode) return;
       if (r.ok) this.log(`${t("sms_real")} → ${r.to}`, "ok");
-      else { this.log(`SMS ✗ ${r.error}. → ${t("phone_real")}`, "l3"); this.call(3, place); }
+      else this.log(`SMS ✗ ${r.error}`, "l3");
     } else {
       this.log(t("sms_sim"));
       this.smsBubble(place);
@@ -143,8 +144,9 @@ export class Alerts {
       if (episode !== this.episode) return;
       if (r.ok) {
         this.log(`📞 ${t("phone_real")} → ${r.to}`, "ok");
-        this.phoneCard(t("phone_real"), audio.voiceText(id, place));
-        setTimeout(() => { if (episode === this.episode) this.phone.classList.remove("show"); }, 15000);
+        this.phoneCard(t("phone_real"), audio.voiceText(id, place), level === 3 ? "l3" : "");
+        const card = this.card;
+        setTimeout(() => { if (card === this.card && episode === this.episode) this.phone.classList.remove("show"); }, 15000);
         return;
       }
       this.log(`📞 ✗ ${r.error} → ${t("phone_sim")}`, "l3");
@@ -154,6 +156,7 @@ export class Alerts {
   }
 
   phoneCard(status, text, cls = "") {
+    this.card = {};   // una llamada nueva sustituye a la anterior
     this.phone.className = `phone show ${cls}`;
     this.phone.querySelector(".ph-caller").textContent = t("phone_caller");
     this.phone.querySelector(".ph-status").textContent = status;
@@ -162,18 +165,19 @@ export class Alerts {
   async simPhone(id, place, cls) {
     const episode = this.episode;
     this.phoneCard(`${t("phone_in")} · ${t("phone_sim")}`, "", `ringing ${cls}`);
-    await audio.sfx("telefono_suena");
+    const card = this.card, live = () => card === this.card && episode === this.episode;
+    if (cls !== "l3") await audio.sfx("telefono_suena");   // en el nivel 3 no debe tapar las indicaciones al testigo
     await sleep(audio.state.enabled ? 2600 : 800);
-    if (episode !== this.episode) return;
+    if (!live()) return;
     this.phone.classList.remove("ringing");
     // el mensaje de la llamada NO suena por el ordenador (lo oye la familia en su móvil): solo se muestra el texto,
     // el tiempo justo para leerlo
     const txt = audio.voiceText(id, place);
     this.phone.querySelector(".ph-text").textContent = txt;
     await sleep(Math.min(14000, Math.max(5000, txt.split(/\s+/).length * 230)));
-    if (episode !== this.episode) return;
+    if (!live()) return;
     this.phone.querySelector(".ph-status").textContent = t("ended");
-    setTimeout(() => { if (episode === this.episode) this.phone.classList.remove("show"); }, 2500);
+    setTimeout(() => { if (live()) this.phone.classList.remove("show"); }, 2500);
   }
   smsBubble(place) {
     const episode = this.episode;

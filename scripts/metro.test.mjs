@@ -89,7 +89,7 @@ test('El ensayo bloquea llamadas y SMS aunque el formulario se restaure marcado'
   }
   assert.equal(request.mock.callCount(),0);
 
-  await t.test('Reiniciar invalida un SMS pendiente y evita la llamada de respaldo',async()=>{
+  await t.test('Reiniciar invalida un SMS pendiente y su fallo no repite la llamada',async()=>{
     const normal=new Alerts({practice:false});
     assert.equal(normal.real,true);
     let finish;
@@ -101,5 +101,15 @@ test('El ensayo bloquea llamadas y SMS aunque el formulario se restaure marcado'
     finish({ok:false});
     await pending;
     assert.equal(call.mock.callCount(),0);
+  });
+
+  await t.test('El desmayo hace una llamada y manda un SMS, sin duplicar la llamada si el SMS falla',async()=>{
+    const app={practice:false,place:'metro',witness:{start(){},guided:true},urgent(){}};
+    const alerts=new Alerts(app),sent=[];
+    alerts.api=async body=>{sent.push(body.kind+body.level);return {ok:false,error:'x'}};
+    for(const name of ['log','showBanner','startAlarm','simPhone'])alerts[name]=()=>{};
+    alerts.on({type:'alarm'});
+    await new Promise(r=>setTimeout(r,20));
+    assert.deepEqual(sent.sort(),['call3','sms3']);
   });
 });
