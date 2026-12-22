@@ -56,11 +56,11 @@ export function studyMarkup(s,{policy,profile,rate}){
   </div>
   <p class="study-note"><b>${a.false_alarms} avisos falsos en ${fmt(s.hours,2)} h de control.</b> ${a.negatives_alerted} de ${s.people-s.episodes} personas sin síncope recibieron algún aviso.</p>
   <p class="study-context">Mesa basculante · Instante estimado · ${key==='D'?'La presión también se usó para estimar el instante del síncope.':'Las señales de pulso se reconstruyeron a partir de la presión.'} Sin prueba en muñeca.</p>
-  <details class="method"><summary>Cómo se evaluaron los avisos · AUROC ${fmt(row.auroc_120s,3)} a 2 min</summary>
+  <details class="method"><summary>Cómo se evaluaron los avisos · AUROC del criterio «${policies[policy]}» ${fmt(row.auroc_120s,3)} a 2 min</summary>
     <p>Estudio retrospectivo exploratorio. Los autores identificaron los casos positivos en mesa basculante. El equipo estimó el instante de cada episodio a partir de las señales. Cada punto representa un episodio evaluable, agrupado según recibió aviso o no.</p>
     <p>«Nivel» usa la puntuación del modelo. «Cambio» mide cuánto ha subido frente al historial reciente de esa persona. «Nivel y cambio» promedia ambos. Se exigen dos lecturas seguidas sobre el umbral y 90 s sin actividad para volver a avisar.</p>
     <p>Contamos solo avisos nuevos de 30 a 300 s antes. Los que empiezan más de 5 min antes o en personas sin episodio son falsos. En ${a.lead_at_least_60_s} episodios el primer aviso útil llegó con al menos un minuto de margen. Hubo ${a.new_starts} avisos en total, incluidas repeticiones. La cifra por hora se calcula sobre el tiempo de control. La mediana solo incluye episodios avisados. El objetivo sirve para ajustar el umbral y puede diferir del resultado observado.</p>
     <p>Validación interna por persona en cinco grupos, repetida tres veces. Para cada grupo se ajustan el modelo y los umbrales con los demás. El intervalo de Wilson resume la incertidumbre del recuento. Se exploraron distintas estrategias en la misma cohorte. Falta validación externa.</p>
-    <small>v2 · Regresión logística. Resultado v2 muestra la doble comprobación. AUROC y ROC comparan los perfiles del primer estudio.</small>
+    <small>v2 · Regresión logística. Resultado v2 muestra la doble comprobación. AUROC v2 y Curvas ROC v2 usan el nivel de riesgo, antes de decidir el aviso.</small>
   </details>`;
 }

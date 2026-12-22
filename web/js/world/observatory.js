@@ -1,6 +1,7 @@
 import {compatibleScatter,drawScatter} from './scatter.js';
 import {compatibleConfirmation,confirmationMarkup} from './confirmation.js';
 import {compatibleStudy,studyMarkup} from './alerts-study.js';
+import {compatibleV2,drawMap,v2Rows} from './v2-views.js';
 import {profiles as inputs} from './profiles.js';
 const profiles=inputs.map(p=>p.label);
 const colors=inputs.map(p=>p.color);
@@ -43,10 +44,10 @@ export function compatible(roc,data){
 
 // Keep a common scale across all limits and profiles of this horizon.
 // Both studies side by side. Every figure comes from the loaded reports.
-export function headlines(data,c){
+export function headlines(data,c,v2){
   const row=data.watch.rows['120/C'],n=data.watch.con_sincope,a=row[4],r=c?.rows[4].supported;
   const first={hits:Math.round(a.sens*n),n,sens:a.sens,fa:a.fa,lead:a.lead,vars:row.n,auc:row.auc};
-  const final=r?{hits:r.detected,n,sens:r.detected/n,fa:r.false_alarms/c.hours,lead:r.lead_median_s,ci:r.ci95,
+  const final=r?{hits:r.detected,n,sens:r.detected/n,fa:r.false_alarms/c.hours,lead:r.lead_median_s,ci:r.ci95,auc:v2?.rows.C.auc,
     mean:r.checks.reduce((s,x)=>s+x[0],0)/r.checks.length/n,meanFa:r.checks.reduce((s,x)=>s+x[1],0)/r.checks.length/c.hours}:null;
   return {first,final};
 }
@@ -57,6 +58,7 @@ function whyMarkup({first:a,final:b}){
     ['Modelo','Gradient Boosting · '+a.vars+' características','Regresión logística regularizada · 155 características'],
     ['Cuándo avisa','El riesgo supera un umbral en dos lecturas','Sube frente al historial de la persona y pasa la doble comprobación'],
     ['Umbral','Elegido sobre las mismas predicciones que se evalúan','Elegido solo con los pacientes de entrenamiento'],
+    ...(b.auc?[['AUROC a 2 min',fmt(a.auc),fmt(b.auc)]]:[]),
     ['Avisados',a.hits+' de '+a.n+' · '+percent(a.sens),b.hits+' de '+b.n+' · '+percent(b.sens)],
     ['Falsas alarmas/h',fmt(a.fa,2),fmt(b.fa,2)],
     ['Antelación mediana',fmt(a.lead,0)+' s',fmt(b.lead,0)+' s']];
@@ -74,7 +76,7 @@ export function detailWidth(lines){
 }
 const tick=value=>fmt(100*value,Math.round(1000*value)%10?1:0)+'%';
 function rocChart(lines,selected,point,zoom){
-  const width=detailWidth(lines),end=zoom?width:1;
+  const width=point?detailWidth(lines):1,end=zoom&&point?width:1;
   const axes=[0,.25,.5,.75,1].map(v=>{
     const x=52+414*v,y=200-v*182;
     return `<path stroke="#b8cbc8" d="M${x} 18V200M52 ${y}H466"/>
@@ -83,29 +85,29 @@ function rocChart(lines,selected,point,zoom){
   const paths=[0,1,2,3].sort((a,b)=>(a===selected)-(b===selected)).map(i=>{
     // Include all three exact points, even between two of the 201 grid samples.
     const samples=lines[i].tpr.slice(0,Math.round(200*end)+1).map((tpr,j)=>({fpr:j/200,tpr}));
-    samples.push(...Object.values(lines[i].points));
+    samples.push(...Object.values(lines[i].points??{}));
     samples.sort((a,b)=>a.fpr-b.fpr||a.tpr-b.tpr);
     const points=samples.map(p=>(52+p.fpr*414/end).toFixed(2)+','+(200-182*p.tpr).toFixed(2)).join(' ');
     return `<polyline points="52,200 ${points}" stroke="${colors[i]}" stroke-width="${i===selected?3.7:2}" opacity="${i===selected?1:.48}"/>`;
   }).join('');
-  const x=52+414*point.fpr/end,y=200-182*point.tpr;
-  const info='Falsos positivos '+percent(point.fpr)+' · Sensibilidad '+percent(point.tpr);
+  const x=point?52+414*point.fpr/end:0,y=point?200-182*point.tpr:0;
+  const info=!point?'AUROC '+fmt(lines[selected].auc):'Falsos positivos '+percent(point.fpr)+' · Sensibilidad '+percent(point.tpr);
   return `<svg class="roc" role="img" aria-label="Curvas ROC por ventana hasta ${tick(end)} de falsos positivos. Perfil ${keys[selected]}. ${info}" viewBox="-12 0 508 245">
     <g class="axisLabels">${axes}<text x="259" y="238" text-anchor="middle">Tasa de falsos positivos</text>
       <text transform="translate(-1 109) rotate(-90)" text-anchor="middle">Sensibilidad</text></g>
     <path d="M52 200L466 ${200-182*end}" stroke="#718591" stroke-width="1.4" stroke-dasharray="5 6"/>${paths}
-    <g class="operating" transform="translate(${x} ${y})">
+    ${!point?'</svg>':`<g class="operating" transform="translate(${x} ${y})">
       <path d="M${52-x} 0H0V${200-y}" stroke="#162843" stroke-dasharray="3 4" stroke-width="1.8"/>
       <circle r="10" fill="white"/><circle r="7" stroke-width="3" stroke="#18253f" fill="#ffce5e"/>
     </g></svg><div class="curve-foot"><div class="point-label">${info}</div>
     ${width<1?`<button id="zoom-roc" aria-pressed="${zoom}" title="Cambiar la escala de falsos positivos">
     <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M6 10h8${zoom?'':'M10 6v8'}"/></svg>
-    ${zoom?'Ver todo':'0–'+tick(width)}</button>`:''}</div>`;
+    ${zoom?'Ver todo':'0–'+tick(width)}</button>`:''}</div>`}`;
 }
 
 export function observatory(data){
   let h=120,limit=4,profile=2,view='confirmation',curves,waitingForRoc=false,zoom=false;
-  let study=null,ready=false,confirmation=null,checked=false;
+  let study=null,ready=false,confirmation=null,checked=false,v2=null,cell=null;
   const experiment={budget:4,repeated:false};
   const cloud={kind:'tsne',h:60,only:false};
   let scatter,loaded=false;
@@ -123,10 +125,12 @@ export function observatory(data){
     if(view==='alerts'&&$('#study'))draw();
     const d=await fetch('./data/confirmacion.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);
     if(await compatibleConfirmation(d,study,text))confirmation=d;
+    const e=await fetch('./data/v2.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);
+    if(compatibleV2(e,study,confirmation))v2=e;
     if($('#why'))compare();
   }).catch(()=>{}).finally(()=>{
     checked=true;ready=true;
-    if($('#study')&&(view==='confirmation'||(view==='alerts'&&!study)))draw();
+    if($('#study')&&(view==='confirmation'||second()||(view==='alerts'&&!study)))draw();
   });
   if(data)fetch('./data/roc.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(roc=>{
     if(!compatible(roc,data))return;
@@ -137,15 +141,17 @@ export function observatory(data){
       if($('#rocView'))draw();
     }else if($('#rocView'))readout();
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
-  const rows=()=>comparison(data,curves,h,limit);
+  // Views ending in 2 belong to the final model and never read the first study.
+  const second=()=>view.endsWith('2');
+  const rows=()=>second()?v2Rows(v2,study,limit):comparison(data,curves,h,limit);
   function compare(){
-    const both=headlines(data,confirmation),b=both.final;
+    const both=headlines(data,confirmation,v2),b=both.final;
     $('#finalFigure').innerHTML=b?`<strong>${percent(b.sens)}</strong> avisados · ${fmt(b.fa,2)} falsas/h<small>Media de 10 repartos · ${percent(b.mean)}</small>`:'';
     $('#why').innerHTML=whyMarkup(both);
     $('#why').hidden=!b;
   }
   function readout(){
-    if(view==='alerts'||view==='confirmation'||view==='scatter')return;
+    if(['alerts','confirmation','scatter','map2'].includes(view)||(second()&&!v2))return;
     const row=rows()[profile],{alarm,point}=row;
     const metrics=[
       point?[fmt(point.cut),'Umbral de aviso']:[fmt(row.auc),'AUROC'],
@@ -153,24 +159,36 @@ export function observatory(data){
       [fmt(alarm.fa,2),'Falsas alarmas/h'],
       [alarm.lead===null?'—':fmt(alarm.lead,1)+' s','Antelación mediana']
     ];
-    $('#readout').innerHTML='<b>Perfil '+keys[profile]+'<span>Límite '+limit+'/h</span></b>'+metrics.map(([val,label])=>
+    $('#readout').innerHTML='<b>Perfil '+keys[profile]+'<span>'+(second()?'Objetivo '+limit+'/h · sin doble comprobación':'Límite '+limit+'/h')+'</span></b>'+metrics.map(([val,label])=>
       `<div><strong>${val}</strong>${label}</div>`).join('');
     for(const b of document.querySelectorAll('[data-profile]'))b.setAttribute('aria-pressed',String(+b.dataset.profile===profile));
     if(view==='roc')$('#curve').innerHTML=rocChart(Array.from(keys,k=>curves[h+'/'+k]),profile,point,zoom);
+    if(view==='roc2')$('#curve').innerHTML=rocChart(Array.from(keys,k=>v2.rows[k]),profile);
   }
   function draw(){
-    const rr=rows();
-    const plot=$('#plot');
+    const plot=$('#plot'),final=second(),missing=final&&!v2;
     for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
     for(const box of document.querySelectorAll('.studyBox'))box.classList.toggle('current',!!box.querySelector('[aria-pressed=true]'));
-    const experimental=view==='alerts'||view==='confirmation'||view==='scatter';
+    const experimental=view==='alerts'||view==='confirmation'||view==='scatter'||view==='map2'||missing;
     for(const node of document.querySelectorAll('.dashboard .filters,#plot,#readout,#plotNote,#legacyMethod'))node.hidden=experimental;
     $('#study').hidden=!experimental;
+    if(final)$('#legacyMethod').hidden=true;
+    $('#horizonLabel').hidden=final;
+    $('#limitLabel').textContent=final?'Objetivo de falsas/h':'Máx. falsas alarmas/h';
     $('.dashIntro h3').textContent=experimental?'Modelo final v2 · ¿Cuántos episodios avisamos?':'Estudio inicial · ¿Qué aporta cada señal?';
     if(view==='scatter'){
       $('.dashIntro h3').textContent='Estudio inicial · ¿Dónde se mezclan las señales?';
       if(scatter)drawScatter($('#study'),scatter,data.watch,cloud);
       else $('#study').textContent=loaded?'Falta la dispersión de este informe. Las demás vistas siguen disponibles.':'Cargando la dispersión…';
+      return;
+    }
+    if(missing){
+      $('#study').textContent=checked?'Faltan las curvas de v2 para este informe. Las demás vistas siguen disponibles.':'Cargando las curvas de v2…';
+      return;
+    }
+    if(view==='map2'){
+      $('.dashIntro h3').textContent='Modelo final v2 · ¿Dónde se concentra el riesgo?';
+      drawMap($('#study'),v2,cell,c=>{cell=c;});
       return;
     }
     if(view==='confirmation'){
@@ -184,8 +202,10 @@ export function observatory(data){
         (ready?'Los avisos no están disponibles para este informe. Consulta las otras pestañas.':'Cargando los avisos…');
       return;
     }
-    plot.className=view;
-    if(view==='table'){
+    const rr=rows(),shape=view.replace('2','');
+    if(final)$('.dashIntro h3').textContent='Modelo final v2 · ¿Cómo ordena el riesgo?';
+    plot.className=shape;
+    if(shape==='table'){
       plot.innerHTML=`<div class="scroll" tabindex="0" role="region" aria-label="Tabla de resultados">
       <table><thead><tr><th>Perfil acumulativo</th><th>Variables</th><th>AUROC</th><th>IC 95 %</th><th>Falsas/h</th><th>Avisados</th><th>Mediana</th></tr></thead>
       <tbody>${rr.map((r,i)=>{
@@ -193,24 +213,34 @@ export function observatory(data){
         return `<tr><th scope="row"><button class="rowLabel" data-profile="${i}">${keys[i]} · ${profiles[i]}</button></th>
           <td data-field="Variables">${r.n}</td><td data-field="AUROC">${fmt(r.auc)}</td><td data-field="IC 95 %">${r.ic.map(x=>fmt(x)).join(' – ')}</td>
           <td data-field="Falsas/h">${fmt(a.fa,2)}</td><td data-field="Avisados"><strong>${percent(a.sens)}</strong></td><td data-field="Mediana">${a.lead===null?'—':fmt(a.lead,1)+' s'}</td></tr>`;
-      }).join('')}</tbody></table></div>`;
+      }).join('')}${final?checkedRow():''}</tbody></table></div>`;
     }else{
       const names=rr.map(({auc,ic,alarm},i)=>`<button class="series" data-profile="${i}" style="--series:${colors[i]}">
         <span class="letter">${keys[i]}</span><span>${profiles[i]}</span>
-        ${view==='intervals'?`<span class="range" aria-hidden="true"><i style="left:${100*ic[0]}%;width:${100*(ic[1]-ic[0])}%"></i>
+        ${shape==='intervals'?`<span class="range" aria-hidden="true"><i style="left:${100*ic[0]}%;width:${100*(ic[1]-ic[0])}%"></i>
         <b style="left:${100*auc}%"></b></span>`:''}
         <strong class="auc">${fmt(auc)}</strong><span class="sr"> AUROC, intervalo de confianza del 95 % de ${ic.map(x=>fmt(x)).join(' a ')}</span>
         <span class="coverage" aria-hidden="true"><i style="width:${100*alarm.sens}%"></i></span>
         <strong class="covered">${percent(alarm.sens)}<span class="sr"> de episodios avisados</span></strong></button>`).join('');
-      const head=`<div class="metric-head"><span>Perfil</span><span>AUROC${view==='intervals'?' · IC 95 %':''}</span><span>Avisados · ≤ ${limit}/h</span></div>`;
-      plot.innerHTML=view==='roc'?`<div id="curve"></div><div class="rocLegend">${head}${names}</div>`:
+      const head=`<div class="metric-head"><span>Perfil</span><span>AUROC${shape==='intervals'?' · IC 95 %':''}</span><span>${rateLabel()}</span></div>`;
+      plot.innerHTML=shape==='roc'?`<div id="curve"></div><div class="rocLegend">${head}${names}</div>`:
         head+names+'<div class="scales" aria-hidden="true"><span>0<i>0,5 · azar</i>1</span><span>0 %<i>50 %</i>100 %</span></div>';
     }
     const note={intervals:'El AUROC resume todos los umbrales. El límite de falsas alarmas cambia el umbral y la proporción de episodios avisados.',
       table:'El AUROC se mantiene al cambiar el límite. La mediana solo incluye episodios con aviso entre 30 y 300 s antes.',
-      roc:'El punto amarillo marca el umbral elegido. Al cambiar el límite se mueve el punto sobre la misma curva ROC.'};
+      roc:'El punto amarillo marca el umbral elegido. Al cambiar el límite se mueve el punto sobre la misma curva ROC.',
+      intervals2:'El AUROC mide cómo ordena v2 las ventanas por nivel de riesgo a 2 min. El modelo final usa el perfil C. Los avisados se cuentan aquí antes de la doble comprobación.',
+      table2:'v2 avisa cuando el riesgo sube frente al historial de la persona. La última fila es el modelo final completo. Los intervalos se estiman remuestreando personas.',
+      roc2:'Las curvas usan el nivel de riesgo. No hay un punto de aviso sobre ellas porque v2 avisa por la subida personal, con un umbral para cada grupo de evaluación.'};
     $('#plotNote').textContent=note[view];
     readout();
+  }
+  function rateLabel(){return 'Avisados · '+(second()?'objetivo ':'≤ ')+limit+'/h'}
+  function checkedRow(){
+    const r=confirmation.rows[limit].supported,c=v2.rows.C;
+    return `<tr><th scope="row">C + doble comprobación · modelo final</th><td data-field="Variables">${c.n}</td><td data-field="AUROC">${fmt(c.auc)}</td>
+      <td data-field="IC 95 %">${c.ic.map(x=>fmt(x)).join(' – ')}</td><td data-field="Falsas/h">${fmt(r.false_alarms/confirmation.hours,2)}</td>
+      <td data-field="Avisados"><strong>${percent(r.detected/r.positives)}</strong></td><td data-field="Mediana">${r.lead_median_s===null?'—':fmt(r.lead_median_s,1)+' s'}</td></tr>`;
   }
   function open(root){
     const w=data.watch,{first}=headlines(data);
@@ -223,10 +253,10 @@ export function observatory(data){
           <div class="choices"><button data-view="intervals">AUROC inicial</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="scatter">Dispersión</button></div></section>
         <section class="studyBox" aria-labelledby="finalStudy"><h4 id="finalStudy">2 · Modelo final v2 <span>El que usa la demo</span></h4>
           <p id="finalFigure"></p>
-          <div class="choices"><button data-view="confirmation">Resultado v2</button><button data-view="alerts">Avisos v2</button></div></section>
+          <div class="choices"><button data-view="confirmation">Resultado v2</button><button data-view="alerts">Avisos v2</button><button data-view="intervals2">AUROC v2</button><button data-view="roc2">Curvas ROC v2</button><button data-view="table2">Tabla v2</button><button data-view="map2">Dispersión v2</button></div></section>
         <details class="method" id="why" hidden></details>
-        <div class="filters"><label>Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
-        <div id="limit" role="group" aria-label="Máximo de falsas alarmas por hora">Máx. falsas alarmas/h
+        <div class="filters"><label id="horizonLabel">Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
+        <div id="limit" role="group" aria-label="Falsas alarmas por hora"><span id="limitLabel">Máx. falsas alarmas/h</span>
           ${limits.map(n=>`<button data-limit="${n}" aria-pressed="${n===limit}">${n}</button>`).join('')}</div></div>
       </div>
       <div id="study" hidden></div>
@@ -252,9 +282,9 @@ export function observatory(data){
       if(!b||limit===+b.dataset.limit)return;
       limit=+b.dataset.limit;
       for(const item of $('#limit').querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===b));
-      if(view==='table'){draw();return}
+      if(view.startsWith('table')){draw();return}
       const rr=rows();
-      $('#plot .metric-head span:last-child').textContent='Avisados · ≤ '+limit+'/h';
+      $('#plot .metric-head span:last-child').textContent=rateLabel();
       $('#plot').querySelectorAll('.series').forEach((item,i)=>{
         const {sens}=rr[i].alarm;
         item.querySelector('.coverage i').style.width=100*sens+'%';

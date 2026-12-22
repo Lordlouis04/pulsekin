@@ -28,7 +28,7 @@ export function parseTicket(raw,now=Date.now()){
        (t.mode==='free'&&(t.running||t.elapsed!==0)))return null;
     const {h,limit,profile,view}=t.filters;
     if(![60,120,300].includes(h)||![1,2,4].includes(limit)||![0,1,2,3].includes(profile)||
-       !['intervals','roc','table','alerts','confirmation','scatter'].includes(view))return null;
+       !['intervals','roc','table','alerts','confirmation','scatter','intervals2','roc2','table2','map2'].includes(view))return null;
     const cloud=t.filters.cloud;
     if(view==='scatter'&&(!['signals','tsne'].includes(cloud?.kind)||![60,120,300].includes(cloud.h)||typeof cloud.only!=='boolean'))return null;
     const {budget,repeated}=t.filters;

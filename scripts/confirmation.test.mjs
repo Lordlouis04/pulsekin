@@ -66,3 +66,17 @@ test('presenta el estudio inicial y v2 con las cifras de sus informes',async()=>
   assert.equal((100*final.mean).toFixed(1),'63.6');
   assert.equal(headlines(report,null).final,null);
 });
+
+test('v2 tiene vistas propias que coinciden con sus informes',async()=>{
+  const {compatibleV2,v2Rows}=await import('../web/js/world/v2-views.js');
+  const v2=JSON.parse(read('v2')),alerts=JSON.parse(read('avisos'));
+  assert(compatibleV2(v2,alerts,d));
+  assert(!compatibleV2({...v2,sourceHash:'x'},alerts,d));
+  assert(!compatibleV2({...v2,before:v2.before+1},alerts,d));
+  const c=v2Rows(v2,alerts,4)[2];
+  assert.deepEqual([c.n,c.auc,Math.round(c.alarm.sens*42),c.alarm.fa.toFixed(2)],[155,.758,30,'3.34']);
+  for(const view of ['intervals2','roc2','table2','map2']){
+    const filters={view,profile:2,h:120,limit:4};
+    assert.deepEqual(parseTicket(JSON.stringify({version:1,mode:'free',running:false,elapsed:0,savedAt:Date.now(),stop:4,filters})).filters,filters);
+  }
+});

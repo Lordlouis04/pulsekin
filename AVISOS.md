@@ -88,3 +88,11 @@ La doble comprobación reduce las falsas en los diez repartos. En cuatro iguala 
 Se probaron también ventanas de persistencia, filtros de calidad, descriptores de la onda y alternativas de regresión en la cohorte original. Las repeticiones comprueban estabilidad frente al reparto y siguen siendo una validación interna. El AUROC de la puntuación original no cambia al filtrar notificaciones. El simulador y Twilio aplican esta regla a señales sintéticas y no aportan datos a estas cifras.
 
 [Reproducir la comparación](MUNDO.md#comparar-filtros-de-avisos).
+
+## Vistas de v2 en el Observatorio
+
+AUROC v2, Curvas ROC v2, Tabla v2 y Dispersión v2 leen [los agregados](web/data/v2.json), que se regeneran con `python scripts/export_v2_curves.py`. El exportador se detiene si el AUROC no coincide con `avisos.json`.
+
+- El AUROC del nivel de riesgo de v2 con el perfil C es 0,758 (IC 95 %, 0,698–0,817, remuestreando personas), frente al 0,722 del estudio inicial. No se ha comprobado si la diferencia es significativa.
+- El 0,655 corresponde a la subida frente al historial personal, que decide el aviso.
+- La dispersión ordena las 16.980 ventanas por riesgo y por subida. En la décima parte más alta de ambos, 132 de 939 ventanas (14,1 %) preceden a un síncope en 2 min o menos y proceden de 24 personas. La media es del 2,8 %.
