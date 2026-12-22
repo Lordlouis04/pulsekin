@@ -334,7 +334,7 @@
 .review a{color:#006966;text-decoration:underline;font-weight:700}
 .review[open]{padding-bottom:14px}
 #compareWatch{font-size:15px}
-[hidden]#horizonLabel{display:none}
+#mapInfo{margin-bottom:6px}
 .cloudPlot circle[data-c]{cursor:pointer}
 .mapKey{display:flex;align-items:center;justify-content:center;gap:8px;color:white;font-size:13px;font-weight:650}
 .mapKey i{width:110px;height:10px;border-radius:5px}

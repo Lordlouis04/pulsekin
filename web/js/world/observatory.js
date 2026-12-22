@@ -1,7 +1,7 @@
 import {compatibleScatter,drawScatter} from './scatter.js';
 import {compatibleConfirmation,confirmationMarkup} from './confirmation.js';
 import {compatibleStudy,studyMarkup} from './alerts-study.js';
-import {compatibleV2,drawMap,v2Rows} from './v2-views.js';
+import {compatibleV2,drawClouds,v2Rows} from './v2-views.js';
 import {profiles as inputs} from './profiles.js';
 const profiles=inputs.map(p=>p.label);
 const colors=inputs.map(p=>p.color);
@@ -47,7 +47,7 @@ export function compatible(roc,data){
 export function headlines(data,c,v2){
   const row=data.watch.rows['120/C'],n=data.watch.con_sincope,a=row[4],r=c?.rows[4].supported;
   const first={hits:Math.round(a.sens*n),n,sens:a.sens,fa:a.fa,lead:a.lead,vars:row.n,auc:row.auc};
-  const final=r?{hits:r.detected,n,sens:r.detected/n,fa:r.false_alarms/c.hours,lead:r.lead_median_s,ci:r.ci95,auc:v2?.rows.C.auc,
+  const final=r?{hits:r.detected,n,sens:r.detected/n,fa:r.false_alarms/c.hours,lead:r.lead_median_s,ci:r.ci95,auc:v2?.rows['120/C'].auc,
     mean:r.checks.reduce((s,x)=>s+x[0],0)/r.checks.length/n,meanFa:r.checks.reduce((s,x)=>s+x[1],0)/r.checks.length/c.hours}:null;
   return {first,final};
 }
@@ -76,7 +76,7 @@ export function detailWidth(lines){
 }
 const tick=value=>fmt(100*value,Math.round(1000*value)%10?1:0)+'%';
 function rocChart(lines,selected,point,zoom){
-  const width=point?detailWidth(lines):1,end=zoom&&point?width:1;
+  const width=detailWidth(lines),end=zoom?width:1;
   const axes=[0,.25,.5,.75,1].map(v=>{
     const x=52+414*v,y=200-v*182;
     return `<path stroke="#b8cbc8" d="M${x} 18V200M52 ${y}H466"/>
@@ -85,31 +85,32 @@ function rocChart(lines,selected,point,zoom){
   const paths=[0,1,2,3].sort((a,b)=>(a===selected)-(b===selected)).map(i=>{
     // Include all three exact points, even between two of the 201 grid samples.
     const samples=lines[i].tpr.slice(0,Math.round(200*end)+1).map((tpr,j)=>({fpr:j/200,tpr}));
-    samples.push(...Object.values(lines[i].points??{}));
+    // The v2 rule is not a cutoff on its risk curve, so its points stay off the line.
+    if('cut' in lines[i].points[1])samples.push(...Object.values(lines[i].points));
     samples.sort((a,b)=>a.fpr-b.fpr||a.tpr-b.tpr);
     const points=samples.map(p=>(52+p.fpr*414/end).toFixed(2)+','+(200-182*p.tpr).toFixed(2)).join(' ');
     return `<polyline points="52,200 ${points}" stroke="${colors[i]}" stroke-width="${i===selected?3.7:2}" opacity="${i===selected?1:.48}"/>`;
   }).join('');
-  const x=point?52+414*point.fpr/end:0,y=point?200-182*point.tpr:0;
-  const info=!point?'AUROC '+fmt(lines[selected].auc):'Falsos positivos '+percent(point.fpr)+' · Sensibilidad '+percent(point.tpr);
+  const x=52+414*point.fpr/end,y=200-182*point.tpr;
+  const info='Falsos positivos '+percent(point.fpr)+' · Sensibilidad '+percent(point.tpr);
   return `<svg class="roc" role="img" aria-label="Curvas ROC por ventana hasta ${tick(end)} de falsos positivos. Perfil ${keys[selected]}. ${info}" viewBox="-12 0 508 245">
     <g class="axisLabels">${axes}<text x="259" y="238" text-anchor="middle">Tasa de falsos positivos</text>
       <text transform="translate(-1 109) rotate(-90)" text-anchor="middle">Sensibilidad</text></g>
     <path d="M52 200L466 ${200-182*end}" stroke="#718591" stroke-width="1.4" stroke-dasharray="5 6"/>${paths}
-    ${!point?'</svg>':`<g class="operating" transform="translate(${x} ${y})">
+    <g class="operating" transform="translate(${x} ${y})">
       <path d="M${52-x} 0H0V${200-y}" stroke="#162843" stroke-dasharray="3 4" stroke-width="1.8"/>
       <circle r="10" fill="white"/><circle r="7" stroke-width="3" stroke="#18253f" fill="#ffce5e"/>
     </g></svg><div class="curve-foot"><div class="point-label">${info}</div>
     ${width<1?`<button id="zoom-roc" aria-pressed="${zoom}" title="Cambiar la escala de falsos positivos">
     <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M6 10h8${zoom?'':'M10 6v8'}"/></svg>
-    ${zoom?'Ver todo':'0–'+tick(width)}</button>`:''}</div>`}`;
+    ${zoom?'Ver todo':'0–'+tick(width)}</button>`:''}</div>`;
 }
 
 export function observatory(data){
   let h=120,limit=4,profile=2,view='confirmation',curves,waitingForRoc=false,zoom=false;
-  let study=null,ready=false,confirmation=null,checked=false,v2=null,cell=null;
+  let study=null,ready=false,confirmation=null,checked=false,v2=null;
   const experiment={budget:4,repeated:false};
-  const cloud={kind:'tsne',h:60,only:false};
+  const cloud={kind:'tsne',h:60,only:false},cloud2={kind:'risk',h:120,only:false};
   let scatter,loaded=false;
   if(data)fetch('./data/dispersion.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{
     if(compatibleScatter(d,data))scatter=d;
@@ -145,7 +146,7 @@ export function observatory(data){
   const second=()=>view.endsWith('2');
   // v2 does not use estimated respiration.
   const name=i=>second()&&i===1?'+ variabilidad y forma de la onda':profiles[i];
-  const rows=()=>second()?v2Rows(v2,study,limit):comparison(data,curves,h,limit);
+  const rows=()=>second()?v2Rows(v2,study,limit,h):comparison(data,curves,h,limit);
   function compare(){
     const both=headlines(data,confirmation,v2),b=both.final;
     $('#finalFigure').innerHTML=b?`<strong>${percent(b.sens)}</strong> avisados · ${fmt(b.fa,2)} falsas/h<small>Media de 10 repartos · ${percent(b.mean)}</small>`:'';
@@ -156,7 +157,7 @@ export function observatory(data){
     if(['alerts','confirmation','scatter','map2'].includes(view)||(second()&&!v2))return;
     const row=rows()[profile],{alarm,point}=row;
     const metrics=[
-      point?[fmt(point.cut),'Umbral de aviso']:[fmt(row.auc),'AUROC'],
+      point&&'cut' in point?[fmt(point.cut),'Umbral de aviso']:[fmt(row.auc),'AUROC'],
       [percent(alarm.sens),'Episodios avisados'],
       [fmt(alarm.fa,2),'Falsas alarmas/h'],
       [alarm.lead===null?'—':fmt(alarm.lead,1)+' s','Antelación mediana']
@@ -165,7 +166,7 @@ export function observatory(data){
       `<div><strong>${val}</strong>${label}</div>`).join('');
     for(const b of document.querySelectorAll('[data-profile]'))b.setAttribute('aria-pressed',String(+b.dataset.profile===profile));
     if(view==='roc')$('#curve').innerHTML=rocChart(Array.from(keys,k=>curves[h+'/'+k]),profile,point,zoom);
-    if(view==='roc2')$('#curve').innerHTML=rocChart(Array.from(keys,k=>v2.rows[k]),profile);
+    if(view==='roc2')$('#curve').innerHTML=rocChart(Array.from(keys,k=>v2.rows[h+'/'+k]),profile,point,zoom);
   }
   function draw(){
     const plot=$('#plot'),final=second(),missing=final&&!v2;
@@ -175,12 +176,12 @@ export function observatory(data){
     for(const node of document.querySelectorAll('.dashboard .filters,#plot,#readout,#plotNote,#legacyMethod'))node.hidden=experimental;
     $('#study').hidden=!experimental;
     if(final)$('#legacyMethod').hidden=true;
-    $('#horizonLabel').hidden=final;
+    $('#v2Method').hidden=!final||experimental;
     $('#limitLabel').textContent=final?'Objetivo de falsas/h':'Máx. falsas alarmas/h';
     $('.dashIntro h3').textContent=experimental?'Modelo final v2 · ¿Cuántos episodios avisamos?':'Estudio inicial · ¿Qué aporta cada señal?';
     if(view==='scatter'){
       $('.dashIntro h3').textContent='Estudio inicial · ¿Dónde se mezclan las señales?';
-      if(scatter)drawScatter($('#study'),scatter,data.watch,cloud);
+      if(scatter)drawScatter($('#study'),scatter,data.watch.rows['120/B'].n,cloud);
       else $('#study').textContent=loaded?'Falta la dispersión de este informe. Las demás vistas siguen disponibles.':'Cargando la dispersión…';
       return;
     }
@@ -190,7 +191,7 @@ export function observatory(data){
     }
     if(view==='map2'){
       $('.dashIntro h3').textContent='Modelo final v2 · ¿Dónde se concentra el riesgo?';
-      drawMap($('#study'),v2,cell,c=>{cell=c;});
+      drawClouds($('#study'),v2,cloud2);
       return;
     }
     if(view==='confirmation'){
@@ -231,15 +232,15 @@ export function observatory(data){
     const note={intervals:'El AUROC resume todos los umbrales. El límite de falsas alarmas cambia el umbral y la proporción de episodios avisados.',
       table:'El AUROC se mantiene al cambiar el límite. La mediana solo incluye episodios con aviso entre 30 y 300 s antes.',
       roc:'El punto amarillo marca el umbral elegido. Al cambiar el límite se mueve el punto sobre la misma curva ROC.',
-      intervals2:'El AUROC mide cómo ordena v2 las ventanas por nivel de riesgo a 2 min. El modelo final usa el perfil C. Los avisados se cuentan aquí antes de la doble comprobación.',
+      intervals2:'El AUROC mide cómo ordena v2 las ventanas por nivel de riesgo. Al cambiar los minutos cambia el AUROC, pero no los avisados, porque v2 es un único modelo. Los avisados se cuentan antes de la doble comprobación.',
       table2:'v2 avisa cuando el riesgo sube frente al historial de la persona. La última fila es el modelo final completo. Los intervalos se estiman remuestreando personas.',
-      roc2:'Las curvas usan el nivel de riesgo. No hay un punto de aviso sobre ellas porque v2 avisa por la subida personal, con un umbral para cada grupo de evaluación.'};
+      roc2:'El punto amarillo es la regla de aviso de v2. No cae sobre la curva porque decide por la subida personal y la curva mide el nivel de riesgo.'};
     $('#plotNote').textContent=note[view];
     readout();
   }
   function rateLabel(){return 'Avisados · '+(second()?'objetivo ':'≤ ')+limit+'/h'}
   function checkedRow(){
-    const r=confirmation.rows[limit].supported,c=v2.rows.C;
+    const r=confirmation.rows[limit].supported,c=v2.rows[h+'/C'];
     return `<tr><th scope="row">C + doble comprobación · modelo final</th><td data-field="Variables">${c.n}</td><td data-field="AUROC">${fmt(c.auc)}</td>
       <td data-field="IC 95 %">${c.ic.map(x=>fmt(x)).join(' – ')}</td><td data-field="Falsas/h">${fmt(r.false_alarms/confirmation.hours,2)}</td>
       <td data-field="Avisados"><strong>${percent(r.detected/r.positives)}</strong></td><td data-field="Mediana">${r.lead_median_s===null?'—':fmt(r.lead_median_s,1)+' s'}</td></tr>`;
@@ -270,6 +271,10 @@ export function observatory(data){
       <p>Con 90 % de sensibilidad aún se perdería uno de cada diez episodios. El AUROC mide la ordenación del riesgo por ventana. Para evaluar la ayuda contamos episodios avisados, tiempo de margen y falsas alarmas por persona y hora.</p>
       <p>En el primer reparto con doble comprobación se anticiparon 30 de 42 episodios. Hubo 108 falsas alarmas en 44,075 horas de control. Una prueba de inclinación no permite estimar una jornada de uso cotidiano.</p>
       <p>Cardiología señaló que una vibración y una llamada innecesaria tienen costes distintos. En una prueba de uso diario mediríamos por separado los episodios perdidos, las falsas alarmas por usuario y la proporción de avisos acertados.</p></details>
+      <details class="method" id="v2Method" hidden><summary>Método y fuente de los datos de v2</summary>
+      <p>Una regresión logística por perfil, entrenada con ventanas de 30 a 120 s antes del episodio. Cada persona se evalúa con modelos que no la vieron al entrenar. Los intervalos se estiman remuestreando personas.</p>
+      <p>En el estudio inicial se entrenó un modelo para cada horizonte. En v2 los minutos solo cambian qué ventanas se cuentan como previas al calcular el AUROC y la curva. El objetivo de falsas alarmas cambia el umbral de aviso.</p>
+      <p>El punto de la curva ROC cuenta ventanas con la regla de aviso activa, sin la doble comprobación. Los episodios avisados y las falsas alarmas por hora se cuentan por inicio de aviso. Son unidades distintas.</p></details>
       <details class="method" id="legacyMethod"><summary>Método y fuente de los datos</summary>
       <p>Perfiles acumulativos reconstruidos con señales de mesa basculante. Cada persona queda en un solo grupo por partición. Los intervalos se estiman remuestreando personas. La presión también interviene al localizar el episodio.</p>
       <p>El horizonte define qué ventanas aprende a distinguir el modelo. El límite de falsas alarmas cambia el umbral de aviso y mantiene el AUROC. Se cuenta un aviso útil entre 30 y 300 s antes del episodio. Las falsas alarmas se cuentan fuera de esos cinco minutos.</p>
@@ -329,11 +334,12 @@ export function observatory(data){
   function restore(filters){
     zoom=false;
     ({h,limit,profile,view}=filters);
-    Object.assign(cloud,{kind:'tsne',h:60,only:false},filters.cloud);
+    Object.assign(cloud,{kind:'tsne',h:60,only:false},view==='scatter'&&filters.cloud);
+    Object.assign(cloud2,{kind:'risk',h:120,only:false},view==='map2'&&filters.cloud);
     if(view==='confirmation')Object.assign(experiment,{budget:filters.budget??4,repeated:filters.repeated===true});
     waitingForRoc=view==='roc'&&!curves;
     if(waitingForRoc)view='intervals';
   }
-  return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view,...(view==='confirmation'?experiment:{}),...(view==='scatter'?{cloud:{...cloud}}:{})}),
+  return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view,...(view==='confirmation'?experiment:{}),...(view==='scatter'?{cloud:{...cloud}}:{}),...(view==='map2'?{cloud:{kind:cloud2.kind,h:cloud2.h,only:cloud2.only}}:{})}),
     reset:()=>restore({h:120,limit:4,profile:2,view:'confirmation'})};
 }

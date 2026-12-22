@@ -30,7 +30,8 @@ export function parseTicket(raw,now=Date.now()){
     if(![60,120,300].includes(h)||![1,2,4].includes(limit)||![0,1,2,3].includes(profile)||
        !['intervals','roc','table','alerts','confirmation','scatter','intervals2','roc2','table2','map2'].includes(view))return null;
     const cloud=t.filters.cloud;
-    if(view==='scatter'&&(!['signals','tsne'].includes(cloud?.kind)||![60,120,300].includes(cloud.h)||typeof cloud.only!=='boolean'))return null;
+    const clouds=['scatter','map2'].includes(view);
+    if(clouds&&(!['signals','tsne',...(view==='map2'?['risk']:[])].includes(cloud?.kind)||![60,120,300].includes(cloud.h)||typeof cloud.only!=='boolean'))return null;
     const {budget,repeated}=t.filters;
     if(view==='confirmation'&&(![1,2,3,4].includes(budget)||typeof repeated!=='boolean'))return null;
     if(t.splits!==undefined&&(!Array.isArray(t.splits)||t.splits.length!==6||
@@ -38,7 +39,7 @@ export function parseTicket(raw,now=Date.now()){
     return {version:1,stop:4,mode:t.mode,elapsed:t.elapsed,running:t.running,savedAt:t.savedAt,
       ...(t.splits?{splits:t.splits}:{}),
       filters:{h,limit,profile,view,...(view==='confirmation'?{budget,repeated}:{}),
-        ...(view==='scatter'?{cloud:{kind:cloud.kind,h:cloud.h,only:cloud.only}}:{})},
+        ...(clouds?{cloud:{kind:cloud.kind,h:cloud.h,only:cloud.only}}:{})},
       instant:t.instant===true,night:t.night===true,paused:t.paused===true};
   }catch{return null}
 }

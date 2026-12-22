@@ -20,7 +20,21 @@ export function compatibleScatter(d,data){
   });
 }
 
-export function drawScatter(host,d,watch,state){
+const control=(name,values,selected)=>values.map(([k,label])=>
+  `<button data-cloud="${name}" data-value="${k}" aria-pressed="${selected===k}">${label}</button>`).join('');
+export const cloudTools=(kinds,letter,{kind,h})=>`<div class="cloudTools"><div class="choices">${control('kind',kinds,kind)}</div>
+    <div class="choices" role="group" aria-label="Horizonte del perfil ${letter}">${control('h',horizons.map(t=>[t,letter+t/60+' · '+t/60+' min']),h)}</div></div>`;
+export function bindCloud(host,state,redraw){
+  for(const b of host.querySelectorAll('[data-cloud]'))b.onclick=()=>{
+    const {cloud,value}=b.dataset;
+    state[cloud]=cloud==='h'?+value:value;
+    redraw();host.querySelector(`[data-cloud="${cloud}"][aria-pressed=true]`).focus({preventScroll:true});
+  };
+  host.querySelector('input').onchange=e=>{state.only=e.target.checked;redraw();host.querySelector('input').focus({preventScroll:true})};
+}
+
+const plain=[['tsne','t-SNE'],['signals','Pulso y onda']];
+export function drawScatter(host,d,variables,state,{letter='B',kinds=plain,redraw=()=>drawScatter(host,d,variables,state)}={}){
   const {kind,h,only}=state,tsne=kind==='tsne',col=3+horizons.indexOf(h);
   const cells=d[kind],total=cells.reduce((s,c)=>s+c[2],0),near=cells.reduce((s,c)=>s+c[col],0);
   const scale=(v,i)=>tsne?String(Math.round(v*100)):(v*d.bounds[i][1]).toLocaleString('es-ES',{maximumFractionDigits:2});
@@ -28,11 +42,7 @@ export function drawScatter(host,d,watch,state){
   const points=cells.filter(c=>!only||c[col]).map(c=>({
     x:67+c[0]/(d.grid-1)*495,y:269-c[1]/(d.grid-1)*249,c
   }));
-  const control=(name,values,selected)=>values.map(([k,label])=>
-    `<button data-cloud="${name}" data-value="${k}" aria-pressed="${selected===k}">${label}</button>`).join('');
-  const row=watch.rows[h+'/B'];
-  host.innerHTML=`<div class="cloudTools"><div class="choices">${control('kind',[['tsne','t-SNE'],['signals','Pulso y onda']],kind)}</div>
-    <div class="choices" role="group" aria-label="Horizonte del perfil B">${control('h',horizons.map(t=>[t,'B'+t/60+' · '+t/60+' min']),h)}</div></div>
+  host.innerHTML=`${cloudTools(kinds,letter,state)}
     <div class="cloudGrid"><div class="cloudPlot">
     <svg viewBox="-12 0 611 330" tabindex="0" role="group" aria-label="Dispersión agrupada. Usa las flechas para recorrer las zonas.">
       ${[0,.25,.5,.75,1].map(t=>`<path d="M${67+t*495} 20V269M67 ${269-t*249}H562" stroke="#37516b"/>
@@ -46,7 +56,7 @@ export function drawScatter(host,d,watch,state){
       <circle id="cloudCursor" r="8" fill="none" stroke="white" stroke-width="1.8" visibility="hidden"/>
     </svg><div class="cloudKey"><span ${only?'hidden':''}>Resto de zonas</span><span>Con episodio en ≤ ${h} s</span></div></div>
     <div class="cloudCopy">
-      <small>PERFIL B · ${tsne?row.n:'2'} VARIABLES</small>
+      <small>PERFIL ${letter} · ${tsne?variables:'2'} VARIABLES</small>
       <h4>${num(near)} <span>de ${num(total)}</span></h4><p>ventanas preceden a un síncope en ${h} s o menos (${pct(near,total)}).</p>
       <label><input type="checkbox" ${only?'checked':''}> Solo ventanas previas</label>
       <div id="cloudInfo" role="status">Selecciona un punto para explorar las ventanas de esa zona.</div>
@@ -54,15 +64,9 @@ export function drawScatter(host,d,watch,state){
     </div></div>
     <details class="method"><summary>Cómo leer los puntos · método y límites</summary>
     <p>Un punto agrupa ventanas en una cuadrícula de ${d.grid} × ${d.grid}. El tamaño crece con el recuento en escala logarítmica. El ámbar marca zonas con al menos una ventana previa. Varias ventanas pueden corresponder a una persona.</p>
-    <p>t-SNE utiliza todo el perfil B sin etiquetas, con imputación por mediana, estandarización, perplejidad 30 y semilla 17. Sus coordenadas se reescalan de 0 a 100. El segundo gráfico cruza pulso mediano de 30 s y amplitud mediana de 60 s respecto al reposo. Los horizontes solo cambian la etiqueta.</p>
+    <p>t-SNE utiliza todo el perfil ${letter} sin etiquetas, con imputación por mediana, estandarización, perplejidad 30 y semilla 17. Sus coordenadas se reescalan de 0 a 100. El segundo gráfico cruza pulso mediano de 30 s y amplitud mediana de 60 s respecto al reposo. Los horizontes solo cambian la etiqueta.</p>
     <p>Esta exploración visual no mide la precisión. Para evaluar el modelo consulta AUROC y los avisos por episodio.</p></details>`;
-  function redraw(){drawScatter(host,d,watch,state)}
-  for(const b of host.querySelectorAll('[data-cloud]'))b.onclick=()=>{
-    const {cloud,value}=b.dataset;
-    state[cloud]=cloud==='h'?+value:value;
-    redraw();host.querySelector(`[data-cloud="${cloud}"][aria-pressed=true]`).focus({preventScroll:true});
-  };
-  host.querySelector('input').onchange=e=>{state.only=e.target.checked;redraw();host.querySelector('input').focus({preventScroll:true})};
+  bindCloud(host,state,redraw);
   const svg=host.querySelector('svg'),cursor=host.querySelector('#cloudCursor');
   let current=-1;
   function show(i){

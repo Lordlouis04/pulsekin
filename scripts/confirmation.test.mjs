@@ -72,11 +72,13 @@ test('v2 tiene vistas propias que coinciden con sus informes',async()=>{
   const v2=JSON.parse(read('v2')),alerts=JSON.parse(read('avisos'));
   assert(compatibleV2(v2,alerts,d));
   assert(!compatibleV2({...v2,sourceHash:'x'},alerts,d));
-  assert(!compatibleV2({...v2,before:v2.before+1},alerts,d));
-  const c=v2Rows(v2,alerts,4)[2];
+  assert(!compatibleV2({...v2,before:[1,2,3]},alerts,d));
+  assert(!compatibleV2({...v2,cloud:{...v2.cloud,missing:v2.cloud.missing+1}},alerts,d));
+  const c=v2Rows(v2,alerts,4,120)[2];
+  assert.equal(v2Rows(v2,alerts,4,300)[2].alarm.sens,c.alarm.sens);
   assert.deepEqual([c.n,c.auc,Math.round(c.alarm.sens*42),c.alarm.fa.toFixed(2)],[155,.758,30,'3.34']);
   for(const view of ['intervals2','roc2','table2','map2']){
-    const filters={view,profile:2,h:120,limit:4};
+    const filters={view,profile:2,h:300,limit:4,...(view==='map2'?{cloud:{kind:'risk',h:60,only:true}}:{})};
     assert.deepEqual(parseTicket(JSON.stringify({version:1,mode:'free',running:false,elapsed:0,savedAt:Date.now(),stop:4,filters})).filters,filters);
   }
 });
