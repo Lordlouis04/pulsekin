@@ -42,6 +42,10 @@ test('La infografía reproduce el mismo comienzo y dos decisiones distintas sin 
   const model=read('js/model_v2.json');
   const a=replay(model,false),b=replay(model,true);
   const first=a.steps[0].t;
+  assert.equal(a.frames.findIndex(f=>!f.conscious)+1,372);
+  assert.equal(a.frames[392].conscious,false);
+  assert.equal(a.frames.findLastIndex(f=>!f.conscious)+2,422);
+  assert.ok(b.frames.every(f=>f.conscious));
   assert.equal(a.steps[0].level,1);
   assert.deepEqual(a.frames.slice(0,first),b.frames.slice(0,first));
   assert.deepEqual(a.steps.map(s=>s.level),[1,2,3,1,0]);
