@@ -7,7 +7,7 @@ import {Subject, LUCIA} from "./sim/physio.js";
 import {AndreaSource} from "./band/andrea.js";
 import {WATCHES, watchById} from "./band/watches.js";
 import {FeatureWindow} from "./features.js";
-import {LevelEngine,loadV2} from "./levels.js";
+import {LevelEngine,loadV2,CONTACT_DELAY} from "./levels.js";
 import * as audio from "./audio.js";
 import {createStage} from "./scene/stage.js";
 import {createHelper} from "./scene/helper.js";
@@ -86,7 +86,7 @@ app.onLevel = e => {
 };
 function engineInfo(){
   $("#why-title").textContent=t("why_ml");
-  $("#engine-info").textContent="Δ ≥ "+model.cut.toFixed(3)+" · 10 s";
+  $("#engine-info").textContent=(getLang()==="es"?"Umbral Δ ":"Δ threshold ")+model.cut.toFixed(3)+" · 10 s";
 }
 app.onPresentation = on => {
   $("#present").textContent = t(on ? "stop" : "present");
@@ -138,7 +138,9 @@ function updatePanel() {
   $("#p-bar").style.width = `${Math.round(100*Math.max(0,Math.min(1,app.engine.p/model.cut)))}%`;
   $("#p-val").textContent = app.engine.reading ? app.engine.p.toFixed(3) : "—";
   const sample=app.engine.reading;
+  const elapsed=app.engine.contactProgress(o.t);
   $("#why").textContent=sample ? (getLang()==="es" ? "Media " : "Mean ")+sample.average.toFixed(3)+" · "+(sample.active ? (getLang()==="es"?"Confirmado":"Confirmed") : (getLang()==="es"?"Sin confirmar":"Unconfirmed")) : "—";
+  if(elapsed!==null) $("#why").textContent+=(getLang()==="es"?" · Riesgo confirmado ":" · Confirmed for ")+elapsed+"/"+CONTACT_DELAY+" s";
   $("#truth-txt").textContent = app.truthOn && app.truth ? t("truth_txt", app.truth.tf, app.truth.label) : "";
   for (const b of $$("[data-toggle]")) b.classList.toggle("on", !!app.lucia.s[b.dataset.toggle]);
   for (const b of $$("[data-activity]")) b.classList.toggle("on", app.lucia.s.activity === b.dataset.activity && o.upright);

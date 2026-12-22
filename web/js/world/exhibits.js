@@ -15,8 +15,8 @@ const intervals=[
   },
   {
     label:'N2 · Contacto',title:'¿Cuándo avisar a otra persona?',
-    steps:[['N1','Aviso personal'],['3 lecturas','Confirmadas'],['N2','Contacto']],
-    rule:'La demo escala a N2 cuando v2 confirma tres lecturas consecutivas, separadas por 10 s, incluida la primera. El aviso familiar es una regla de la demo. No se ha evaluado clínicamente.',
+    steps:[['N1','Aviso personal'],['60 s','Riesgo persistente'],['N2','Contacto']],
+    rule:'Desde N1, v2 comprueba el riesgo cada 10 s. El aviso al contacto requiere 60 s continuos de confirmación. Si una lectura falla, el tiempo vuelve a cero. El aviso familiar es una regla de la demo. No se ha evaluado clínicamente.',
     evidence:'En monitorización hospitalaria, demorar 15 s una alarma de saturación redujo el volumen de avisos. El estudio ilustra el coste de esperar y la reducción de ruido en otro contexto. Los tiempos de PulseKin son una hipótesis de diseño.',refs:[1]
   },
   {

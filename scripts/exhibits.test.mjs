@@ -46,7 +46,10 @@ test('La infografía reproduce el mismo comienzo y dos decisiones distintas sin 
   assert.deepEqual(a.frames.slice(0,first),b.frames.slice(0,first));
   assert.deepEqual(a.steps.map(s=>s.level),[1,2,3,1,0]);
   assert.ok(!b.steps.some(s=>s.level>1));
-  assert.equal(a.frames[249].level,2);
+  assert.equal(a.frames[249].level,1);
+  assert.equal(a.frames[249].elapsed,30);
+  assert.equal(a.steps[1].t-first,60);
+  assert.equal(a.frames[279].level,2);
   assert.equal(b.frames[249].level,0);
 });
 
@@ -84,11 +87,12 @@ test('v2 uses the profile C session at 10 s cadence, including resets',()=>{
   for(let t=1;t<=170;t++){
    const prev=engine.reading;
    engine.update(t,{load:t<50?0:1,upright:true},0);
-   if(t===80)assert.equal(engine.level,2);
+   if(t===110)assert.equal(engine.contactProgress(t),50);
+   if(t===120)assert.equal(engine.contactProgress(t),null);
    if(t%10)assert.equal(engine.reading,prev);
    else assert.deepEqual(engine.reading,score(t<50?model.rest:model.rest.map((v,i)=>v+(model.rise[i]-v))));
   }
-  assert.equal(engine.level,2);
+  assert.equal(engine.level,1);
  }
 });
 test('v2 fall path works without a prior risk alert',()=>{

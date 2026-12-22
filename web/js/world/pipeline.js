@@ -1,6 +1,6 @@
 import {Subject,LUCIA} from '../sim/physio.js';
 import {FeatureWindow} from '../features.js';
-import {LevelEngine,loadV2} from '../levels.js';
+import {LevelEngine,loadV2,CONTACT_DELAY} from '../levels.js';
 
 const duration=450;
 const fmt=(x,n=1)=>x.toLocaleString('es-ES',{maximumFractionDigits:n});
@@ -22,7 +22,7 @@ export function replay(model,sit){
       if(sit&&!steps.length&&e.level===1)person.sit();
       steps.push({t,level:e.level});
     }
-    frames.push({hr:o.hr,mean:f.hr30,p:engine.p,sample:engine.reading,
+    frames.push({hr:o.hr,mean:f.hr30,p:engine.p,sample:engine.reading,elapsed:engine.contactProgress(t),
       countdown:!!engine.countdown,level:engine.level});
   }
   return {frames,steps};
@@ -31,9 +31,9 @@ export function replay(model,sit){
 const snippets=[
   ['features.js','Cada segundo llega una muestra. Para suavizar las oscilaciones del pulso calculamos la media de los últimos 30 segundos disponibles.',
    'signal.push(o.t, o.hr, o.motion, o.upright);\nconst f = signal.compute(o.t);'],
-  ['v2.mjs','Cada 10 s, v2 compara el riesgo con el historial de Lucía. Exige dos cambios sobre el umbral, una subida sostenida y tendencia de caída de presión. Δ es un cambio de puntuación, sin unidades.',
+  ['v2.mjs','Δ indica cuánto cambia la puntuación respecto al historial reciente de Lucía. No es un porcentaje. Cada 10 s se comprueban el umbral, la subida sostenida y la tendencia de presión.',
    'const {delta, active} = stepC(vector);'],
-  ['levels.js','El motor comprueba la persistencia del riesgo y vigila el movimiento por separado. Mueve el cursor hasta un cambio de nivel para ver qué ocurrió.',
+  ['levels.js','N2 requiere 60 s seguidos de riesgo confirmado desde N1. Si una lectura no confirma el riesgo, la cuenta se reinicia. La detección de caídas funciona por separado.',
    'const events = engine.update(o.t, {...f,load:o.L}, o.motion);']
 ];
 export async function pipeline(host){
@@ -71,15 +71,19 @@ export async function pipeline(host){
     $('#pulseMarker').style.left=(t-1)*100/(duration-1)+'%';
     $('#pulseMarker').style.top=y(f.hr)*100/92+'%';
     const changes=cases[selected].steps.filter(e=>e.t<=t);
+    const status=!f.sample?'Esperando lectura':f.sample.active?'Riesgo confirmado':f.p>=model.cut?'Sin confirmar':'Bajo el umbral';
+    const progress=f.elapsed!==null ? 'Riesgo persistente · '+f.elapsed+'/'+CONTACT_DELAY+' s' : null;
     const values=[
       [f.hr+' lpm','Media reciente · '+fmt(f.mean)+' lpm'],
-      [f.sample?'Δ '+fmt(f.p,3):'—','Umbral '+fmt(model.cut,3)+(f.sample?.active?' · Confirmado':'')],
-      [f.countdown?'Cuenta atrás':'Nivel '+f.level,titles[f.level]+(changes.length?' desde '+clock(changes.at(-1).t):'')]
+      [f.sample?'Δ '+fmt(f.p,3):'—','Umbral '+fmt(model.cut,3)+' · '+status],
+      [f.countdown?'Cuenta atrás':'Nivel '+f.level,progress ?? titles[f.level]+(changes.length?' desde '+clock(changes.at(-1).t):'')]
     ];
     chips.forEach((b,i)=>{
       b.querySelector('strong').textContent=values[i][0];
       b.querySelector('span').textContent=values[i][1];
     });
+    chips[1].querySelector('small').textContent='02 / v2 · Cambio de riesgo';
+    if(f.level===2) chips[2].querySelector('span').textContent='60 s confirmados · Aviso '+clock(changes.at(-1).t);
     for(const b of host.querySelectorAll('[data-sec]'))b.setAttribute('aria-pressed',String(t===+b.dataset.sec));
   }
   range.oninput=()=>show(+range.value);
@@ -103,5 +107,5 @@ export async function pipeline(host){
     $('.codeTray p').textContent=text;
   });
   range.value=cases[0].steps.find(e=>e.level===2)?.t??180;
-  select(0);chips[0].click();
+  select(0);chips[1].click();
 }

@@ -30,6 +30,7 @@ export function riskV0(f) {
   return {p, why: {taquicardia_quieta: a, caida_pulso: b, bajada_rapida: c}};
 }
 
+export const CONTACT_DELAY = 60;
 export class LevelEngine {
   constructor({model=null,t1 = T1, t2 = T2, risk = riskV0, callCooldown = 300} = {}) {
     Object.assign(this, {model,t1:model?.cut ?? t1, t2, risk:model ? null : risk, callCooldown});
@@ -38,16 +39,22 @@ export class LevelEngine {
   reset() {
     this.stepC=this.model ? session(this.model) : null;
     this.reading=null;
+    this.confirmedSince=null;
     this.level = 0; this.p = 0; this.p2 = 0; this.why = {};
     this.win = -1; this.s1 = 0; this.s2 = 0; this.low = 0;
     this.l1Since = null; this.lastCall = -Infinity;
     this.fallT = null; this.quietMax = 0; this.countdown = null; this.prevLevel = 0;
     this.moving = 0; this.alarmT = null;
   }
+  contactProgress(t) {
+    if(this.confirmedSince===null || this.level!==1 || this.fallT!==null || this.countdown) return null;
+    return Math.min(CONTACT_DELAY,t-this.confirmedSince);
+  }
   _set(level, t, reason, out) {
     const prev = this.level;
     if (level === prev) return;
     this.level = level;
+    this.confirmedSince=level===1 && prev===0 ? t : null;
     if (level === 1 && prev === 0) this.l1Since = t;
     if (level === 2) this.lastCall = t;
     this.low = 0;
@@ -71,6 +78,7 @@ export class LevelEngine {
     this.p2 = r.p2 ?? r.p;                  // el modelo de ML da una p propia para el nivel 2 (≤60 s); las reglas, la misma
 
     }
+    if(this.model && m>1.5) this.confirmedSince=null;
     // --- detector de caída ---
     if (m > 1.5) { this.fallT = t; this.quietMax = 0; }
     else if (this.fallT !== null && t - this.fallT > 1.5) this.quietMax = Math.max(this.quietMax, m);
@@ -101,11 +109,13 @@ export class LevelEngine {
     if(this.model){
       if(t%10!==0 || this.fallT!==null) return out;
       const {active,onset}=this.reading;
-      this.s1=active ? this.s1+1 : 0;
+      if(this.level===1){
+        this.confirmedSince=active ? (this.confirmedSince ?? t) : null;
+      }
       this.low=active || f.upright ? 0 : this.low+1;
       if(this.level===0 && onset) this._set(1,t,'v2 · doble comprobación',out);
-      else if(this.level===1 && this.s1>=3 && t-this.lastCall>=this.callCooldown)
-        this._set(2,t,'v2 · tres confirmaciones seguidas',out);
+      else if(this.contactProgress(t)===CONTACT_DELAY && t-this.lastCall>=this.callCooldown)
+        this._set(2,t,'v2 · 60 s de riesgo confirmado',out);
       else if(this.level>0 && this.low>=3 && !f.upright){
         this._set(this.level-1,t,'v2 · 30 s sin confirmación',out);
         if(!this.level && this.alarmT===null) out.push({type:'improving',t});
