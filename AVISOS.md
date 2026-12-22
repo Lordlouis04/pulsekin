@@ -4,7 +4,7 @@
 
 «En una prueba retrospectiva con pulso reconstruido y ECG, el algoritmo avisó antes de 30 de 42 episodios. El margen mediano fue de 2 minutos y 31 segundos entre los avisados. El coste fue alto. Registramos 147 avisos falsos en 44,08 horas de control y las 44 personas sin síncope recibieron alguno».
 
-El resultado describe el prototipo en esta cohorte. La señal procede de mesa basculante, el momento del episodio es una estimación y falta una prueba externa en muñeca. La demo de Metro y Twilio conservan el motor v0. Su resultado histórico de 0 sobre 35 sigue siendo independiente.
+El resultado describe el prototipo en esta cohorte. La señal procede de mesa basculante, el momento del episodio es una estimación y falta una prueba externa en muñeca. La demo de Metro y Twilio usa v2 con doble comprobación y señales sintéticas. El resultado histórico de 0 sobre 35 corresponde al motor v0 anterior.
 
 ## Resultados de la primera ejecución
 
@@ -19,6 +19,21 @@ El resultado describe el prototipo en esta cohorte. La señal procede de mesa ba
 Los 36 ajustes de perfil, criterio y objetivo figuran en [los agregados](web/data/avisos.json). Para C con cambio y objetivo 4, 24 de los 42 episodios tuvieron aviso de al menos un minuto. Por repetición se avisaron 28, 29 y 31 casos. La media de las puntuaciones y umbrales de las tres repeticiones dio 30. El AUROC de esa puntuación por ventana a 120 s fue 0,655. Con el nivel de riesgo de C el AUROC fue 0,758. La capacidad de ordenar ventanas y la cobertura de episodios miden cosas distintas.
 
 El anterior 40,5 % corresponde a B a 120 s con 2 falsas/h (17/42). En la ejecución nueva, B con nivel y cambio avisó 21/42 a 1,70 falsas/h. El 66,7 % anterior corresponde a D con aproximadamente 4 falsas/h (28/42). Estas comparaciones son descriptivas. Han cambiado tanto el modelo como la calibración y la forma de agrupar avisos. En v1 podía contar una alarma iniciada antes que siguiese activa. V2 exige un inicio nuevo. La localización del episodio se basa en presión y pulso, lo que favorece especialmente al perfil D.
+
+## Por qué aparecen un 50 % y un 71,4 %
+
+Son dos modelos distintos sobre los mismos 86 participantes, 42 episodios y 16.980 ventanas, ambos con el perfil C.
+
+| | Estudio inicial | Modelo final v2 |
+|---|---|---|
+| Objetivo | Comparar sensores | Avisar a tiempo |
+| Modelo | Gradient Boosting, 28 características | Regresión logística, 155 características, cambio personal y doble comprobación |
+| Umbral | Elegido sobre las predicciones evaluadas | Elegido con los pacientes de entrenamiento |
+| Avisados | 21/42 (50 %) | 30/42 (71,4 %) |
+| Falsas alarmas | 175 (3,97/h) | 108 (2,45/h) |
+| Antelación mediana | 179 s | 146 s |
+
+La forma de contar no explica la diferencia. Con la regla de v2, que exige un aviso nuevo, el estudio inicial sigue en 21/42. Han cambiado varias cosas a la vez y no se puede atribuir la mejora a una sola. Presentar el 71,4 % junto a la media del 63,6 % en diez repartos adicionales.
 
 ## Protocolo
 
@@ -70,6 +85,6 @@ La doble comprobación reduce las falsas en los diez repartos. En cuatro iguala 
 1. La subida sostenida exige que la media exponencial del cambio de riesgo, con semivida de 20 s, alcance el 80 % del umbral ya calibrado por v2. Solo se puede activar en una ventana que cumple la regla de v2. El historial se reinicia por persona.
 2. La doble comprobación exige además que una regresión ridge estime una bajada de presión sistólica. La referencia de entrenamiento compara la mediana normalizada de los últimos 30 s con una mediana anterior de 60 s. El objetivo se recorta a ±0,35. El ajuste y el escalado excluyen el grupo evaluado. La inferencia utiliza 14 cambios de pulso y ECG del perfil C, sin acceder a la columna de presión de la persona evaluada. El pulso se reconstruye de la propia onda de presión. La estimación no expresa mmHg.
 
-Se probaron también ventanas de persistencia, filtros de calidad, descriptores de la onda y alternativas de regresión en la cohorte original. Las repeticiones comprueban estabilidad frente al reparto y siguen siendo una validación interna. El AUROC de la puntuación original no cambia al filtrar notificaciones. El simulador y Twilio no consumen estos resultados.
+Se probaron también ventanas de persistencia, filtros de calidad, descriptores de la onda y alternativas de regresión en la cohorte original. Las repeticiones comprueban estabilidad frente al reparto y siguen siendo una validación interna. El AUROC de la puntuación original no cambia al filtrar notificaciones. El simulador y Twilio aplican esta regla a señales sintéticas y no aportan datos a estas cifras.
 
 [Reproducir la comparación](MUNDO.md#comparar-filtros-de-avisos).

@@ -42,6 +42,32 @@ export function compatible(roc,data){
 }
 
 // Keep a common scale across all limits and profiles of this horizon.
+// Both studies side by side. Every figure comes from the loaded reports.
+export function headlines(data,c){
+  const row=data.watch.rows['120/C'],n=data.watch.con_sincope,a=row[4],r=c?.rows[4].supported;
+  const first={hits:Math.round(a.sens*n),n,sens:a.sens,fa:a.fa,lead:a.lead,vars:row.n,auc:row.auc};
+  const final=r?{hits:r.detected,n,sens:r.detected/n,fa:r.false_alarms/c.hours,lead:r.lead_median_s,ci:r.ci95,
+    mean:r.checks.reduce((s,x)=>s+x[0],0)/r.checks.length/n,meanFa:r.checks.reduce((s,x)=>s+x[1],0)/r.checks.length/c.hours}:null;
+  return {first,final};
+}
+function whyMarkup({first:a,final:b}){
+  if(!b)return '';
+  const rows=[
+    ['Pregunta','¿Qué aporta cada sensor?','¿Cuántos síncopes avisamos a tiempo?'],
+    ['Modelo','Gradient Boosting · '+a.vars+' características','Regresión logística regularizada · 155 características'],
+    ['Cuándo avisa','El riesgo supera un umbral en dos lecturas','Sube frente al historial de la persona y pasa la doble comprobación'],
+    ['Umbral','Elegido sobre las mismas predicciones que se evalúan','Elegido solo con los pacientes de entrenamiento'],
+    ['Avisados',a.hits+' de '+a.n+' · '+percent(a.sens),b.hits+' de '+b.n+' · '+percent(b.sens)],
+    ['Falsas alarmas/h',fmt(a.fa,2),fmt(b.fa,2)],
+    ['Antelación mediana',fmt(a.lead,0)+' s',fmt(b.lead,0)+' s']];
+  return `<summary>¿Por qué aparecen ${percent(a.sens)} y ${percent(b.sens)}?</summary>
+    <p><b>Son dos modelos distintos evaluados con los mismos pacientes.</b> El estudio inicial sirvió para comparar sensores. Después desarrollamos v2 con las señales del perfil C.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Comparación de los dos estudios"><table><thead><tr><th></th><th>1 · Estudio inicial</th><th>2 · Modelo final v2</th></tr></thead>
+    <tbody>${rows.map(([h,x,y])=>`<tr><th scope="row">${h}</th><td>${x}</td><td>${y}</td></tr>`).join('')}</tbody></table></div>
+    <p>Perfil C en ambos casos. El inicial, a 2 min y con un máximo de 4 falsas alarmas/h. Cambian varias cosas a la vez, así que la mejora no se puede atribuir a una sola.</p>
+    <p><b>El ${percent(b.sens)} es el resultado del primer reparto</b> (IC 95 %, ${b.ci.map(percent).join(' – ')}). En diez repartos adicionales, la media fue del ${percent(b.mean)}, con ${fmt(b.meanFa,2)} falsas alarmas/h. v2 se diseñó con estos mismos pacientes y falta probarlo con otros.</p>`;
+}
+
 export function detailWidth(lines){
   const max=Math.max(...lines.flatMap(line=>limits.map(l=>line.points[l].fpr)));
   return Math.min(1,Math.max(1,Math.ceil(max*10))/10);
@@ -78,7 +104,7 @@ function rocChart(lines,selected,point,zoom){
 }
 
 export function observatory(data){
-  let h=120,limit=2,profile=2,view='confirmation',curves,waitingForRoc=false,zoom=false;
+  let h=120,limit=4,profile=2,view='confirmation',curves,waitingForRoc=false,zoom=false;
   let study=null,ready=false,confirmation=null,checked=false;
   const experiment={budget:4,repeated:false};
   const cloud={kind:'tsne',h:60,only:false};
@@ -97,6 +123,7 @@ export function observatory(data){
     if(view==='alerts'&&$('#study'))draw();
     const d=await fetch('./data/confirmacion.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);
     if(await compatibleConfirmation(d,study,text))confirmation=d;
+    if($('#why'))compare();
   }).catch(()=>{}).finally(()=>{
     checked=true;ready=true;
     if($('#study')&&(view==='confirmation'||(view==='alerts'&&!study)))draw();
@@ -111,6 +138,12 @@ export function observatory(data){
     }else if($('#rocView'))readout();
   }).catch(()=>{ /* The interval plot and table work independently of ROC samples. */ });
   const rows=()=>comparison(data,curves,h,limit);
+  function compare(){
+    const both=headlines(data,confirmation),b=both.final;
+    $('#finalFigure').innerHTML=b?`<strong>${percent(b.sens)}</strong> avisados · ${fmt(b.fa,2)} falsas/h<small>Media de 10 repartos · ${percent(b.mean)}</small>`:'';
+    $('#why').innerHTML=whyMarkup(both);
+    $('#why').hidden=!b;
+  }
   function readout(){
     if(view==='alerts'||view==='confirmation'||view==='scatter')return;
     const row=rows()[profile],{alarm,point}=row;
@@ -129,18 +162,19 @@ export function observatory(data){
     const rr=rows();
     const plot=$('#plot');
     for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
+    for(const box of document.querySelectorAll('.studyBox'))box.classList.toggle('current',!!box.querySelector('[aria-pressed=true]'));
     const experimental=view==='alerts'||view==='confirmation'||view==='scatter';
     for(const node of document.querySelectorAll('.dashboard .filters,#plot,#readout,#plotNote,#legacyMethod'))node.hidden=experimental;
     $('#study').hidden=!experimental;
-    $('.dashIntro h3').textContent=experimental?'¿Cuántos episodios avisamos?':'¿Qué aporta cada señal?';
+    $('.dashIntro h3').textContent=experimental?'Modelo final v2 · ¿Cuántos episodios avisamos?':'Estudio inicial · ¿Qué aporta cada señal?';
     if(view==='scatter'){
-      $('.dashIntro h3').textContent='¿Dónde se mezclan las señales?';
+      $('.dashIntro h3').textContent='Estudio inicial · ¿Dónde se mezclan las señales?';
       if(scatter)drawScatter($('#study'),scatter,data.watch,cloud);
       else $('#study').textContent=loaded?'Falta la dispersión de este informe. Las demás vistas siguen disponibles.':'Cargando la dispersión…';
       return;
     }
     if(view==='confirmation'){
-      $('.dashIntro h3').textContent='v2 · ¿Cuántas falsas alarmas evitamos?';
+      $('.dashIntro h3').textContent='Modelo final v2 · ¿Cuántas falsas alarmas evitamos?';
       $('#study').innerHTML=confirmation?confirmationMarkup(confirmation,experiment):
         (checked?'Estos filtros no están disponibles para el informe actual. Consulta Avisos v2.':'Cargando la comparación…');
       return;
@@ -179,12 +213,18 @@ export function observatory(data){
     readout();
   }
   function open(root){
-    const w=data.watch;
+    const w=data.watch,{first}=headlines(data);
     root.innerHTML=`<section class="dashboard">
       <div class="dashIntro"><h3>¿Qué aporta cada señal?</h3>
       <span>${w.personas} personas · ${w.con_sincope} con síncope · ${fmt(w.ventanas,0)} ventanas</span></div>
       <div class="modes">
-        <div class="choices"><button data-view="intervals">AUROC inicial</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="alerts">Avisos v2</button><button data-view="confirmation">Resultado v2</button><button data-view="scatter">Dispersión</button></div>
+        <section class="studyBox" aria-labelledby="firstStudy"><h4 id="firstStudy">1 · Estudio inicial <span>Elegir los sensores</span></h4>
+          <p><strong>${percent(first.sens)}</strong> avisados · ${fmt(first.fa,2)} falsas/h<small>Perfil C · 2 min · máx. 4 falsas/h</small></p>
+          <div class="choices"><button data-view="intervals">AUROC inicial</button><button data-view="roc" id="rocView" ${curves?'':'hidden'}>Curvas ROC</button><button data-view="table">Tabla</button><button data-view="scatter">Dispersión</button></div></section>
+        <section class="studyBox" aria-labelledby="finalStudy"><h4 id="finalStudy">2 · Modelo final v2 <span>El que usa la demo</span></h4>
+          <p id="finalFigure"></p>
+          <div class="choices"><button data-view="confirmation">Resultado v2</button><button data-view="alerts">Avisos v2</button></div></section>
+        <details class="method" id="why" hidden></details>
         <div class="filters"><label>Predicción a <select id="horizon">${[60,120,300].map(t=>`<option value="${t}">${t/60} min</option>`).join('')}</select></label>
         <div id="limit" role="group" aria-label="Máximo de falsas alarmas por hora">Máx. falsas alarmas/h
           ${limits.map(n=>`<button data-limit="${n}" aria-pressed="${n===limit}">${n}</button>`).join('')}</div></div>
@@ -203,7 +243,7 @@ export function observatory(data){
       <p>El horizonte define qué ventanas aprende a distinguir el modelo. El límite de falsas alarmas cambia el umbral de aviso y mantiene el AUROC. Se cuenta un aviso útil entre 30 y 300 s antes del episodio. Las falsas alarmas se cuentan fuera de esos cinco minutos.</p>
       <p>El perfil D incluye presión continua como referencia. Las curvas resumen 201 puntos por perfil. El AUROC y el punto elegido se calculan con las predicciones por ventana fuera del entrenamiento.</p>
       <p>El eje horizontal mide la proporción de ventanas negativas que supera el umbral. Para contar alarmas por hora se exigen dos ventanas seguidas y se cuenta el inicio de cada alarma. Son unidades distintas.</p>
-      <small>Fuente · ${data.source} · ${data.hashes[data.source]} · Resultados exploratorios. El simulador utiliza otro modelo.</small></details>
+      <small>Fuente · ${data.source} · ${data.hashes[data.source]} · Resultados exploratorios. El simulador utiliza el modelo final v2.</small></details>
     </section>`;
     $('#horizon').value=String(h);
     $('#horizon').onchange=e=>{h=+e.target.value;draw()};
@@ -252,7 +292,7 @@ export function observatory(data){
       if(profileButton){profile=+profileButton.dataset.profile;readout()}
       if(mode){waitingForRoc=false;view=mode.dataset.view;draw()}
     };
-    draw();
+    compare();draw();
   }
   function restore(filters){
     zoom=false;
@@ -263,5 +303,5 @@ export function observatory(data){
     if(waitingForRoc)view='intervals';
   }
   return {open,restore,filters:()=>({h,limit,profile,view:waitingForRoc?'roc':view,...(view==='confirmation'?experiment:{}),...(view==='scatter'?{cloud:{...cloud}}:{})}),
-    reset:()=>restore({h:120,limit:2,profile:2,view:'confirmation'})};
+    reset:()=>restore({h:120,limit:4,profile:2,view:'confirmation'})};
 }

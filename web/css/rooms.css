@@ -152,6 +152,19 @@
  .dashboard .modes .choices:has(#rocView[hidden]) [data-view=scatter]{grid-column:1/-1}
  .dashboard .modes .choices:has([data-view=alerts]) button{font-size:13px;min-height:34px;padding:5px}
 }
+.dashboard .modes{align-items:stretch}
+.dashboard .modes .filters{width:100%}
+.studyBox{flex:1 1 330px;min-width:0;border:2px solid #d5cdba;border-radius:16px;padding:9px 14px}
+.studyBox.current{border-color:var(--ink);background:#fff3cf}
+.studyBox h4{font-size:17px;margin:0}
+.studyBox h4 span{font-size:13px;font-weight:650;color:#425466;margin-left:6px}
+.studyBox p{margin:3px 0 7px;font-size:14px;font-variant-numeric:tabular-nums}
+.studyBox p strong{font-size:21px}
+.studyBox small{display:block;color:#425466}
+#why{width:100%}
+#why summary{font-size:15px}
+#why table{width:100%}
+#why td,#why th{text-align:left;white-space:normal;vertical-align:top}
 .dashIntro,.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;justify-content:space-between}
 .dashIntro h3{font-size:clamp(24px,2.3vw,32px)}
 .dashIntro span{font-size:14px;color:#3e516b;font-weight:650}

@@ -239,7 +239,7 @@ export function panels(data,stops,go,{overview,enter,leave,canLook,look,board,fi
     $('#continue').onclick=()=>{dlg.close();if(finish)finish();else if(i===5)overview();else go(i+1)};
     const openMetro=()=>metro(root,board);
     cleanup=[()=>plaza(root),()=>workshop(root,data,profile=>{
-      obs.restore({h:120,limit:2,view:'intervals',profile});
+      obs.restore({h:120,limit:4,view:'intervals',profile});
       dlg.close();go(3,true,true);open(3,true);
     }),()=>lab(root,data),()=>obs.open(root),openMetro,()=>faro(root)][i]();
     dlg.showModal();

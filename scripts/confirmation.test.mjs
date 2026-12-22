@@ -56,3 +56,13 @@ test('El viaje al Metro conserva ambas selecciones sin guardar información indi
   assert.equal(parse({budget:5}),null);
   assert.equal(parse({repeated:1}),null);
 });
+
+test('presenta el estudio inicial y v2 con las cifras de sus informes',async()=>{
+  const {headlines}=await import('../web/js/world/observatory.js');
+  const report=JSON.parse(read('resultados'));
+  const {first,final}=headlines(report,d);
+  assert.deepEqual([first.hits,first.n,first.fa,first.lead],[21,42,3.97,179]);
+  assert.deepEqual([final.hits,final.n,final.fa.toFixed(2),final.lead],[30,42,'2.45',146]);
+  assert.equal((100*final.mean).toFixed(1),'63.6');
+  assert.equal(headlines(report,null).final,null);
+});
