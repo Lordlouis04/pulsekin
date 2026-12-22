@@ -381,7 +381,7 @@ $("#sound").textContent = t("sound_off");
 app.setPlace(app.place);
 app.setPaused(practice);
 mountMetro(app);
-// Avatares realistas: ?avatares=genericos en la URL fuerza los muñecos (plan B si el PC de clase va lento)
+// Avatares realistas por defecto. ?avatares=genericos usa los muñecos (plan B si el PC de clase va lento) y ?avatares=anime, la escena ilustrada
 if (!app.stage.anime && new URLSearchParams(location.search).get("avatares") !== "genericos") app.stage.loadModels((who, ok, err) => {
   if (!ok) console.info(`Avatar ${who}: muñeco genérico (${err?.message || "modelo no válido"})`);
 });

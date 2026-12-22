@@ -11,7 +11,7 @@ export const AX = {andrea: -1.4, lucia: 1.1};
 export const MODELS = {andrea: "models3d/andrea.glb", lucia: "models3d/lucia.glb"};
 
 export function createStage(host, {practice=false}={}) {
-  const anime = !["genericos","realistas"].includes(new URLSearchParams(location.search).get("avatares"));
+  const anime = new URLSearchParams(location.search).get("avatares") === "anime";
   const renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
