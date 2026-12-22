@@ -133,6 +133,14 @@ function metro(root,launch){
   return extra(root,'timing');
 }
 
+// NHANES 2021-2023, weighted share with light-headedness or a feeling of fainting. See estudio_sueno/RESUMEN.md.
+const sleep=[
+  ['Menos de 5 h',30.7,26.4,35.3],['5 a 6 h',26.9,21.3,33.3],['6 a 7 h',21,18.2,24.1],['7 a 8 h',16.2,13.3,19.5],
+  ['8 a 9 h',16.7,14.7,18.9],['9 a 10 h',19.5,15.6,24],['10 h o más',20.7,16.4,25.7]
+];
+const sleepChart=()=>`<table class="sleepChart"><caption>Se sintieron mareados o a punto de desmayarse en el último año, según sus horas de sueño entre semana</caption><tbody>${sleep.map(([label,p,low,high],i)=>
+  `<tr${i<2?' class="short"':''}><th scope="row">${label}</th><td><span class="track" aria-hidden="true"><i style="width:${p*2.5}%"></i><b style="left:${low*2.5}%;width:${(high-low)*2.5}%"></b></span></td><td><strong>${number(p,1)} %</strong><span class="sr"> Intervalo del 95 %, de ${number(low,1)} % a ${number(high,1)} %</span></td></tr>`).join('')}</tbody></table>`;
+
 function faro(root){
   root.innerHTML=spread(faroArt(),heading('Fin del recorrido','¿Qué hemos demostrado?')+
     '<p>La demo enseña cómo coordinar los avisos. La capacidad de anticipar episodios reales sigue en estudio.</p>'+
@@ -147,7 +155,12 @@ function faro(root){
     <details class="review"><summary>Investigación y próximos pasos</summary>
     <p>En un estudio de Samsung y colaboradores, Lee y su equipo evaluaron a 132 pacientes con un Galaxy Watch6 en mesa basculante. Es investigación en laboratorio, distinta de nuestra muestra de 86 personas. PulseKin explora otra pregunta. Si hay un aviso, ¿quién se entera y cómo puede ayudar?</p>
     <a href="https://pubmed.ncbi.nlm.nih.gov/42077384/" target="_blank" rel="noopener">Estudio de Lee et al. (2026) ↗</a>
-    <p><b>Ideas por probar.</b> Mensajes en el idioma del testigo, una voz familiar con permiso, una frase para explicar el episodio, un diario para consulta y umbrales personalizados. Adaptar los avisos a otras emergencias requeriría una evaluación específica.</p></details>`+
+    <p><b>Ideas por probar.</b> Mensajes en el idioma del testigo, una voz familiar con permiso, una frase para explicar el episodio, un diario para consulta y umbrales personalizados. Adaptar los avisos a otras emergencias requeriría una evaluación específica.</p></details>
+    <details class="review"><summary>¿Se relaciona dormir poco con marearse?</summary>
+    <p>En una encuesta de salud de EE. UU. con 5.984 adultos, el <b>28,3 %</b> de quienes duermen menos de 6 horas refirió mareo o sensación de desmayo. Entre quienes duermen de 7 a 9 horas fue el <b>16,8 %</b>.</p>
+    ${sleepChart()}
+    <p>La línea oscura marca el intervalo del 95 %. La encuesta muestra una relación y no demuestra que dormir poco sea la causa. Tampoco confirma desmayos. PulseKin no usa el sueño. Es un dato que el reloj podría aportar en estudios futuros.</p>
+    <a target="_blank" rel="noopener" href="https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BAQ_L.htm">CDC · NHANES 2021–2023 ↗</a></details>`+
     '<small>Prototipo educativo sin validación clínica. Perfil C · Doble comprobación.</small>');
   choose(i=>{
     if(i===0){

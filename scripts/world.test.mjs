@@ -6,7 +6,7 @@ import {stops,parks} from '../web/js/world/route.js';
 import {network} from '../web/js/world/travel.js';
 import {buildIsland} from '../web/js/world/island.js';
 import {lights} from '../web/js/world/dusk.js';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {compatible,comparison,detailWidth} from '../web/js/world/observatory.js';
 import {mapView,tracking,streetView,threshold,lensRig,blend,ease} from '../web/js/world/camera.js';
 import {createInterior} from '../web/js/world/interiors.js';
@@ -257,4 +257,13 @@ test('La pausa mantiene las posiciones y la animación se reanuda sin recrear ge
   assert.notDeepEqual(initial,later);
   assert.deepEqual(sample(2),later);
   assert.deepEqual(scene.children.filter(m=>m.isInstancedMesh),meshes);
+});
+
+test('La gráfica del sueño coincide con el estudio guardado',t=>{
+  const url=new URL('../estudio_sueno/resultados.json',import.meta.url);
+  if(!existsSync(url))return t.skip('Falta el estudio');
+  const code=readFileSync(new URL('../web/js/world/panels.js',import.meta.url),'utf8');
+  const shown=[...code.matchAll(/\['[^']* h[^']*',([\d.]+),([\d.]+),([\d.]+)\]/g)].map(m=>m.slice(1).map(Number));
+  const round=x=>Math.round(x*10)/10;
+  assert.deepEqual(shown,JSON.parse(readFileSync(url)).prevalencia.map(r=>[r.pct,...r.ic].map(round)));
 });

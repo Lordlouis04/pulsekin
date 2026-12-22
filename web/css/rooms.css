@@ -338,3 +338,13 @@
 .cloudPlot circle[data-c]{cursor:pointer}
 .mapKey{display:flex;align-items:center;justify-content:center;gap:8px;color:white;font-size:13px;font-weight:650}
 .mapKey i{width:110px;height:10px;border-radius:5px}
+.sleepChart{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+.sleepChart caption{text-align:left;font-weight:700;line-height:1.35;padding-bottom:8px}
+.sleepChart th{width:1%;white-space:nowrap;text-align:left;font-weight:600;padding:5px 10px 5px 0}
+.sleepChart td{padding:5px 0}
+.sleepChart td:last-child{width:1%;white-space:nowrap;text-align:right;padding-left:10px}
+.sleepChart .track{display:block;position:relative;height:14px;background:#20344c14;border-radius:4px}
+.sleepChart .track i,.sleepChart .track b{position:absolute;left:0}
+.sleepChart .track i{height:14px;background:#00796b;border-radius:0 4px 4px 0}
+.sleepChart .short i{background:#d9483b}
+.sleepChart .track b{height:2px;top:6px;background:#122b40}
