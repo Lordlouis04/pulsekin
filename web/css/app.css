@@ -323,3 +323,8 @@ body.presenting .ap-acts button { pointer-events: none; opacity: .6; }
 #witness button{display:block;width:100%;margin-top:9px;padding:12px;border:1px solid #87d9ce;border-radius:12px;background:#19394a;color:white;font:600 16px system-ui;cursor:pointer}
 #witness button:first-child{background:#a2f4e3;color:#102936}
 #witness button:focus-visible,#witness button:hover{outline:3px solid #ffdb8d}
+#witness .watch-head{display:flex;gap:8px;align-items:center;background:transparent;height:auto;padding:0 0 12px;border:0;color:#a2f4e3;font-size:15px;position:static}
+#witness .watch-head span{font-size:24px}
+#witness .listen{margin:0 0 0 auto;padding:7px 10px;width:auto;font-size:13px}
+@media(min-width:950px){#witness{margin-right:3vw;width:405px}#witness::backdrop{background:#03132144}}
+#scene.paused:has(~ #witness[open])::after,body:has(#witness[open]) #scene.paused::after{display:none}

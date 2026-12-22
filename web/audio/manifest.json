@@ -107,7 +107,7 @@
       "lang": "es",
       "level": 3,
       "to": "testigos",
-      "text": "¡Atención, por favor! Soy el reloj de esta persona. Se llama Lucía. Necesita ayuda. Llamen al uno, uno, dos.",
+      "text": "¡Ayuda! Soy el reloj de Lucía. Pregúntele en voz alta si se encuentra bien. Si no responde, llame ahora al uno, uno, dos y ponga el altavoz. Compruebe si respira con normalidad. Si no respira o solo boquea, inicie la reanimación de inmediato.",
       "voice": "ChvrDjdiXLpVuPWxETTa"
     },
     "n3_llamada_cuidador_casa:es": {
@@ -287,7 +287,7 @@
       "lang": "en",
       "level": 3,
       "to": "testigos",
-      "text": "Attention, please! I am this person's watch. Her name is Lucía. She needs help. Call emergency services.",
+      "text": "Help! I'm Lucía's watch. Ask her loudly if she's okay. If she doesn't respond, call one one two now and put the phone on speaker. Check for normal breathing. If she's not breathing or only gasping, start CPR immediately.",
       "voice": "Tc8H49iw1u4h958WnoDk"
     },
     "n3_llamada_cuidador_casa:en": {
@@ -358,6 +358,46 @@
       "level": 0,
       "to": "publico",
       "text": "Hi, I'm the Pulse Kin watch. I watch Lucía's heart rate to warn her before she faints, and to tell the people nearby what to do if it happens.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_rcp:es": {
+      "file": "tts/es/n3_rcp.mp3",
+      "id": "n3_rcp",
+      "place": null,
+      "lang": "es",
+      "level": 3,
+      "to": "testigos",
+      "text": "Comprima fuerte y rápido en el centro del pecho. Pida a otra persona que traiga un desfibrilador. Siga las instrucciones del uno, uno, dos.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_vigilar:es": {
+      "file": "tts/es/n3_vigilar.mp3",
+      "id": "n3_vigilar",
+      "place": null,
+      "lang": "es",
+      "level": 3,
+      "to": "testigos",
+      "text": "Quédese con Lucía. Vigile su respiración y siga las instrucciones del uno, uno, dos. Si deja de respirar con normalidad, inicie la reanimación.",
+      "voice": "ChvrDjdiXLpVuPWxETTa"
+    },
+    "n3_rcp:en": {
+      "file": "tts/en/n3_rcp.mp3",
+      "id": "n3_rcp",
+      "place": null,
+      "lang": "en",
+      "level": 3,
+      "to": "testigos",
+      "text": "Push hard and fast in the centre of her chest. Ask someone else to bring a defibrillator. Follow the emergency dispatcher's instructions.",
+      "voice": "Tc8H49iw1u4h958WnoDk"
+    },
+    "n3_vigilar:en": {
+      "file": "tts/en/n3_vigilar.mp3",
+      "id": "n3_vigilar",
+      "place": null,
+      "lang": "en",
+      "level": 3,
+      "to": "testigos",
+      "text": "Stay with Lucía. Monitor her breathing and follow the dispatcher's instructions. If she stops breathing normally, start CPR.",
       "voice": "Tc8H49iw1u4h958WnoDk"
     }
   },

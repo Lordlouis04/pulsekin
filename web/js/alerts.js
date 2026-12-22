@@ -83,7 +83,7 @@ export class Alerts {
       case "alarm":
         app.witness.start();
         this.cd.classList.remove("show");
-        this.showBanner(3, t("l3_title"), audio.voiceText("n3_testigos"));
+        this.showBanner(3, t("l3_title"), audio.voiceText(app.witness.guided ? "n3_vigilar" : "n3_testigos"));
         app.urgent();
         this.startAlarm();
         this.notifyCaregiverFaint(place);
@@ -109,6 +109,10 @@ export class Alerts {
     this.alarmLoop = true;
     await audio.sfx("alarma_n3");
     await sleep(1500);
+    if (this.app.witness.guided && episode === this.episode) {
+      this.app.onTestigosSpoken?.();
+      return;
+    }
     while (this.alarmLoop && episode === this.episode) {
       await audio.voice("n3_testigos", {loud: true});
       if (!this.alarmLoop || episode !== this.episode) break;
