@@ -1,7 +1,6 @@
 // PulseKin · modo presentación: la historia completa en ~2,5 min, guiada por los eventos reales del motor de niveles
 // (no por tiempos fijos), con subtítulos. Historia: metro con calor → nivel 1 ignorado → nivel 2 (llamada) →
-// desmayo (Andrea corre a su lado) → cuenta atrás → nivel 3 (voz a testigos) → Andrea la tumba con las piernas en
-// alto → se recupera.
+// desmayo (Andrea corre a su lado) → cuenta atrás → nivel 3 (voz a testigos) → Andrea vigila la respiración → se recupera.
 import * as audio from "./audio.js";
 import {getLang, t} from "./i18n.js";
 import {sleep} from "./clock.js";
@@ -21,8 +20,8 @@ const CAP = {
        en: "10-second countdown: if she were okay, she could cancel the alert."},
   l3: {es: "Nivel 3 · el reloj pide ayuda en voz alta y explica qué hacer. La familia recibe un SMS.",
        en: "Level 3 · the watch asks for help out loud and explains what to do. The family gets a text."},
-  help: {es: "Andrea la tumba boca arriba y le levanta las piernas, como dice el reloj.",
-         en: "Andrea lays her on her back and raises her legs, as the watch says."},
+  help: {es: "Andrea vigila la respiración de Lucía y sigue las indicaciones del 112.",
+         en: "Andrea monitors Lucía’s breathing and follows the 112 dispatcher’s instructions."},
   rec: {es: "Lucía responde. El reloj da las gracias y tranquiliza a la familia.",
         en: "Lucía responds. The watch thanks the helpers and reassures the family."},
   end: {es: "PulseKin: avisa antes, explica durante y tranquiliza después.",
@@ -108,10 +107,6 @@ export class Presentation {
       await step(async () => {
         if (app.engine.level !== 3) return;
         this.caption("help");
-        app.helper.requestHelp();                 // Andrea (ya arrodillada a su lado) la tumba y le sube las piernas
-        const t0 = performance.now();
-        await until(() => app.lucia.s.legs || performance.now() - t0 > 8000);
-        if (!app.lucia.s.legs) app.act(s => s.lie(true));    // por si Andrea no ha llegado (p. ej. ayuda desactivada)
         app.setSpeed(2);
         await until(() => app.engine.level < 3);
       });

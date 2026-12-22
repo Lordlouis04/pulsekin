@@ -1,34 +1,22 @@
-// PulseKin · Andrea ayuda a Lucía cuando se desmaya (lo que el reloj pide a los testigos en el nivel 3).
-// Estados: idle (en su sitio) → going (camina hacia los pies de Lucía) → check (se arrodilla junto a ella) →
-// holding (Lucía boca arriba y Andrea le sujeta las piernas en alto) → returning (vuelve a su sitio cuando Lucía se
-// incorpora). Si nadie la ha tumbado aún, Andrea lo hace sola tras unos segundos arrodillada (en el modo presentación
-// espera a que el guion lo pida con requestHelp()). Todo va con el dt de la animación: en pausa se congela.
+// Andrea se acerca y permanece junto a Lucía mientras no responde.
 import {AX} from "./stage.js";
-import {getLang} from "../i18n.js";
+
 
 const HOME_X = AX.andrea;
 const HELP_X = AX.lucia - 1.2;     // de rodillas frente a los pies de Lucía (ella queda con la cabeza hacia +X)
 const WALK_SPEED = 1.1;            // m/s
-const CHECK_S = 3.5;               // segundos arrodillada comprobando antes de tumbarla y levantarle las piernas
 const FACE_LUCIA = Math.PI / 2, FACE_HOME = -Math.PI / 2;
 
 export function createHelper(app) {
-  const H = {state: "idle", t: 0, auto: true, helpAsked: false, x: HOME_X, heading: 0};
+  const H = {state: "idle", t: 0, auto: true, x: HOME_X, heading: 0};
   const av = () => app.stage.andrea;
   const lucia = () => app.lucia.s;          // estado vivo (out solo cambia en el siguiente paso)
 
   function set(state) { H.state = state; H.t = 0; }
 
   // ¿Lucía necesita ayuda? Caída detectada o inconsciente.
-  const needsHelp = () => app.fallen || lucia().conscious === false;
+  const needsHelp = () => lucia().conscious === false;
   const legsUp = () => lucia().posture === "lie" && lucia().legs;
-  const mayLayHer = () => app.pres.active ? H.helpAsked : H.auto;
-
-  function layHer() {
-    app.act(s => s.lie(true));
-    app.alerts.log(getLang() === "en" ? "Andrea lays Lucía on her back and raises her legs" : "Andrea tumba a Lucía boca arriba y le levanta las piernas");
-  }
-
   function walk(dt, target) {
     const d = target - H.x, step = WALK_SPEED * dt;
     if (Math.abs(d) <= step) { H.x = target; return true; }
@@ -54,8 +42,8 @@ export function createHelper(app) {
         H.heading = FACE_LUCIA;
         over = {pose: "kneel"};
         if (legsUp()) { set("holding"); break; }
-        if (!needsHelp() && lucia().posture !== "lie") { set("returning"); break; }
-        if (H.t >= CHECK_S && mayLayHer()) { layHer(); set("holding"); }
+        if (!needsHelp()) { set("returning"); break; }
+        if (dt > 0) app.witness.start();
         break;
       case "holding":
         H.heading = FACE_LUCIA;
@@ -82,7 +70,6 @@ export function createHelper(app) {
     get helping() { return H.state !== "idle"; },
     set auto(on) { H.auto = !!on; },
     get auto() { return H.auto; },
-    requestHelp() { H.helpAsked = true; },
-    reset() { H.state = "idle"; H.t = 0; H.x = HOME_X; H.heading = 0; H.helpAsked = false; av().root.position.x = HOME_X; },
+    reset() { H.state = "idle"; H.t = 0; H.x = HOME_X; H.heading = 0; av().root.position.x = HOME_X; },
   };
 }

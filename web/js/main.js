@@ -1,3 +1,4 @@
+import {witnessGuide} from "./witness.js";
 // PulseKin · demo principal: une simulador, características, motor de niveles, escena 3D, panel y avisos.
 // Bucle: cada segundo SIMULADO se da un paso al simulador de Lucía (y a la fuente de Andrea), se calculan las
 // características, el motor decide el nivel y los avisos reaccionan. La velocidad acelera el tiempo simulado.
@@ -53,7 +54,7 @@ app.setPaused = on => {
   app.metro?.();
 };
 app.reset = () => {
-  app.alerts?.reset(); newSubjects(); app.helper?.reset();
+  app.witness?.reset(); app.alerts?.reset(); newSubjects(); app.helper?.reset();
   app.metro?.("reset"); app.chart.draw([]); updatePanel();
 };
 app.setSpeed = x => { app.speed = x; $("#speed").value = String(x); };
@@ -100,13 +101,14 @@ app.andrea = new AndreaSource({onChange: () => updateBand(), onDisconnect: unexp
 app.alerts = new Alerts(app);
 app.pres = new Presentation(app);
 app.view = new AppView(app);     // «vista app»: lo que ve en el móvil quien lleva la pulsera
+app.witness = witnessGuide(app);
 app.helper = createHelper(app);  // Andrea va hacia Lucía y la ayuda cuando se desmaya
 newSubjects();
 
 // ---------------- eventos del simulador ----------------
 function handleSimEvents() {
   for (const e of app.lucia.drain()) {
-    if (e.type === "fall") { app.fallen = true; audio.sfx("caida");
+    if (e.type === "fall") { app.fallen = true; app.urgent(); audio.sfx("caida");
       app.health.event({who: "lucia", kind: "fall", place: app.place, hr: app.lucia.out.hr}); app.alerts.log(getLang() === "es" ? "Caída detectada por el simulador" : "Simulator: fall"); }
     if (["stand", "sit", "lie", "lie_legs"].includes(e.type)) app.fallen = false;
   }
@@ -296,7 +298,7 @@ app.stage.renderer.setAnimationLoop(now => {
   if (!paused) animationTime += dt;
   const t0 = animationTime, o = app.lucia.out, a = app.andrea.out;
   const lb = app.stage.lucia.update(paused ? 0 : dt, {...o, hr: o.hrTrue, fallen: app.fallen, level: app.engine.level}, t0);
-  const help = app.helper.update(paused ? 0 : dt);   // Andrea camina hacia Lucía, se arrodilla y le sube las piernas
+  const help = app.helper.update(paused ? 0 : dt);   // Andrea camina hacia Lucía, se arrodilla y comprueba si responde
   app.stage.andrea.update(paused ? 0 : dt, {...a, ...help, hr: a.hrTrue, level: 0,
     watching: {level: app.engine.level, fallen: app.fallen}}, t0);           // Andrea reacciona a lo que le pasa a Lucía
   if (lb && !paused && app.speed <= 2) audio.heartbeat(o.hr < 55);
@@ -325,6 +327,7 @@ $("#speed").addEventListener("change", e => app.setSpeed(+e.target.value));
 $("#reset").addEventListener("click", () => { app.pres.stop(); app.reset(); app.setSpeed(1); app.setPaused(practice); });
 $("#pause").addEventListener("click", () => app.setPaused(!clock.paused));
 document.addEventListener("keydown", e => {         // barra espaciadora = pausa (si no se está escribiendo)
+  if (e.target.closest("#witness")) return;
   if (e.code === "Space" && !e.target.closest("input, select, textarea, button")) { e.preventDefault(); app.setPaused(!clock.paused); }
 });
 $("#present").addEventListener("click", () => {

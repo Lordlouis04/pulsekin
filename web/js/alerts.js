@@ -81,6 +81,7 @@ export class Alerts {
         audio.voice("n3_cancelado");
         break;
       case "alarm":
+        app.witness.start();
         this.cd.classList.remove("show");
         this.showBanner(3, t("l3_title"), audio.voiceText("n3_testigos"));
         app.urgent();
@@ -88,6 +89,7 @@ export class Alerts {
         this.notifyCaregiverFaint(place);
         break;
       case "recovered":
+        app.witness.reset();
         app.metro?.("recovered");
         app.onTestigosSpoken?.();
         this.alarmLoop = false;

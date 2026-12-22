@@ -314,3 +314,12 @@ body.presenting .ap-acts button { pointer-events: none; opacity: .6; }
 #lab-v2 strong{color:#ffda8b}
 #lab-v2 small{color:#54e2ce;letter-spacing:2px}
 #open-v2{white-space:nowrap} @media(max-width:1200px){header .tag{display:none}}
+#witness{margin:auto;box-sizing:border-box;width:min(470px,94vw);max-height:92dvh;overflow:auto;padding:clamp(16px,4vw,28px);border:1px solid #41686c;border-radius:20px;background:#102936;color:#efffff;font:16px/1.45 system-ui;text-align:left}
+#witness::backdrop{background:#03132199}
+#witness small,#witness em{color:#8ce9dc;font:700 12px system-ui;letter-spacing:1px}
+#witness h2{font:bold 26px/1.15 system-ui;outline:none;margin:12px 0}
+#witness strong{display:block;color:#ffdb8d;font-size:19px;margin:12px 0}
+#witness em{display:block;margin-top:18px}
+#witness button{display:block;width:100%;margin-top:9px;padding:12px;border:1px solid #87d9ce;border-radius:12px;background:#19394a;color:white;font:600 16px system-ui;cursor:pointer}
+#witness button:first-child{background:#a2f4e3;color:#102936}
+#witness button:focus-visible,#witness button:hover{outline:3px solid #ffdb8d}
