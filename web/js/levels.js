@@ -1,13 +1,14 @@
-// PulseKin · motor de niveles 0-3 (FUENTE ÚNICA). Sin DOM.
-// v0: riesgo p calculado con reglas a mano (es la LÍNEA BASE contra la que compararemos el modelo de ML de la fase 2,
-// que sustituirá a riskV0 manteniendo la misma máquina de estados y los umbrales t1/t2 elegidos con ROC/PR).
-//
-// Máquina de estados (PLAN §3):
-//   0 → 1  p ≥ t1 durante 2 ventanas de 5 s                       → aviso al usuario
-//   → 2    p ≥ t2 durante 3 ventanas, o 60 s en nivel 1 sin mejorar (aviso ignorado) → llamada al cuidador
-//          (como mucho una llamada cada 5 min)
-//   → 3    caída (pico de movimiento) + inmovilidad ≥ 10 s → cuenta atrás cancelable de 10 s → alarma
-//   baja   p < t1 durante 30 s seguidos → baja un nivel. Del 3 se sale cuando la persona responde (se mueve o botón).
+// Browser scenes supply profile C. The legacy branch reproduces historical offline tests.
+// N1 follows a v2 onset. N2 and N3 are simulator policies outside the model.
+import {session} from './v2.mjs';
+
+export async function loadV2(){
+  const response=await fetch(new URL('./model_v2.json',import.meta.url));
+  if(!response.ok) throw Error('ML v2 · HTTP '+response.status);
+  const model=await response.json();
+  if(model.names?.length!==155 || !(model.cut>0)) throw Error('ML v2 · perfil C incompatible');
+  return model;
+}
 import {STILL_GATE} from "./features.js";
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -30,11 +31,13 @@ export function riskV0(f) {
 }
 
 export class LevelEngine {
-  constructor({t1 = T1, t2 = T2, risk = riskV0, callCooldown = 300} = {}) {
-    Object.assign(this, {t1, t2, risk, callCooldown});
+  constructor({model=null,t1 = T1, t2 = T2, risk = riskV0, callCooldown = 300} = {}) {
+    Object.assign(this, {model,t1:model?.cut ?? t1, t2, risk:model ? null : risk, callCooldown});
     this.reset();
   }
   reset() {
+    this.stepC=this.model ? session(this.model) : null;
+    this.reading=null;
     this.level = 0; this.p = 0; this.p2 = 0; this.why = {};
     this.win = -1; this.s1 = 0; this.s2 = 0; this.low = 0;
     this.l1Since = null; this.lastCall = -Infinity;
@@ -54,10 +57,20 @@ export class LevelEngine {
   // Una llamada por muestra (1 Hz). f = FeatureWindow.compute(), m = movimiento de la muestra.
   update(t, f, m) {
     const out = [];
+    if(this.model){
+      if(t%10===0){
+        // Synthetic profile C inputs only. Neither measured ECG nor future event times.
+        const a=f.upright ? Math.max(0,Math.min(1,(f.load-.50)/.25)) : 0;
+        const {rest,rise}=this.model;
+        this.reading=this.stepC(rest.map((v,i)=>v+a*(rise[i]-v)));
+        this.p=this.reading.delta;
+      }
+    } else {
     const r = this.risk(f);
     this.p = r.p; this.why = r.why;
     this.p2 = r.p2 ?? r.p;                  // el modelo de ML da una p propia para el nivel 2 (≤60 s); las reglas, la misma
 
+    }
     // --- detector de caída ---
     if (m > 1.5) { this.fallT = t; this.quietMax = 0; }
     else if (this.fallT !== null && t - this.fallT > 1.5) this.quietMax = Math.max(this.quietMax, m);
@@ -85,6 +98,20 @@ export class LevelEngine {
       return out;
     }
 
+    if(this.model){
+      if(t%10!==0 || this.fallT!==null) return out;
+      const {active,onset}=this.reading;
+      this.s1=active ? this.s1+1 : 0;
+      this.low=active || f.upright ? 0 : this.low+1;
+      if(this.level===0 && onset) this._set(1,t,'v2 · doble comprobación',out);
+      else if(this.level===1 && this.s1>=3 && t-this.lastCall>=this.callCooldown)
+        this._set(2,t,'v2 · tres confirmaciones seguidas',out);
+      else if(this.level>0 && this.low>=3 && !f.upright){
+        this._set(this.level-1,t,'v2 · 30 s sin confirmación',out);
+        if(!this.level && this.alarmT===null) out.push({type:'improving',t});
+      }
+      return out;
+    }
     // --- niveles 0-2, por ventanas de 5 s ---
     const w = Math.floor(t / WINDOW);
     if (w === this.win) return out;

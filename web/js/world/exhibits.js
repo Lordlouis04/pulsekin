@@ -9,26 +9,26 @@ const articles=[
 const intervals=[
   {
     label:'N1 · Lucía',title:'¿Por qué confirmar la señal?',
-    steps:[['5 s','Evaluación 1'],['5 s','Evaluación 2'],['N1','Aviso personal']],
-    rule:'El motor revisa el nivel cada 5 s. Pide dos puntuaciones consecutivas que alcancen el primer umbral para descartar un pico aislado. Son dos ventanas de 5 s, con 5 s entre las dos evaluaciones.',
+    steps:[['10 s','Entre lecturas'],['2','Cambios altos'],['N1','Doble comprobación']],
+    rule:'v2 evalúa cada 10 s. Dos cambios consecutivos sobre el umbral, una media sostenida y una tendencia estimada de caída de presión permiten iniciar un aviso. Para rearmar el aviso hacen falta 90 s sin actividad del detector.',
     evidence:'El PC-Trial estudió a personas que reconocían los síntomas previos. Motiva dar margen para actuar. La duración de las ventanas es una elección del equipo.',refs:[0,1]
   },
   {
     label:'N2 · Contacto',title:'¿Cuándo avisar a otra persona?',
-    steps:[['3 × 5 s','Riesgo alto'],['60 s','Desde N1'],['N2','Contacto']],
-    rule:'Tres evaluaciones consecutivas sobre el segundo umbral permiten llegar directamente a N2. Otra vía es llevar 60 s en N1 con el primer umbral aún alcanzado al comprobarlo. Se deja más margen para confirmar un aviso a terceros.',
-    evidence:'En monitorización hospitalaria, demorar 15 s una alarma de saturación redujo el volumen de avisos. El estudio ilustra el coste de esperar y la reducción de ruido en otro contexto. Los 60 s de PulseKin son una hipótesis de diseño.',refs:[1]
+    steps:[['N1','Aviso personal'],['3 lecturas','Confirmadas'],['N2','Contacto']],
+    rule:'La demo escala a N2 cuando v2 confirma tres lecturas consecutivas, separadas por 10 s, incluida la primera. El aviso familiar es una regla de la demo. No se ha evaluado clínicamente.',
+    evidence:'En monitorización hospitalaria, demorar 15 s una alarma de saturación redujo el volumen de avisos. El estudio ilustra el coste de esperar y la reducción de ruido en otro contexto. Los tiempos de PulseKin son una hipótesis de diseño.',refs:[1]
   },
   {
     label:'N3 · Caída',title:'¿Y si la caída llega sin aviso?',
     steps:[['Impacto','Cualquier nivel'],['10 s','Sin movimiento'],['10 s','Para cancelar'],['N3','Ayuda local']],
-    rule:'Esta vía funciona desde N0, N1 o N2. Tras detectar un impacto, el motor busca quietud y después permite cancelar la cuenta atrás. Así puede descartar un golpe accidental antes de emitir la petición de ayuda.',
+    rule:'Esta vía funciona desde N0, N1 o N2. Tras detectar un impacto, el motor busca quietud y después permite cancelar la cuenta atrás. Si Andrea encuentra a Lucía sin respuesta, la guía del reloj le indica llamar al 112 sin esperar al temporizador.',
     evidence:'Bagalà et al. detectaron limitaciones al probar algoritmos con caídas reales. Un piloto sobre parada cardiaca con reloj usó 10 s de quietud y estudió la cancelación en 10 s. Su contexto es distinto del síncope y no valida esta secuencia.',refs:[2,3]
   },
   {
     label:'Recuperación',title:'¿Cómo evitar avisos repetidos?',
-    steps:[['6 × 5 s','Riesgo bajo'],['−1','Desde N1 o N2'],['5 min','Entre llamadas']],
-    rule:'Seis evaluaciones bajas seguidas permiten bajar un nivel. El bloqueo de 5 min limita las repeticiones de N2. En N3 se sale por respuesta o movimiento sostenido, sin esperar los 30 s.',
+    steps:[['3 × 10 s','Riesgo bajo'],['−1','Desde N1 o N2'],['5 min','Entre llamadas']],
+    rule:'Al sentarse o tumbarse, tres evaluaciones seguidas sin confirmación permiten bajar un nivel. De pie se mantiene el aviso aunque baje la puntuación. El bloqueo de 5 min limita las repeticiones de N2. En N3 se sale por respuesta o movimiento sostenido, sin esperar los 30 s.',
     evidence:'La investigación sobre carga de alarmas justifica estudiar los avisos repetidos. Los 30 s y los 5 min se eligieron para estabilizar la demo. Queda medir cuántos avisos útiles podrían retrasar.',refs:[1]
   }
 ];

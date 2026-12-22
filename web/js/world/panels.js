@@ -119,7 +119,7 @@ function metro(root,launch){
     <p>La cuenta atrás del prototipo sirve para cancelar una alerta automática. No indica cuánto debe esperar un testigo.</p>
     <a target="_blank" rel="noopener" href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines">Soporte vital básico · 2025 ↗</a> · <a target="_blank" rel="noopener" href="https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/faq/index_es.htm">112 en Europa ↗</a></details>
     <button id="board" class="gold">▶ Entrar al simulador de ensayo</button>
-    <small>El andén usa v0 para representar la escena. Las llamadas y SMS del ensayo son simulados. El modo ML v2 utiliza señales sintéticas de pulso y ECG por separado.</small><a class="separate" target="_blank" rel="noopener" href="./simulador.html?modelo=v2">Probar ML v2 ↗</a><small>Al volver se conservan el tiempo y los filtros.</small>
+    <small>El andén usa v2 con características sintéticas de pulso, onda y ECG. El detector de caídas funciona por separado. Las llamadas y SMS del ensayo son simulados.</small><a class="separate" target="_blank" rel="noopener" href="./simulador.html?modelo=v2">Probar ML v2 ↗</a><small>Al volver se conservan el tiempo y los filtros.</small>
     <a class="separate" target="_blank" rel="noopener noreferrer" href="./simulador.html?desde=ensayo">Preparar ensayo en otra pestaña ↗</a>
     <a class="twilio-link" target="_blank" rel="noopener noreferrer" href="https://simulador.pulsekin-35w.pages.dev/">Abrir simulador con Twilio ↗</a>
     <small>Las llamadas y SMS reales requieren activar la opción e introducir el PIN.</small>`);

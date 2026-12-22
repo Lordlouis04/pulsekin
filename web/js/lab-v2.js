@@ -16,7 +16,7 @@ export function mountV2(app){
     dialog.innerHTML=`<form method="dialog"><button aria-label="${tr('Cerrar','Close')}">×</button></form>
       <small>PULSEKIN / ${tr('PERFIL','PROFILE')} C</small>
       <h2>${tr("Alerta temprana","Early warning")} · v2</h2>
-      <p>${tr("Pulso, onda y ECG sintéticos. Una lectura cada 10 s. La escena v0 queda en pausa. No se envían avisos.","Synthetic pulse, waveform and ECG. One reading every 10 s. The v0 scene is paused. No messages are sent.")}</p>
+      <p>${tr("Pulso, onda y ECG sintéticos. Una lectura cada 10 s. La escena de Lucía queda en pausa. No se envían avisos.","Synthetic pulse, waveform and ECG. One reading every 10 s. The main scene is paused. No messages are sent.")}</p>
       <section>…</section>`;
     dialog.showModal();
     const box=dialog.querySelector("section");

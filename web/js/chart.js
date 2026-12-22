@@ -1,5 +1,5 @@
 // PulseKin · gráfica en vivo (canvas, sin librerías): pulso de Andrea y Lucía, fondo con el nivel de Lucía y,
-// abajo, la probabilidad de riesgo p (frente a t1) y, con el modelo de ML, p2 (frente a t2).
+// abajo, la probabilidad de Δ v2 (frente a t1) y, con el modelo de ML, p2 (frente a t2).
 // colores según el tema (data-theme en <html>, ver js/theme.js)
 const PALETTES = {
   light: {lvl: ["rgba(61,220,132,0)", "rgba(224,161,0,.14)", "rgba(240,110,30,.16)", "rgba(229,55,79,.18)"],
@@ -26,7 +26,7 @@ export class LiveChart {
     if (this.last && w && h) this.draw(this.last.rows, this.last.labels);
   }
   // rows: [{t, a, l, p, p2, lvl}] ordenadas por t
-  draw(rows, labels = {a: "Andrea", l: "Lucía", p: "riesgo p"}) {
+  draw(rows, labels = {a: "Andrea", l: "Lucía", p: "Δ v2"}) {
     this.last = {rows, labels};
     const {g, w, h, span} = this;
     g.clearRect(0, 0, w, h);
@@ -61,17 +61,16 @@ export class LiveChart {
     line("a", C.a, Y);
     line("l", C.l, Y);
     // franja de riesgo
-    const P = p => pTop + (1 - p) * pH;
+    const P = p => pTop + Math.max(0,Math.min(1,(2-p)/4))*pH;
     g.fillStyle = C.band; g.fillRect(padL, pTop, w - padL - padR, pH);
     g.setLineDash([4, 3]); g.lineWidth = 1;
-    for (const [th, c] of [[this.t1, C.t1], [this.t2, C.t2]]) {
+    for (const [th, c] of [[this.t1,C.t1],[0,C.t2]]) {
       g.strokeStyle = c; g.beginPath(); g.moveTo(padL, P(th)); g.lineTo(w - padR, P(th)); g.stroke();
     }
     g.setLineDash([]);
-    if (vis.some(r => r.p2 !== undefined && r.p2 !== r.p)) line("p2", C.p2, P, 1);   // p2 (≤60 s) del modelo de ML
     line("p", C.p, P, 1.5);
     g.fillStyle = C.axis;
-    g.fillText("t2", 10, P(this.t2) + 3); g.fillText("t1", 10, P(this.t1) + 3);
+    g.fillText("0",10,P(0)+3); g.fillText("Δ*",10,P(this.t1)+3);
     // leyenda
     g.fillStyle = C.a; g.fillText("● " + labels.a, padL + 4, 12);
     g.fillStyle = C.l; g.fillText("● " + labels.l, padL + 70, 12);

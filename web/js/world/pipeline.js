@@ -1,16 +1,15 @@
 import {Subject,LUCIA} from '../sim/physio.js';
 import {FeatureWindow} from '../features.js';
-import {LevelEngine} from '../levels.js';
-import {loadModel} from '../model.js';
+import {LevelEngine,loadV2} from '../levels.js';
 
 const duration=450;
 const fmt=(x,n=1)=>x.toLocaleString('es-ES',{maximumFractionDigits:n});
 const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 const titles=['Seguimiento','Aviso personal','Aviso al contacto','Ayuda local'];
 
-export function replay({risk,spec:{t1,t2}},sit){
+export function replay(model,sit){
   const person=new Subject(LUCIA,{seed:7}),signal=new FeatureWindow({baseline:LUCIA.hrBase});
-  const engine=new LevelEngine({t1,t2,risk});
+  const engine=new LevelEngine({model});
   person.setHeat(true);
   const frames=[],steps=[];
   for(let t=1;t<=duration;t++){
@@ -18,12 +17,12 @@ export function replay({risk,spec:{t1,t2}},sit){
     person.drain();
     signal.push(o.t,o.hr,o.motion,o.upright);
     const f=signal.compute(o.t);
-    const events=engine.update(o.t,f,o.motion);
+    const events=engine.update(o.t,{...f,load:o.L},o.motion);
     for(const e of events)if(e.type==='level'){
       if(sit&&!steps.length&&e.level===1)person.sit();
       steps.push({t,level:e.level});
     }
-    frames.push({hr:o.hr,mean:f.hr30,p:engine.p,p2:engine.p2,
+    frames.push({hr:o.hr,mean:f.hr30,p:engine.p,sample:engine.reading,
       countdown:!!engine.countdown,level:engine.level});
   }
   return {frames,steps};
@@ -32,21 +31,21 @@ export function replay({risk,spec:{t1,t2}},sit){
 const snippets=[
   ['features.js','Cada segundo llega una muestra. Para suavizar las oscilaciones del pulso calculamos la media de los últimos 30 segundos disponibles.',
    'signal.push(o.t, o.hr, o.motion, o.upright);\nconst f = signal.compute(o.t);'],
-  ['model.js','Dos conjuntos de árboles puntúan los horizontes de 180 y 60 segundos. Las puntuaciones cambian con la señal y se comparan con umbrales distintos.',
-   'const p = s1(vec(f)), p2 = s2(vec(f));'],
+  ['v2.mjs','Cada 10 s, v2 compara el riesgo con el historial de Lucía. Exige dos cambios sobre el umbral, una subida sostenida y tendencia de caída de presión. Δ es un cambio de puntuación, sin unidades.',
+   'const {delta, active} = stepC(vector);'],
   ['levels.js','El motor comprueba la persistencia del riesgo y vigila el movimiento por separado. Mueve el cursor hasta un cambio de nivel para ver qué ocurrió.',
-   'const events = engine.update(o.t, f, o.motion);']
+   'const events = engine.update(o.t, {...f,load:o.L}, o.motion);']
 ];
 export async function pipeline(host){
   host.innerHTML='<p>Preparando el ejemplo de Lucía…</p>';
   let model;
-  try{model=await loadModel()}catch{
+  try{model=await loadV2()}catch{
     host.textContent='El modelo de la demo no está disponible. Puedes volver a la muestra del estudio.';return;
   }
   if(!host.isConnected)return;
   const cases=[replay(model,false),replay(model,true)];
-  const {t1,t2}=model.spec;
-  host.innerHTML=`<div class="exTitle"><h3>Escena de Lucía · v0</h3><div class="choices"><button data-case="0">Sigue de pie</button><button data-case="1">Se sienta al aviso</button></div></div>
+
+  host.innerHTML=`<div class="exTitle"><h3>Lucía · v2 · Perfil C</h3><div class="choices"><button data-case="0">Sigue de pie</button><button data-case="1">Se sienta al aviso</button></div></div>
     <div class="trace">
       <div class="traceTop"><span>Pulso simulado · lpm</span><output id="stamp"></output></div>
       <div class="traceLines">
@@ -58,9 +57,9 @@ export async function pipeline(host){
         <i id="pulseMarker"></i><span>120</span><span>80</span><span>40</span></div>
       <input type="range" min="1" max="${duration}" aria-label="Segundo simulado">
       <div id="events"></div></div>
-    <div class="circuit">${['Señal','Modelo v0','Decisión'].map((s,i)=>`<button data-chip="${i}"><small>0${i+1} / ${s}</small><strong></strong><span></span></button>`).join('')}</div>
+    <div class="circuit">${['Señal','Modelo v2','Decisión'].map((s,i)=>`<button data-chip="${i}"><small>0${i+1} / ${s}</small><strong></strong><span></span></button>`).join('')}</div>
     <div class="codeTray" aria-live="polite"><div><b></b><pre></pre></div><p></p></div>
-    <small>Ejemplo reproducible · Semilla 7 · Escena simulada sin llamadas. Para explorar el perfil C, abre «¿Cómo decide v2?» en el Laboratorio.</small>`;
+    <small>Señales sintéticas · La postura y la carga de Lucía modulan 155 características de pulso, onda y ECG. Sin llamadas reales. Los resultados del estudio están en el Observatorio.</small>`;
   const $=s=>host.querySelector(s),range=$('input'),chips=[...host.querySelectorAll('[data-chip]')];
   let selected=0;
   const y=hr=>103-.75*hr;
@@ -74,7 +73,7 @@ export async function pipeline(host){
     const changes=cases[selected].steps.filter(e=>e.t<=t);
     const values=[
       [f.hr+' lpm','Media reciente · '+fmt(f.mean)+' lpm'],
-      [fmt(f.p,3)+' / '+fmt(f.p2,3),'Umbrales · '+fmt(t1)+' y '+fmt(t2,2)],
+      [f.sample?'Δ '+fmt(f.p,3):'—','Umbral '+fmt(model.cut,3)+(f.sample?.active?' · Confirmado':'')],
       [f.countdown?'Cuenta atrás':'Nivel '+f.level,titles[f.level]+(changes.length?' desde '+clock(changes.at(-1).t):'')]
     ];
     chips.forEach((b,i)=>{

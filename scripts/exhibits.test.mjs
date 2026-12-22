@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {compatibleScatter} from '../web/js/world/scatter.js';
 import {parseTicket} from '../web/js/world/transfer.js';
 import {replay} from '../web/js/world/pipeline.js';
-import {makeRisk} from '../web/js/model.js';
+import {session} from '../web/js/v2.mjs';
 import {LevelEngine,WINDOW} from '../web/js/levels.js';
 
 const read=file=>JSON.parse(readFileSync(new URL('../web/'+file,import.meta.url)));
@@ -39,18 +39,18 @@ test('El viaje del Metro solo conserva las opciones públicas de la dispersión'
 });
 
 test('La infografía reproduce el mismo comienzo y dos decisiones distintas sin usar la API',()=>{
-  const spec=read('js/model_v0.json'),model={risk:makeRisk(spec),spec};
+  const model=read('js/model_v2.json');
   const a=replay(model,false),b=replay(model,true);
   const first=a.steps[0].t;
   assert.equal(a.steps[0].level,1);
   assert.deepEqual(a.frames.slice(0,first),b.frames.slice(0,first));
-  assert.ok(a.steps.some(s=>s.level===3));
+  assert.deepEqual(a.steps.map(s=>s.level),[1,2,3,1,0]);
   assert.ok(!b.steps.some(s=>s.level>1));
-  assert.equal(a.frames[234].level,2);
-  assert.equal(b.frames[234].level,0);
+  assert.equal(a.frames[249].level,2);
+  assert.equal(b.frames[249].level,0);
 });
 
-test('Los intervalos explicados en el Metro corresponden al motor',()=>{
+test('El motor histórico sigue disponible para reproducir los experimentos antiguos',()=>{
   assert.equal(WINDOW,5);
   const engine=new LevelEngine({risk:f=>f});
   const run=(t,p,p2=0,m=0)=>engine.update(t,{p,p2},m);
@@ -74,4 +74,25 @@ test('Los intervalos explicados en el Metro corresponden al motor',()=>{
   run(20,0);assert.equal(engine.level,3);
   engine.reset();run(0,0,0,2);run(10,0);run(13,0,0,.4);run(20,0);
   assert.equal(engine.level,0);
+});
+
+test('v2 uses the profile C session at 10 s cadence, including resets',()=>{
+ const model=read('js/model_v2.json'),engine=new LevelEngine({model});
+ for(let pass=0;pass<2;pass++){
+  engine.reset();
+  const score=session(model);
+  for(let t=1;t<=170;t++){
+   const prev=engine.reading;
+   engine.update(t,{load:t<50?0:1,upright:true},0);
+   if(t===80)assert.equal(engine.level,2);
+   if(t%10)assert.equal(engine.reading,prev);
+   else assert.deepEqual(engine.reading,score(t<50?model.rest:model.rest.map((v,i)=>v+(model.rise[i]-v))));
+  }
+  assert.equal(engine.level,2);
+ }
+});
+test('v2 fall path works without a prior risk alert',()=>{
+ const e=new LevelEngine({model:read('js/model_v2.json')});
+ for(let t=1;t<=21;t++)e.update(t,{load:0,upright:false},t===1?2:0);
+ assert.equal(e.level,3);
 });

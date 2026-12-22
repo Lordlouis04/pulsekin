@@ -7,8 +7,7 @@ import {Subject, LUCIA} from "./sim/physio.js";
 import {AndreaSource} from "./band/andrea.js";
 import {WATCHES, watchById} from "./band/watches.js";
 import {FeatureWindow} from "./features.js";
-import {LevelEngine, T1, T2, riskV0} from "./levels.js";
-import {loadModel} from "./model.js";
+import {LevelEngine,loadV2} from "./levels.js";
 import * as audio from "./audio.js";
 import {createStage} from "./scene/stage.js";
 import {createHelper} from "./scene/helper.js";
@@ -24,13 +23,17 @@ import {practice, mountMetro} from "./metro.js";
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
+const model=await loadV2().catch(error=>{
+  $("#scene").textContent="ML v2 · No se pudo cargar el modelo. Recarga la página. / Reload to retry.";
+  throw error;
+});
 const app = {
   place: practice ? "metro" : localStorage.getItem("pk_place") || "metro",
   practice,
   speed: 1, fallen: false, history: [], truthOn: false, manifest: null,
   stage: createStage($("#scene"), {practice}),
-  chart: new LiveChart($("#chart"), {t1: T1, t2: T2}),
-  engine: new LevelEngine(),
+  chart: new LiveChart($("#chart"), {t1:model.cut}),
+  engine: new LevelEngine({model}),
   health: new HealthLog(),   // historial por días (pulso y episodios) para el informe médico
 };
 
@@ -81,17 +84,10 @@ app.onLevel = e => {
   if (e.level >= 1 && e.level > e.prev)
     app.health.event({who: "lucia", kind: "level", level: e.level, reason: e.reason, place: app.place, hr: app.lucia.out.hr});
 };
-// Motor de riesgo: modelo de ML v0 (umbrales t1/t2 sacados con datos reales, ml/train_v0.py) o reglas v0 (línea base)
-app.ml = null;
-app.setEngine = kind => {
-  const ml = kind === "ml" && app.ml;
-  Object.assign(app.engine, ml ? {risk: app.ml.risk, t1: app.ml.spec.t1, t2: app.ml.spec.t2} : {risk: riskV0, t1: T1, t2: T2});
-  app.chart.t1 = app.engine.t1; app.chart.t2 = app.engine.t2;
-  app.engineKind = ml ? "ml" : "rules";
-  $("#engine").value = app.engineKind;
-  $("#why-title").textContent = t(ml ? "why_ml" : "why");
-  $("#engine-info").textContent = `t1 ${app.engine.t1} · t2 ${app.engine.t2}`;
-};
+function engineInfo(){
+  $("#why-title").textContent=t("why_ml");
+  $("#engine-info").textContent="Δ ≥ "+model.cut.toFixed(3)+" · 10 s";
+}
 app.onPresentation = on => {
   $("#present").textContent = t(on ? "stop" : "present");
   document.body.classList.toggle("presenting", on);
@@ -121,11 +117,11 @@ function simStep() {
   app.fw.push(o.t, o.hr, o.motion, o.upright);
   const f = app.fw.compute(o.t);
   app.features = f;
-  app.alerts.handle(app.engine.update(o.t, f, o.motion));
+  app.alerts.handle(app.engine.update(o.t, {...f,load:o.L}, o.motion));
   const a = app.andrea.step(1);
   app.health.sample("lucia", o.hr);
   if (app.andrea.mode === "band") app.health.sample("andrea", a.hr);   // de Andrea solo se guarda el pulso real de la pulsera
-  app.history.push({t: o.t, a: a.hr, l: o.hr, p: app.engine.p, p2: app.engine.p2, lvl: app.engine.level});
+  app.history.push({t: o.t, a: a.hr, l: o.hr, p: app.engine.p, lvl: app.engine.level});
   if (app.history.length > 400) app.history.shift();
   if (app.truthOn && Math.round(o.t) % 2 === 0) app.truth = app.lucia.truth();
 }
@@ -139,11 +135,10 @@ function updatePanel() {
   const badge = $("#lvl-badge");
   badge.className = `lvl-badge lvl${lvl}`;
   badge.textContent = `${t("level")} ${lvl} · ${t("lvl" + lvl)}`;
-  $("#p-bar").style.width = `${Math.round(app.engine.p * 100)}%`;
-  $("#p-val").textContent = app.engine.p.toFixed(2);
-  const why = app.engine.why || {};
-  $("#why").innerHTML = Object.entries(why).map(([k, v]) =>
-    `<div class="why-row"><span>${t("why_" + k)}</span><i style="width:${Math.round(v * 100)}%"></i></div>`).join("");
+  $("#p-bar").style.width = `${Math.round(100*Math.max(0,Math.min(1,app.engine.p/model.cut)))}%`;
+  $("#p-val").textContent = app.engine.reading ? app.engine.p.toFixed(3) : "—";
+  const sample=app.engine.reading;
+  $("#why").textContent=sample ? (getLang()==="es" ? "Media " : "Mean ")+sample.average.toFixed(3)+" · "+(sample.active ? (getLang()==="es"?"Confirmado":"Confirmed") : (getLang()==="es"?"Sin confirmar":"Unconfirmed")) : "—";
   $("#truth-txt").textContent = app.truthOn && app.truth ? t("truth_txt", app.truth.tf, app.truth.label) : "";
   for (const b of $$("[data-toggle]")) b.classList.toggle("on", !!app.lucia.s[b.dataset.toggle]);
   for (const b of $$("[data-activity]")) b.classList.toggle("on", app.lucia.s.activity === b.dataset.activity && o.upright);
@@ -290,7 +285,7 @@ app.stage.renderer.setAnimationLoop(now => {
   while (app.simAcc >= 1 && steps < 12) { app.simAcc -= 1; simStep(); steps++; }
   if (steps) {
     updatePanel();
-    app.chart.draw(app.history, {a: "Andrea", l: "Lucía", p: `${t("risk")} p`});
+    app.chart.draw(app.history, {a: "Andrea", l: "Lucía", p: `${t("risk")} · Δ`});
     const cd = $("#cd-num").textContent;
     if (cd && cd !== lastCd) audio.sfx("beep_cuenta");
     lastCd = cd;
@@ -357,12 +352,12 @@ for (const b of $$("[data-lang]")) b.addEventListener("click", () => {
   for (const x of $$("[data-lang]")) x.classList.toggle("on", x.dataset.lang === getLang());
   $("#sound").textContent = t(audio.state.enabled ? "sound_on" : "sound_off");
   app.onPresentation(!!app.pres.run);
-  app.setEngine(app.engineKind);
+  engineInfo();
   app.setPaused(clock.paused);
   renderBandMsg(); renderWatchModels();
   updatePanel(); updateBand();
 });
-$("#engine").addEventListener("change", e => { localStorage.setItem("pk_engine", e.target.value); app.setEngine(e.target.value); });
+
 
 // La entrada de ensayo nunca carga el PIN ni consulta Twilio.
 $("#real-calls").checked = false;
@@ -389,9 +384,7 @@ if (!app.stage.anime && new URLSearchParams(location.search).get("avatares") !==
   if (!ok) console.info(`Avatar ${who}: muñeco genérico (${err?.message || "modelo no válido"})`);
 });
 audio.loadManifest().then(m => { app.manifest = m; });
-app.setEngine("rules");
-loadModel().then(m => { app.ml = m; app.setEngine(localStorage.getItem("pk_engine") || "ml"); })
-  .catch(e => app.alerts.log(`Modelo ML no disponible: ${e.message}`, "l3"));
+engineInfo();
 if ((!practice && localStorage.getItem("pk_app_view")) || new URLSearchParams(location.search).has("app")) app.view.toggle(true);
 updatePanel(); updateBand();
 window.pulsekin = app;   // para depurar desde la consola
